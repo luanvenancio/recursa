@@ -26,7 +26,7 @@ task em `docs/tasks/mvp.tasks.md` (mesma ordem, mesmo ID).
 - [x] T11c: Gerador sintético — erros injetados (schema e contrato) + gabarito de validação
 - [x] T12: Script de precisão/recall contra o gabarito
 - [x] T13a: Application — validarLote (contrato + ValidadorXmlPort) e conciliarLote
-- [ ] T13b: Application — montarFilaRecurso (Recurso ganha resultado/valorPago)
+- [x] T13b: Application — montarFilaRecurso (Recurso ganha resultado/valorPago)
 - [ ] T13c: Application — gerarRecurso (fatos, LlmPort, Zod, rascunho)
 - [ ] T13d: Application — aprovarRecurso e enviarRecurso (OperadoraPort, PaymentPort, taxa)
 - [ ] T14: [CORTE] Adapter real — LlmPort via provider configurável

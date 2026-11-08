@@ -55,7 +55,7 @@ export type Contrato = {
   clausulas: Clausula[];
 };
 
-export type StatusRecurso = "rascunho" | "aprovado" | "enviado";
+export type StatusRecurso = "rascunho" | "aprovado" | "enviado" | "respondido";
 
 export type Recurso = {
   id: string;
@@ -64,6 +64,9 @@ export type Recurso = {
   carta: string;
   xml: string;
   afirmacoes: Afirmacao[];
+  /** Resposta da operadora (status "respondido"). */
+  resultado?: "pago" | "negado";
+  valorPago?: Centavos;
 };
 
 /** Linha do demonstrativo de análise de conta da operadora. */
