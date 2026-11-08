@@ -16,7 +16,7 @@ task em `docs/tasks/mvp.tasks.md` (mesma ordem, mesmo ID).
 - [x] T03: Domain — conciliação faturado × glosado (4 categorias)
 - [x] T04: Domain — score da fila de recurso (valor × chance × urgência)
 - [x] T05: Domain — validação de regras de contrato sintéticas
-- [ ] T06: Domain — montagem de fatos citáveis para o recurso
+- [x] T06: Domain — montagem de fatos citáveis para o recurso
 - [ ] T07: Ports — LlmPort, OperadoraPort, PaymentPort, RepositoryPorts, Clock + schema Zod
 - [ ] T08: Adapter fake — LlmPort determinístico (template, sem rede)
 - [ ] T09: Adapter fake — OperadoraPort determinístico
