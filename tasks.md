@@ -32,7 +32,7 @@ task em `docs/tasks/mvp.tasks.md` (mesma ordem, mesmo ID).
 - [ ] T14: [CORTE] Adapter real — LlmPort via provider configurável
 - [ ] T15: [CORTE] Adapter real — PaymentPort via AbacatePay sandbox
 - [ ] T16: [CORTE] Adapter real — RepositoryPorts com Postgres
-- [ ] T17a: HTTP — app Hono com wiring fake semeado: fila, gerar/aprovar/enviar recurso, pagamentos
+- [x] T17a: HTTP — app Hono com wiring fake semeado: fila, gerar/aprovar/enviar recurso, pagamentos
 - [ ] T17b: Parser XML TISS → Lote (fast-xml-parser, puro em packages/core)
 - [ ] T17c: HTTP — POST /lotes (XML + demonstrativo JSON), ValidadorXmlPort real com xmllint-wasm
 - [ ] T18: Web — upload e validação do lote

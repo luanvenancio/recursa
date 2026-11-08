@@ -1,7 +1,7 @@
-import { Hono } from "hono";
+import { criarApp } from "./app";
+import { criarDepsDemo } from "./wiring";
 
-const app = new Hono();
-
-app.get("/health", (c) => c.json({ status: "ok" }));
+// Demo: adapters fake semeados pelo gerador sintético (nenhum dado real).
+const app = criarApp(await criarDepsDemo());
 
 export default app;
