@@ -16,7 +16,7 @@ export type ErroValidacao =
 const MS_DIA = 86_400_000;
 
 /** Dia absoluto (UTC) de uma data ISO AAAA-MM-DD, ou null se inválida. Sem relógio. */
-const diaAbsoluto = (iso: string): number | null => {
+export const diaAbsoluto = (iso: string): number | null => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!m) return null;
   const [ano, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])];
