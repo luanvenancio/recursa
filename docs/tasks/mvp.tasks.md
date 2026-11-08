@@ -198,12 +198,40 @@ fluxo estar verde fim a fim com o fake.
 Postgres.
 **Prova**: `bun test` com `DATABASE_URL` apontando para Postgres local.
 
-## Task 17 — HTTP: endpoints Hono
+## Task 17a — HTTP: app Hono com wiring fake semeado
 
-**Objetivo**: expor os casos de uso da Task 13 via Hono, validação Zod na
-borda, usando os adapters fake por padrão.
-**Pronto quando**: endpoints de upload de lote, listagem de fila,
-geração/aprovação/envio de recurso e consulta de pagamento funcionam.
+**Objetivo**: `criarApp(deps)` em `apps/api` (Hono, validação Zod na borda),
+com wiring de adapters fake semeados pelo gerador (`gerarDados`: contratos,
+3 operadoras e lotes já conciliados). Endpoints: `GET /fila`, `GET /recursos`,
+`POST /recursos` (gerar), `POST /recursos/:id/aprovar`,
+`POST /recursos/:id/enviar`, `GET /pagamentos`. O índice de
+`packages/core` passa a exportar `application`, `adapters/fake` e `synthetic`.
+Mapa de erros: `*_nao_encontrado` 404; `estado_invalido`/`recurso_ja_existe`
+409; corpo inválido (Zod) 400; `dominio` 422; `falha_port`/`saida_llm_invalida`/
+`fonte_inexistente` 502.
+**Pronto quando**: fluxo fila → gerar → aprovar → enviar → pagamentos passa
+por HTTP com os fakes; enviar sem aprovar devolve 409 (critério 6).
+**Prova**: `bun test apps/api`
+
+## Task 17b — Parser XML TISS → Lote
+
+**Objetivo**: função pura em `packages/core` (com `fast-xml-parser`) que lê o
+`mensagemTISS` (ENVIO_LOTE_GUIAS, guias SP/SADT) e devolve um `Lote`: id,
+competência, data de envio, guias, itens (procedimento, valor) e os campos
+usados nas regras (`numeroCarteira`, `registroANS`, `indicacaoClinica`).
+**Pronto quando**: para lotes do gerador, `parse(serializarLoteXml(lote))`
+equivale ao lote original; XML malformado devolve `Result` de erro.
+**Prova**: `bun test packages/core/src/synthetic` (ou pasta do parser)
+
+## Task 17c — HTTP: upload de lote
+
+**Objetivo**: `POST /lotes` recebe o XML TISS e o demonstrativo em JSON
+(array de `ItemDemonstrativo`), usa o parser (T17b), um adapter real de
+`ValidadorXmlPort` com `xmllint-wasm` em `apps/api`, `validarLote` e
+`conciliarLote`.
+**Pronto quando**: lote com erro de schema e lote com violação de contrato
+devolvem a rejeição com localização/regra (critérios 1 e 2); lote válido é
+aceito, conciliado e aparece na fila.
 **Prova**: `bun test apps/api`
 
 ## Task 18 — Web: upload e validação do lote
