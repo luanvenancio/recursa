@@ -21,7 +21,7 @@ task em `docs/tasks/mvp.tasks.md` (mesma ordem, mesmo ID).
 - [x] T08: Adapter fake — LlmPort determinístico (template, sem rede)
 - [x] T09: Adapter fake — OperadoraPort determinístico
 - [x] T10: Adapter fake — PaymentPort + RepositoryPorts + Clock em memória
-- [ ] T11a: Gerador sintético — seed, contratos, lotes/guias (objetos Lote), demonstrativo e gabarito de conciliação
+- [x] T11a: Gerador sintético — seed, contratos, lotes/guias (objetos Lote), demonstrativo e gabarito de conciliação
 - [ ] T11b: Gerador sintético — serializar Lote para XML TISS 4.03.00 válido no XSD (guia SP/SADT)
 - [ ] T11c: Gerador sintético — erros injetados (schema e contrato) + gabarito de validação
 - [ ] T12: Script de precisão/recall contra o gabarito
