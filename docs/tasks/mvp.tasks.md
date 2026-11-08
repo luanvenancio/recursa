@@ -89,13 +89,38 @@ tem seed sintético (reusa gerador de docs/data/synthetic.md).
 **Pronto quando**: `taxaRegistrada == valorPago * taxaDoContrato`.
 **Prova**: `bun test packages/core/src/adapters/fake`
 
-## Task 11 — Gerador de dados sintéticos + gabarito
+## Task 11a — Gerador sintético: dados e gabarito de conciliação
 
-**Objetivo**: implementar o gerador descrito em docs/data/synthetic.md
-(contratos, lotes, erros injetados, demonstrativo, gabarito).
-**Pronto quando**: determinístico por seed; produz gabarito lado a lado
-com o dado.
-**Prova**: `bun test packages/core/src/synthetic` (ou pacote equivalente)
+**Objetivo**: em `packages/core/src/synthetic` (puro, sem I/O), gerador
+determinístico por seed de: contratos clínica-operadora (2-3 operadoras
+fictícias, prazo de recurso, taxa de êxito, regras de contrato), lotes e
+guias como objetos `Lote` (~20-40 guias por lote, múltiplos lotes por
+operadora), demonstrativo (`ItemDemonstrativo`: pago integral, parcial,
+glosado integral, omitido) com motivos ANS parametrizáveis por operadora, e
+o gabarito de conciliação lado a lado.
+**Pronto quando**: mesma seed produz os mesmos dados e gabarito; dados
+seguem as regras inegociáveis de docs/data/synthetic.md.
+**Prova**: `bun test packages/core/src/synthetic`
+
+## Task 11b — Gerador sintético: XML TISS 4.03.00 válido
+
+**Objetivo**: serializar um `Lote` gerado para XML TISS 4.03.00 (apenas guia
+SP/SADT em `loteGuias`) que valide contra o XSD oficial.
+**Pronto quando**: lotes gerados por várias seeds passam na validação XSD
+(`xmllint-wasm`, só em testes/scripts).
+**Prova**: `bun test scripts` ou teste equivalente que valida N seeds.
+
+## Task 11c — Gerador sintético: erros injetados e gabarito de validação
+
+**Objetivo**: mutar parte dos lotes de forma rotulada: 3 erros de schema
+(remover campo obrigatório, trocar valor de campo, versão `Padrao` inválida,
+escolhidos pela seed) e violações de regra de contrato (prazo de envio
+vencido, campo obrigatório da operadora ausente); gabarito de validação por
+lote/guia.
+**Pronto quando**: lotes com erro de schema falham no XSD, lotes com
+violação de contrato passam no XSD e falham na regra, lotes sem erro passam
+em ambas; mesma seed, mesmo resultado.
+**Prova**: `bun test` do gerador + validadores sobre N seeds.
 
 ## Task 12 — Script de precisão/recall
 
