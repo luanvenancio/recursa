@@ -1,0 +1,15 @@
+{
+  "name": "@recursa/api",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@recursa/core": "workspace:*",
+    "hono": "^4.6.14",
+    "zod": "^3.24.1"
+  }
+}

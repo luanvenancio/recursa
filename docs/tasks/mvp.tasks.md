@@ -1,0 +1,193 @@
+# Tasks MVP — Recursa
+
+Ordem: contracts → domain → ports + fake → app → adapters reais → http →
+web. [CORTE] = pode ser cortada se faltar tempo. Domínio e seus testes
+**nunca** são cortados.
+
+## Task 01 — Spike: XSD 4.03.00 valida dentro do Bun
+
+**Objetivo**: provar, antes de qualquer outra task, que `xmllint-wasm`
+consegue validar um XML TISS contra o XSD oficial 4.03.00 da ANS, rodando
+dentro do Bun.
+**Pronto quando**: um script standalone carrega o XSD, valida um XML
+sintético válido (passa) e um XML sintético com erro de schema (falha com
+mensagem de erro útil).
+**Prova**: `bun run scripts/spike-xsd.ts` imprime PASS/FAIL para os dois
+casos e sai com código 0.
+
+## Task 02 — Contracts: tipos e schemas Zod compartilhados
+
+**Objetivo**: definir em `packages/core/src/contracts` os tipos de domínio
+(Guia, ItemFaturado, Glosa, Recurso, Contrato, Lote) e os schemas Zod da
+saída do LlmPort.
+**Pronto quando**: tipos exportados, sem lógica, sem I/O.
+**Prova**: `bun run check` (dependency-cruiser) passa sem violação.
+
+## Task 03 — Domain: conciliação faturado × glosado
+
+**Objetivo**: função pura que recebe itens faturados + itens do
+demonstrativo e classifica cada um (pago integral, pago parcial, glosado
+integral, não encontrado).
+**Pronto quando**: cobre os 4 casos com testes de domínio, Result com
+`_tag`, sem I/O.
+**Prova**: `bun test packages/core/src/domain/conciliacao`
+
+## Task 04 — Domain: score da fila de recurso
+
+**Objetivo**: função pura que calcula `valor × chance × urgência` por item
+glosado, usando motivo de glosa + histórico clínica-operadora +
+reincidência, e ordena a fila de forma estável e reprodutível.
+**Pronto quando**: mesmo input produz mesma ordem; testes cobrem urgência
+no prazo e após o prazo (item expira).
+**Prova**: `bun test packages/core/src/domain/fila`
+
+## Task 05 — Domain: validação de regras de contrato
+
+**Objetivo**: função pura que valida um lote parseado contra as regras de
+contrato sintéticas (prazo de envio, campos obrigatórios por operadora).
+**Pronto quando**: retorna lista de violações com guia/campo/regra.
+**Prova**: `bun test packages/core/src/domain/validacao-contrato`
+
+## Task 06 — Domain: montagem de fatos citáveis para o recurso
+
+**Objetivo**: função pura que, dado um item glosado, monta o conjunto de
+fatos/regras/cláusulas que podem ser citados no recurso (sem gerar texto).
+**Pronto quando**: saída é uma lista estruturada, testável, sem depender
+do LlmPort.
+**Prova**: `bun test packages/core/src/domain/fatos-recurso`
+
+## Task 07 — Ports: definição + schemas Zod de saída
+
+**Objetivo**: declarar `LlmPort`, `OperadoraPort`, `PaymentPort`,
+`RepositoryPorts`, `Clock` em `packages/core/src/ports`, incluindo o schema
+Zod da saída esperada do LlmPort (carta + XML + lista de citações).
+**Pronto quando**: só tipos/interfaces, nenhuma implementação.
+**Prova**: `bun run check` passa.
+
+## Task 08 — Adapter fake: LlmPort determinístico
+
+**Objetivo**: adapter que monta a carta/XML por template a partir dos
+fatos (Task 06), sem chamada de rede, garantindo que toda afirmação cita
+um fato recebido.
+**Pronto quando**: saída sempre passa no schema Zod da Task 07; teste
+verifica que cada frase referencia um fato existente.
+**Prova**: `bun test packages/core/src/adapters/fake/llm`
+
+## Task 09 — Adapter fake: OperadoraPort
+
+**Objetivo**: adapter que decide pago/negado/valor pago de forma
+determinística e síncrona a partir de regras sintéticas por motivo de
+glosa (sem simulação de passagem de dias, decisão imediata).
+**Pronto quando**: mesma seed/input produz mesma decisão.
+**Prova**: `bun test packages/core/src/adapters/fake/operadora`
+
+## Task 10 — Adapter fake: PaymentPort + RepositoryPorts + Clock
+
+**Objetivo**: adapters em memória. `PaymentPort` fake registra taxa de
+êxito usando a taxa do contrato clínica-operadora. `RepositoryPorts` fake
+tem seed sintético (reusa gerador de docs/data/synthetic.md).
+**Pronto quando**: `taxaRegistrada == valorPago * taxaDoContrato`.
+**Prova**: `bun test packages/core/src/adapters/fake`
+
+## Task 11 — Gerador de dados sintéticos + gabarito
+
+**Objetivo**: implementar o gerador descrito em docs/data/synthetic.md
+(contratos, lotes, erros injetados, demonstrativo, gabarito).
+**Pronto quando**: determinístico por seed; produz gabarito lado a lado
+com o dado.
+**Prova**: `bun test packages/core/src/synthetic` (ou pacote equivalente)
+
+## Task 12 — Script de precisão/recall
+
+**Objetivo**: rodar validação XSD, validação de contrato e conciliação do
+domínio contra N seeds do gerador e comparar com o gabarito.
+**Pronto quando**: imprime precisão/recall por categoria; 100% nas
+validações determinísticas (meta do mvp.spec.md).
+**Prova**: `bun run scripts/medir-precisao.ts`
+
+## Task 13 — Application: casos de uso
+
+**Objetivo**: orquestrar domain + ports para os 5 fluxos do spec (validar
+lote, conciliar, montar fila, gerar recurso, aprovar+enviar+registrar
+pagamento).
+**Pronto quando**: cada caso de uso testável com os adapters fake, sem
+regra de negócio nova fora do domain.
+**Prova**: `bun test packages/core/src/application`
+
+## Task 14 — [CORTE] Adapter real: LlmPort via provider configurável
+
+**Objetivo**: adapter real escolhido por variável de ambiente, chamando um
+provider de LLM, saída ainda validada pelo schema Zod da Task 07.
+**Pronto quando**: troca de adapter fake→real não exige mudança em
+application nem domain.
+**Prova**: `bun test packages/core/src/adapters/real/llm` (com fixture de
+resposta gravada, sem chamada de rede real no CI).
+
+## Task 15 — [CORTE] Adapter real: PaymentPort via AbacatePay sandbox
+
+**Objetivo**: adapter real contra o sandbox do AbacatePay.
+**Pronto quando**: registra cobrança real no sandbox para um pagamento de
+teste.
+**Prova**: teste manual documentado (sandbox não é determinístico para
+`bun test` automatizado).
+
+## Task 16 — [CORTE] Adapter real: RepositoryPorts com Postgres
+
+**Objetivo**: trocar o RepositoryPorts fake por Postgres, só depois do
+fluxo estar verde fim a fim com o fake.
+**Pronto quando**: mesmos testes de application passam com o adapter
+Postgres.
+**Prova**: `bun test` com `DATABASE_URL` apontando para Postgres local.
+
+## Task 17 — HTTP: endpoints Hono
+
+**Objetivo**: expor os casos de uso da Task 13 via Hono, validação Zod na
+borda, usando os adapters fake por padrão.
+**Pronto quando**: endpoints de upload de lote, listagem de fila,
+geração/aprovação/envio de recurso e consulta de pagamento funcionam.
+**Prova**: `bun test apps/api`
+
+## Task 18 — Web: upload e validação do lote
+
+**Objetivo**: tela de upload do XML + demonstrativo, mostrando resultado
+da validação XSD e de contrato.
+**Pronto quando**: erro de validação aparece com localização clara.
+**Prova**: `bun run dev:web` + verificação manual com lote de erro
+injetado.
+
+## Task 19 — Web: fila de recurso
+
+**Objetivo**: tela da fila ordenada por score, com indicação visual de
+urgência (dias até o prazo).
+**Pronto quando**: ordem da UI bate com a ordem do domain.
+**Prova**: verificação manual + `bun test apps/web` (se houver teste de
+componente).
+
+## Task 20 — Web: geração, revisão e aprovação do recurso
+
+**Objetivo**: tela que mostra os fatos citados, o texto gerado, e exige
+aprovação explícita da faturista antes de "enviar".
+**Pronto quando**: não é possível enviar sem clicar em aprovar.
+**Prova**: verificação manual.
+
+## Task 21 — Web: resultado do pagamento e taxa de êxito
+
+**Objetivo**: tela que mostra a resposta simulada da operadora e a taxa de
+êxito cobrada.
+**Pronto quando**: valor da taxa bate com `valorPago × taxaDoContrato`.
+**Prova**: verificação manual.
+
+## Task 22 — [CORTE] Polish de interface
+
+**Objetivo**: motion, estados de carregamento, vazio e erro, consistência
+visual Radix/Tailwind — a interface é diferencial do projeto.
+**Pronto quando**: transições e estados cobrem os fluxos principais sem
+telas quebradas.
+**Prova**: verificação manual.
+
+## Task 23 — Roteiro e gravação do vídeo de demo
+
+**Objetivo**: gravar o vídeo de até 3 min seguindo o roteiro de
+docs/spec/mvp.spec.md.
+**Pronto quando**: vídeo cobre os 6 pontos do roteiro dentro do tempo.
+**Prova**: vídeo publicado, link no README.

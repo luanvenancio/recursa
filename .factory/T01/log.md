@@ -1,0 +1,2 @@
+- T01 triage: NO-GO, XSD ausente do repo; perguntas em questions.md
+- T01: XSD 04.03.00 baixado (PadroTISSComunicao_202511.zip, 102554 B) e copiado p/ fixtures/xsd/tiss-4.03.00; aguarda decisoes restantes
