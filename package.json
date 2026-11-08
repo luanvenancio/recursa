@@ -21,6 +21,7 @@
     "@types/bun": "^1.1.14",
     "dependency-cruiser": "^16.9.0",
     "lefthook": "^1.8.5",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "xmllint-wasm": "^5.3.0"
   }
 }

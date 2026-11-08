@@ -11,7 +11,7 @@ Ordem: contracts → domain → ports + fake → app → adapters reais → http
 web. Domínio e seus testes nunca são cortados. Detalhe completo de cada
 task em `docs/tasks/mvp.tasks.md` (mesma ordem, mesmo ID).
 
-- [ ] T01: Spike XSD 4.03.00 valida dentro do Bun (`bun run scripts/spike-xsd.ts`)
+- [x] T01: Spike XSD 4.03.00 valida dentro do Bun (`bun run scripts/spike-xsd.ts`)
 - [ ] T02: Contracts — tipos e schemas Zod compartilhados em packages/core/src/contracts
 - [ ] T03: Domain — conciliação faturado × glosado (4 categorias)
 - [ ] T04: Domain — score da fila de recurso (valor × chance × urgência)
