@@ -102,7 +102,11 @@ function gerarLote(
     lote.guias.push({
       numero,
       itens: guiaItens,
-      campos: { numeroCarteira: `SINT-${pad(rng.inteiro(0, 99999), 5)}`, registroANS },
+      campos: {
+        numeroCarteira: `SINT-${pad(rng.inteiro(0, 99999), 5)}`,
+        registroANS,
+        indicacaoClinica: "Indicação clínica sintética",
+      },
     });
 
     for (const item of guiaItens) {
@@ -168,7 +172,7 @@ export function gerarDados(seed: number, opcoes: OpcoesGeracao = {}): DadosSinte
       prazoEnvioDias: 30 + 10 * rng.inteiro(0, 3),
       prazoRecursoDias: [30, 45, 60][rng.inteiro(0, 2)] as number,
       taxaExito: rng.inteiro(10, 25) / 100,
-      camposObrigatorios: ["numeroCarteira", "registroANS"],
+      camposObrigatorios: ["numeroCarteira", "registroANS", "indicacaoClinica"],
       clausulas: [
         {
           id: `${id}-prazo`,
