@@ -3,6 +3,10 @@ import { type Result, erro } from "../domain/result";
 export type ErroApp =
   | { tipo: "contrato_nao_encontrado"; clinicaId: string; operadoraId: string }
   | { tipo: "lote_nao_encontrado"; loteId: string }
+  | { tipo: "glosa_nao_encontrada"; itemId: string }
+  | { tipo: "recurso_ja_existe"; itemId: string }
+  | { tipo: "saida_llm_invalida"; detalhe: string }
+  | { tipo: "fonte_inexistente"; fontes: { tipo: string; id: string }[] }
   | { tipo: "falha_port"; detalhe: string }
   | { tipo: "dominio"; detalhe: unknown };
 

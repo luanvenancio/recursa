@@ -2,3 +2,4 @@ export * from "./conciliar-lote";
 export * from "./erros";
 export * from "./validar-lote";
 export * from "./montar-fila";
+export * from "./gerar-recurso";
