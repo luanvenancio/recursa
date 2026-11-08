@@ -58,3 +58,12 @@ export type Recurso = {
   xml: string;
   afirmacoes: Afirmacao[];
 };
+
+/** Linha do demonstrativo de análise de conta da operadora. */
+export type ItemDemonstrativo = {
+  guiaNumero: string;
+  codigoProcedimento: string;
+  valorPago: Centavos;
+  /** Código de glosa da ANS; obrigatório quando valorPago < valor faturado. */
+  codigoGlosa?: string;
+};
