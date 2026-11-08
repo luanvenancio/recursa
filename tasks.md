@@ -27,7 +27,7 @@ task em `docs/tasks/mvp.tasks.md` (mesma ordem, mesmo ID).
 - [x] T12: Script de precisão/recall contra o gabarito
 - [x] T13a: Application — validarLote (contrato + ValidadorXmlPort) e conciliarLote
 - [x] T13b: Application — montarFilaRecurso (Recurso ganha resultado/valorPago)
-- [ ] T13c: Application — gerarRecurso (fatos, LlmPort, Zod, rascunho)
+- [x] T13c: Application — gerarRecurso (fatos, LlmPort, Zod, rascunho)
 - [ ] T13d: Application — aprovarRecurso e enviarRecurso (OperadoraPort, PaymentPort, taxa)
 - [ ] T14: [CORTE] Adapter real — LlmPort via provider configurável
 - [ ] T15: [CORTE] Adapter real — PaymentPort via AbacatePay sandbox
