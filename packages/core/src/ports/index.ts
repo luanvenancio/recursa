@@ -23,6 +23,13 @@ export interface LlmPort {
   redigirRecurso(entrada: { glosa: Glosa; fatos: readonly FatoCitavel[] }): Promise<unknown>;
 }
 
+export type ErroValidacaoXml = { mensagem: string; linha: number | null };
+
+export interface ValidadorXmlPort {
+  /** Valida o XML do lote contra o XSD oficial da ANS (implementação fora do core). */
+  validar(xml: string): Promise<{ valid: boolean; erros: ErroValidacaoXml[] }>;
+}
+
 export type DecisaoOperadora = {
   resultado: "pago" | "negado";
   valorPago: Centavos;
