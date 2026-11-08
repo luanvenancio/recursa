@@ -24,7 +24,7 @@ task em `docs/tasks/mvp.tasks.md` (mesma ordem, mesmo ID).
 - [x] T11a: Gerador sintético — seed, contratos, lotes/guias (objetos Lote), demonstrativo e gabarito de conciliação
 - [x] T11b: Gerador sintético — serializar Lote para XML TISS 4.03.00 válido no XSD (guia SP/SADT)
 - [x] T11c: Gerador sintético — erros injetados (schema e contrato) + gabarito de validação
-- [ ] T12: Script de precisão/recall contra o gabarito
+- [x] T12: Script de precisão/recall contra o gabarito
 - [ ] T13: Application — casos de uso dos 5 fluxos do spec
 - [ ] T14: [CORTE] Adapter real — LlmPort via provider configurável
 - [ ] T15: [CORTE] Adapter real — PaymentPort via AbacatePay sandbox
