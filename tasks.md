@@ -28,7 +28,7 @@ task em `docs/tasks/mvp.tasks.md` (mesma ordem, mesmo ID).
 - [x] T13a: Application — validarLote (contrato + ValidadorXmlPort) e conciliarLote
 - [x] T13b: Application — montarFilaRecurso (Recurso ganha resultado/valorPago)
 - [x] T13c: Application — gerarRecurso (fatos, LlmPort, Zod, rascunho)
-- [ ] T13d: Application — aprovarRecurso e enviarRecurso (OperadoraPort, PaymentPort, taxa)
+- [x] T13d: Application — aprovarRecurso e enviarRecurso (OperadoraPort, PaymentPort, taxa)
 - [ ] T14: [CORTE] Adapter real — LlmPort via provider configurável
 - [ ] T15: [CORTE] Adapter real — PaymentPort via AbacatePay sandbox
 - [ ] T16: [CORTE] Adapter real — RepositoryPorts com Postgres

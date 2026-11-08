@@ -1,16 +1,11 @@
-import {
-  type Guia,
-  type ItemFaturado,
-  type Lote,
-  type Recurso,
-  recursoLlmSaidaSchema,
-} from "../contracts";
+import { type Recurso, recursoLlmSaidaSchema } from "../contracts";
 import { fontesInexistentes } from "../domain/fatos-recurso/fontes";
 import { montarFatos } from "../domain/fatos-recurso/montar-fatos";
 import { type Result, erro, ok } from "../domain/result";
 import { validarContrato } from "../domain/validacao-contrato/validar";
 import type { LlmPort, RepositoryPorts } from "../ports";
 import { type ErroApp, protegido } from "./erros";
+import { localizarItem } from "./localizar";
 
 /**
  * Gera o recurso de uma glosa: monta os fatos citáveis (domínio), pede ao LLM só a
@@ -27,14 +22,7 @@ export async function gerarRecurso(
 
   const lotes = await protegido(() => deps.repos.lotes.listar());
   if (lotes._tag === "erro") return lotes;
-  // Localiza lote, guia e item da glosa; sem eles, a glosa não tem origem rastreável.
-  let achado: { lote: Lote; guia: Guia; item: ItemFaturado } | undefined;
-  for (const l of lotes.valor) {
-    for (const g of l.guias) {
-      const i = g.itens.find((x) => x.id === itemId);
-      if (i && !achado) achado = { lote: l, guia: g, item: i };
-    }
-  }
+  const achado = localizarItem(lotes.valor, itemId);
   if (!achado) return erro({ tipo: "glosa_nao_encontrada", itemId });
   const { lote, guia, item } = achado;
   const glosaDoItem = glosa.valor;

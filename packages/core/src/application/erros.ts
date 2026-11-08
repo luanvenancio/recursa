@@ -5,6 +5,8 @@ export type ErroApp =
   | { tipo: "lote_nao_encontrado"; loteId: string }
   | { tipo: "glosa_nao_encontrada"; itemId: string }
   | { tipo: "recurso_ja_existe"; itemId: string }
+  | { tipo: "recurso_nao_encontrado"; recursoId: string }
+  | { tipo: "estado_invalido"; recursoId: string; status: string; esperado: string }
   | { tipo: "saida_llm_invalida"; detalhe: string }
   | { tipo: "fonte_inexistente"; fontes: { tipo: string; id: string }[] }
   | { tipo: "falha_port"; detalhe: string }
