@@ -38,9 +38,7 @@ async function main(): Promise<void> {
     { name: "invalid-schema.xml", expectValid: false },
   ];
   for (const { name, expectValid } of cases) {
-    const result = await validateTissXml(
-      readFileSync(join(fixtures, name), "utf8"),
-    );
+    const result = await validateTissXml(readFileSync(join(fixtures, name), "utf8"));
     const ok = result.valid === expectValid;
     console.log(`${ok ? "PASS" : "FAIL"} ${name} (valid=${result.valid})`);
     for (const e of result.errors) {
