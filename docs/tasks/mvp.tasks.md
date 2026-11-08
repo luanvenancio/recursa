@@ -130,13 +130,47 @@ domínio contra N seeds do gerador e comparar com o gabarito.
 validações determinísticas (meta do mvp.spec.md).
 **Prova**: `bun run scripts/medir-precisao.ts`
 
-## Task 13 — Application: casos de uso
+## Task 13a — Application: validarLote e conciliarLote
 
-**Objetivo**: orquestrar domain + ports para os 5 fluxos do spec (validar
-lote, conciliar, montar fila, gerar recurso, aprovar+enviar+registrar
-pagamento).
-**Pronto quando**: cada caso de uso testável com os adapters fake, sem
-regra de negócio nova fora do domain.
+**Objetivo**: casos de uso em `packages/core/src/application`. `validarLote`
+roda o XSD pelo novo port `ValidadorXmlPort` (`validar(xml) -> {valid,
+erros[]}`, com fake no core e adapter real fora do core que envolve o
+spike) e as regras de contrato (T05); `conciliarLote` concilia (T03) e
+persiste as glosas.
+**Pronto quando**: ambos testáveis só com adapters fake, sem regra de
+negócio nova fora do domain; erros de port viram `Result` com `_tag`.
+**Prova**: `bun test packages/core/src/application`
+
+## Task 13b — Application: montarFilaRecurso
+
+**Objetivo**: `Recurso` ganha `resultado?: "pago" | "negado"` e
+`valorPago?`, e `StatusRecurso` ganha `"respondido"` (campos opcionais).
+`montarFilaRecurso` lê glosas, contrato, histórico e reincidência (derivados
+dos recursos respondidos no repositório: histórico = recursos/êxitos da
+clínica-operadora; reincidência = recursos anteriores do mesmo código),
+usa o score da T04 e devolve fila ativa + expirados.
+**Pronto quando**: fila com 2+ operadoras ordenada e reproduzível usando só
+adapters fake; sem escrita nova nos ports.
+**Prova**: `bun test packages/core/src/application`
+
+## Task 13c — Application: gerarRecurso
+
+**Objetivo**: monta os fatos (T06), chama o `LlmPort`, valida a saída com
+`recursoLlmSaidaSchema` e grava o recurso como rascunho.
+**Pronto quando**: toda fonte citada existe no conjunto de fatos (critério
+5); saída inválida do LLM vira erro de domínio, nunca entra no repositório.
+**Prova**: `bun test packages/core/src/application`
+
+## Task 13d — Application: aprovarRecurso e enviarRecurso
+
+**Objetivo**: `aprovarRecurso` e `enviarRecurso` (só envia recurso aprovado
+— critério 6). O envio chama o `OperadoraPort`, grava o resultado no
+recurso (status `respondido`) e chama o `PaymentPort.registrarTaxaExito`
+com a taxa do contrato, persistindo o retorno uma única vez com
+`pagamentos.salvar`.
+**Pronto quando**: `taxaRegistrada == valorPago × taxaDoContrato` usando o
+contrato clínica-operadora correspondente (critério 7); recurso não
+aprovado não é enviado.
 **Prova**: `bun test packages/core/src/application`
 
 ## Task 14 — [CORTE] Adapter real: LlmPort via provider configurável
