@@ -19,7 +19,7 @@ task em `docs/tasks/mvp.tasks.md` (mesma ordem, mesmo ID).
 - [x] T06: Domain — montagem de fatos citáveis para o recurso
 - [x] T07: Ports — LlmPort, OperadoraPort, PaymentPort, RepositoryPorts, Clock + schema Zod
 - [x] T08: Adapter fake — LlmPort determinístico (template, sem rede)
-- [ ] T09: Adapter fake — OperadoraPort determinístico
+- [x] T09: Adapter fake — OperadoraPort determinístico
 - [ ] T10: Adapter fake — PaymentPort + RepositoryPorts + Clock em memória
 - [ ] T11: Gerador de dados sintéticos + gabarito (docs/data/synthetic.md)
 - [ ] T12: Script de precisão/recall contra o gabarito
