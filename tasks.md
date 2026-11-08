@@ -18,7 +18,7 @@ task em `docs/tasks/mvp.tasks.md` (mesma ordem, mesmo ID).
 - [x] T05: Domain — validação de regras de contrato sintéticas
 - [x] T06: Domain — montagem de fatos citáveis para o recurso
 - [x] T07: Ports — LlmPort, OperadoraPort, PaymentPort, RepositoryPorts, Clock + schema Zod
-- [ ] T08: Adapter fake — LlmPort determinístico (template, sem rede)
+- [x] T08: Adapter fake — LlmPort determinístico (template, sem rede)
 - [ ] T09: Adapter fake — OperadoraPort determinístico
 - [ ] T10: Adapter fake — PaymentPort + RepositoryPorts + Clock em memória
 - [ ] T11: Gerador de dados sintéticos + gabarito (docs/data/synthetic.md)
