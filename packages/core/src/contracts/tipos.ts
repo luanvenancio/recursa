@@ -13,6 +13,8 @@ export type ItemFaturado = {
 export type Guia = {
   numero: string;
   itens: ItemFaturado[];
+  /** Campos da guia já extraídos do XML (nome -> valor), usados nas regras de contrato. */
+  campos?: Record<string, string>;
 };
 
 export type Lote = {
