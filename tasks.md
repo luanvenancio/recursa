@@ -20,7 +20,7 @@ task em `docs/tasks/mvp.tasks.md` (mesma ordem, mesmo ID).
 - [x] T07: Ports — LlmPort, OperadoraPort, PaymentPort, RepositoryPorts, Clock + schema Zod
 - [x] T08: Adapter fake — LlmPort determinístico (template, sem rede)
 - [x] T09: Adapter fake — OperadoraPort determinístico
-- [ ] T10: Adapter fake — PaymentPort + RepositoryPorts + Clock em memória
+- [x] T10: Adapter fake — PaymentPort + RepositoryPorts + Clock em memória
 - [ ] T11: Gerador de dados sintéticos + gabarito (docs/data/synthetic.md)
 - [ ] T12: Script de precisão/recall contra o gabarito
 - [ ] T13: Application — casos de uso dos 5 fluxos do spec
