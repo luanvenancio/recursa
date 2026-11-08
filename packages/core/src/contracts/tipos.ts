@@ -37,6 +37,11 @@ export type Glosa = {
 export type Clausula = {
   id: string;
   texto: string;
+  /**
+   * Códigos de glosa a que a cláusula se aplica. Ausente = cláusula geral
+   * (vale para qualquer glosa); lista vazia = não se aplica a nenhuma.
+   */
+  codigosGlosa?: string[];
 };
 
 export type Contrato = {
