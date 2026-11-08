@@ -1,0 +1,60 @@
+import type { Afirmacao } from "./llm";
+
+/** Valores monetários em centavos (inteiros). Datas em string ISO (AAAA-MM-DD). */
+export type Centavos = number;
+
+export type ItemFaturado = {
+  id: string;
+  guiaNumero: string;
+  codigoProcedimento: string;
+  valorFaturado: Centavos;
+};
+
+export type Guia = {
+  numero: string;
+  itens: ItemFaturado[];
+};
+
+export type Lote = {
+  id: string;
+  clinicaId: string;
+  operadoraId: string;
+  competencia: string;
+  dataEnvio: string;
+  guias: Guia[];
+};
+
+export type Glosa = {
+  itemId: string;
+  guiaNumero: string;
+  /** Código de glosa da ANS. */
+  codigoGlosa: string;
+  valorGlosado: Centavos;
+};
+
+export type Clausula = {
+  id: string;
+  texto: string;
+};
+
+export type Contrato = {
+  clinicaId: string;
+  operadoraId: string;
+  prazoEnvioDias: number;
+  prazoRecursoDias: number;
+  /** Fração entre 0 e 1 cobrada sobre o valor efetivamente pago. */
+  taxaExito: number;
+  camposObrigatorios: string[];
+  clausulas: Clausula[];
+};
+
+export type StatusRecurso = "rascunho" | "aprovado" | "enviado";
+
+export type Recurso = {
+  id: string;
+  itemId: string;
+  status: StatusRecurso;
+  carta: string;
+  xml: string;
+  afirmacoes: Afirmacao[];
+};
