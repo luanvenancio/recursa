@@ -57,6 +57,8 @@ export type ItemFila = {
   chance: number;
   urgencia: number;
   score: number;
+  /** Dias até o fim do prazo de recurso; negativo = vencido. */
+  diasRestantes: number;
 };
 export type Fila = { ativa: ItemFila[]; expirados: ItemFila[] };
 export type Recurso = {
