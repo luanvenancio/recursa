@@ -70,6 +70,8 @@ export function criarApp(deps: Deps): Hono {
     responder(c, await montarFilaRecurso({ repos: deps.repos, clock: deps.clock }), 200),
   );
 
+  app.get("/demo/lotes", (c) => c.json({ exemplos: deps.exemplos }));
+
   app.get("/recursos", async (c) => c.json({ recursos: await deps.repos.recursos.listar() }));
   app.get("/pagamentos", async (c) => c.json({ pagamentos: await deps.repos.pagamentos.listar() }));
 
