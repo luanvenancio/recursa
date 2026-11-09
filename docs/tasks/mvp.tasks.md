@@ -234,13 +234,42 @@ devolvem a rejeição com localização/regra (critérios 1 e 2); lote válido �
 aceito, conciliado e aparece na fila.
 **Prova**: `bun test apps/api`
 
-## Task 18 — Web: upload e validação do lote
+## Task 17d — HTTP: exemplos de lote para a demo
 
-**Objetivo**: tela de upload do XML + demonstrativo, mostrando resultado
-da validação XSD e de contrato.
-**Pronto quando**: erro de validação aparece com localização clara.
-**Prova**: `bun run dev:web` + verificação manual com lote de erro
-injetado.
+**Objetivo**: `GET /demo/lotes` devolve lotes de exemplo do gerador
+(`gerarDados`/`injetarErros`): cada item traz `{nome, descricao, xml,
+demonstrativo}`, incluindo um lote válido, um com erro de schema e um com
+violação de contrato, para a demo de 3 minutos não depender de arquivos.
+**Pronto quando**: os exemplos enviados a `POST /lotes` produzem aceito (201),
+rejeição por XSD (422) e rejeição por contrato (422), nesta ordem.
+**Prova**: `bun test apps/api`
+
+## Task 18a — Web: base do front
+
+**Objetivo**: em `apps/web`: proxy do Vite `/api` → API (porta 3000); tipos
+das respostas da API (a web não importa `packages/core`); cliente `fetch`
+tipado com `fetch` injetável; modelos de tela puros (ex.: erros de XSD com
+linha e elemento, violações com regra/guia/campo, estados
+carregando/aceito/rejeitado). A parte visual é verificada no navegador
+embutido contra a API de demo (screenshot + leitura da página) e registrada
+no log.
+**Pronto quando**: a lógica acima é testada com `bun test apps/web` e o app
+carrega no navegador chamando a API pelo proxy.
+**Prova**: `bun test apps/web` + `bun run dev:web` com `bun run dev:api`.
+
+## Task 18b — Web: tela de upload e validação do lote
+
+**Objetivo**: app de página única em português (Tailwind, sóbrio: fundo claro,
+vermelho/âmbar só para erro/alerta) com navegação por seções (Upload, Fila,
+Recurso, Pagamentos). A seção Upload tem seletores de arquivo (`.xml` e
+`.json`) e o botão "Carregar exemplo" (T17d), envia para `POST /lotes` e
+mostra erros de XSD (linha + elemento), violações de contrato (regra, guia,
+campo) e, para lote aceito, o resumo (glosas conciliadas, linhas do
+demonstrativo sem correspondência).
+**Pronto quando**: erro de validação aparece com localização clara, com um
+lote de erro injetado, verificado no navegador.
+**Prova**: `bun run dev:web` + verificação manual com lote de erro injetado
+(e `bun test apps/web` para os modelos de tela).
 
 ## Task 19 — Web: fila de recurso
 
