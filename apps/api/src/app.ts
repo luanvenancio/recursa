@@ -4,13 +4,28 @@ import {
   enviarRecurso,
   gerarRecurso,
   montarFilaRecurso,
+  receberLote,
 } from "@recursa/core";
 import { type Context, Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod";
 import type { Deps } from "./wiring";
 
 const gerarSchema = z.object({ itemId: z.string().min(1) });
+const loteSchema = z.object({
+  xml: z.string().min(1),
+  demonstrativo: z.array(
+    z.object({
+      guiaNumero: z.string().min(1),
+      codigoProcedimento: z.string().min(1),
+      valorPago: z.number().int().nonnegative(),
+      codigoGlosa: z.string().min(1).optional(),
+    }),
+  ),
+});
+const LIMITE_CORPO = 2 * 1024 * 1024;
 
 /** Mapa de erro de aplicação → status HTTP. */
 export function statusDe(e: ErroApp): ContentfulStatusCode {
@@ -22,8 +37,10 @@ export function statusDe(e: ErroApp): ContentfulStatusCode {
       return 404;
     case "estado_invalido":
     case "recurso_ja_existe":
+    case "lote_ja_existe":
       return 409;
     case "dominio":
+    case "operadora_desconhecida":
       return 422;
     case "falha_port":
     case "saida_llm_invalida":
@@ -41,7 +58,11 @@ export function criarApp(deps: Deps): Hono {
     r._tag === "ok" ? c.json(r.valor, ok) : c.json({ erro: r.erro }, statusDe(r.erro));
 
   // Exceção inesperada (ex.: port que lança) vira JSON 500, sem vazar detalhe interno.
-  app.onError((_e, c) => c.json({ erro: { tipo: "falha_interna" } }, 500));
+  app.onError((e, c) =>
+    e instanceof HTTPException
+      ? c.json({ erro: { tipo: "requisicao_invalida", detalhe: e.message } }, e.status)
+      : c.json({ erro: { tipo: "falha_interna" } }, 500),
+  );
 
   app.get("/health", (c) => c.json({ status: "ok" }));
 
@@ -51,6 +72,25 @@ export function criarApp(deps: Deps): Hono {
 
   app.get("/recursos", async (c) => c.json({ recursos: await deps.repos.recursos.listar() }));
   app.get("/pagamentos", async (c) => c.json({ pagamentos: await deps.repos.pagamentos.listar() }));
+
+  app.post("/lotes", bodyLimit({ maxSize: LIMITE_CORPO }), async (c) => {
+    const corpo = loteSchema.safeParse(await c.req.json().catch(() => undefined));
+    if (!corpo.success) {
+      return c.json({ erro: { tipo: "corpo_invalido", detalhe: corpo.error.flatten() } }, 400);
+    }
+    const demonstrativo = corpo.data.demonstrativo.map((d) => ({
+      guiaNumero: d.guiaNumero,
+      codigoProcedimento: d.codigoProcedimento,
+      valorPago: d.valorPago,
+      ...(d.codigoGlosa !== undefined ? { codigoGlosa: d.codigoGlosa } : {}),
+    }));
+    const r = await receberLote(
+      { repos: deps.repos, validadorXml: deps.validadorXml, identificar: deps.identificar },
+      { xml: corpo.data.xml, demonstrativo },
+    );
+    if (r._tag === "erro") return c.json({ erro: r.erro }, statusDe(r.erro));
+    return c.json(r.valor, r.valor.aceito ? 201 : 422);
+  });
 
   app.post("/recursos", async (c) => {
     const corpo = gerarSchema.safeParse(await c.req.json().catch(() => undefined));

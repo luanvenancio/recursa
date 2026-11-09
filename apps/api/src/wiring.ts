@@ -1,9 +1,11 @@
 import {
   type Clock,
+  type IdentificarLote,
   type LlmPort,
   type OperadoraPort,
   type PaymentPort,
   type RepositoryPorts,
+  type ValidadorXmlPort,
   conciliarLote,
   criarClockFake,
   criarLlmFake,
@@ -12,6 +14,7 @@ import {
   criarRepositoriosFake,
   gerarDados,
 } from "@recursa/core";
+import { criarValidadorXsd } from "./validador-xsd";
 
 export type Deps = {
   repos: RepositoryPorts;
@@ -19,6 +22,9 @@ export type Deps = {
   llm: LlmPort;
   operadora: OperadoraPort;
   payment: PaymentPort;
+  validadorXml: ValidadorXmlPort;
+  /** Resolve registroANS para clinica/operadora (demo: operadoras do gerador). */
+  identificar: IdentificarLote;
 };
 
 /**
@@ -26,10 +32,10 @@ export type Deps = {
  * lotes já conciliados). Relógio fixo em "último envio + 10 dias" para a fila ser
  * ativa e reproduzível. Nenhum dado real, nenhuma chamada de rede.
  */
-export async function criarDepsDemo(seed = 42): Promise<Deps> {
+export async function criarDepsDemo(seed = 42, opcoes: { semLotes?: boolean } = {}): Promise<Deps> {
   const dados = gerarDados(seed);
   const repos = criarRepositoriosFake({ contratos: dados.contratos });
-  for (const lote of dados.lotes) {
+  for (const lote of opcoes.semLotes ? [] : dados.lotes) {
     await repos.lotes.salvar(lote);
     const dem = dados.demonstrativos.find((d) => d.loteId === lote.id);
     const r = await conciliarLote({ repos }, { loteId: lote.id, demonstrativo: dem?.itens ?? [] });
@@ -48,5 +54,10 @@ export async function criarDepsDemo(seed = 42): Promise<Deps> {
     llm: criarLlmFake(),
     operadora: criarOperadoraFake({ seed }),
     payment: criarPaymentFake(),
+    validadorXml: criarValidadorXsd(),
+    identificar: (lote) => {
+      const op = dados.operadoras.find((o) => o.registroANS === lote.registroANS);
+      return op ? { clinicaId: dados.clinica.id, operadoraId: op.id } : null;
+    },
   };
 }

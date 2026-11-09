@@ -4,6 +4,8 @@ export type ErroApp =
   | { tipo: "contrato_nao_encontrado"; clinicaId: string; operadoraId: string }
   | { tipo: "lote_nao_encontrado"; loteId: string }
   | { tipo: "glosa_nao_encontrada"; itemId: string }
+  | { tipo: "operadora_desconhecida"; registroANS: string }
+  | { tipo: "lote_ja_existe"; loteId: string }
   | { tipo: "recurso_ja_existe"; itemId: string }
   | { tipo: "recurso_nao_encontrado"; recursoId: string }
   | { tipo: "estado_invalido"; recursoId: string; status: string; esperado: string }
