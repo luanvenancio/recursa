@@ -59,7 +59,11 @@ export function modeloResultadoLote(r: ResultadoLote): ModeloResultadoLote {
       },
     };
   }
-  if (r.leitura) return { estado: "ilegivel", errosXsd, violacoes, leitura: r.leitura };
+  // Se o parser não leu mas o XSD aponta o problema (valor/estrutura), é erro de schema.
+  // "Ilegível" fica para XML malformado ou para XML válido que o sistema não sabe ler.
+  if (r.leitura && (r.leitura.tipo === "xml_malformado" || r.xsd.valid)) {
+    return { estado: "ilegivel", errosXsd, violacoes, leitura: r.leitura };
+  }
   return { estado: r.xsd.valid ? "rejeitado_contrato" : "rejeitado_xsd", errosXsd, violacoes };
 }
 

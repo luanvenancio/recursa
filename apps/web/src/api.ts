@@ -110,7 +110,12 @@ export function criarCliente(fetchImpl: FetchFn = (url, init) => fetch(url, init
     try {
       json = await resposta.json();
     } catch {
-      return { ok: false, status: resposta.status, erro: { tipo: "resposta_invalida" } };
+      // 5xx sem JSON costuma ser o proxy sem a API atrás: tratar como falha de rede.
+      return {
+        ok: false,
+        status: resposta.status,
+        erro: { tipo: resposta.status >= 500 ? "rede" : "resposta_invalida" },
+      };
     }
     const objeto = (typeof json === "object" && json !== null ? json : {}) as Record<
       string,
