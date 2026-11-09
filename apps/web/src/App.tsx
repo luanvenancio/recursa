@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Fila } from "./Fila";
 import { Upload } from "./Upload";
 import { criarCliente } from "./api";
 
@@ -6,7 +7,7 @@ const cliente = criarCliente();
 
 const SECOES = [
   { id: "upload", rotulo: "Upload", pronta: true },
-  { id: "fila", rotulo: "Fila", pronta: false },
+  { id: "fila", rotulo: "Fila", pronta: true },
   { id: "recurso", rotulo: "Recurso", pronta: false },
   { id: "pagamentos", rotulo: "Pagamentos", pronta: false },
 ] as const;
@@ -65,6 +66,7 @@ export function App() {
       </header>
       <main className="mx-auto max-w-4xl px-6 py-8">
         {secao === "upload" ? <Upload cliente={cliente} /> : null}
+        {secao === "fila" ? <Fila cliente={cliente} /> : null}
       </main>
     </div>
   );

@@ -12,6 +12,8 @@ export type ItemFilaRecurso = ItemFila & {
   guiaNumero: string;
   codigoGlosa: string;
   valorGlosado: Centavos;
+  /** Dias até o fim do prazo de recurso; negativo = vencido. */
+  diasRestantes: number;
 };
 export type FilaRecurso = { ativa: ItemFilaRecurso[]; expirados: ItemFilaRecurso[] };
 
@@ -110,9 +112,11 @@ export async function montarFilaRecurso(deps: {
   const fila = montarFila(entradas);
   if (fila._tag === "erro") return erro({ tipo: "dominio", detalhe: fila.erro });
 
+  const diasPorItem = new Map(entradas.map((e) => [e.itemId, e.diasRestantes]));
   const enriquecer = (item: ItemFila): ItemFilaRecurso[] => {
     const m = porItem.get(item.itemId);
-    if (!m) return [];
+    const dias = diasPorItem.get(item.itemId);
+    if (!m || dias === undefined) return [];
     return [
       {
         ...item,
@@ -120,6 +124,7 @@ export async function montarFilaRecurso(deps: {
         operadoraId: m.lote.operadoraId,
         guiaNumero: m.glosa.guiaNumero,
         codigoGlosa: m.glosa.codigoGlosa,
+        diasRestantes: dias,
       },
     ];
   };

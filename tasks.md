@@ -38,7 +38,7 @@ task em `docs/tasks/mvp.tasks.md` (mesma ordem, mesmo ID).
 - [x] T17d: HTTP — GET /demo/lotes (exemplos do gerador, inclusive com erro injetado)
 - [x] T18a: Web — base: proxy /api, tipos das respostas, cliente tipado e modelos de tela (testados)
 - [x] T18b: Web — tela de upload e validação do lote (XSD e contrato), com exemplos da demo
-- [ ] T19: Web — fila de recurso
+- [x] T19: Web — fila de recurso
 - [ ] T20: Web — geração, revisão e aprovação do recurso
 - [ ] T21: Web — resultado do pagamento e taxa de êxito
 - [ ] T22: [CORTE] Polish de interface
