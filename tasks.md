@@ -34,7 +34,7 @@ task em `docs/tasks/mvp.tasks.md` (mesma ordem, mesmo ID).
 - [ ] T16: [CORTE] Adapter real — RepositoryPorts com Postgres
 - [x] T17a: HTTP — app Hono com wiring fake semeado: fila, gerar/aprovar/enviar recurso, pagamentos
 - [x] T17b: Parser XML TISS → Lote (fast-xml-parser, puro em packages/core)
-- [ ] T17c: HTTP — POST /lotes (XML + demonstrativo JSON), ValidadorXmlPort real com xmllint-wasm
+- [x] T17c: HTTP — POST /lotes (XML + demonstrativo JSON), ValidadorXmlPort real com xmllint-wasm
 - [ ] T18: Web — upload e validação do lote
 - [ ] T19: Web — fila de recurso
 - [ ] T20: Web — geração, revisão e aprovação do recurso

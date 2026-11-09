@@ -4,3 +4,4 @@ export * from "./validar-lote";
 export * from "./montar-fila";
 export * from "./gerar-recurso";
 export * from "./aprovar-enviar";
+export * from "./receber-lote";

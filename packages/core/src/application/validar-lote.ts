@@ -11,10 +11,10 @@ export type ResultadoValidacao = {
   violacoes: Violacao[];
 };
 
-/** Valida o lote (XSD + contrato); só persiste o lote se for aceito. */
+/** Valida o lote (XSD + contrato); só persiste o lote se for aceito (persistir: false desliga). */
 export async function validarLote(
   deps: { repos: RepositoryPorts; validadorXml: ValidadorXmlPort },
-  entrada: { xml: string; lote: Lote },
+  entrada: { xml: string; lote: Lote; persistir?: boolean },
 ): Promise<Result<ResultadoValidacao, ErroApp>> {
   const { lote } = entrada;
   const contrato = await protegido(() =>
@@ -36,7 +36,7 @@ export async function validarLote(
   if (regras._tag === "erro") return erro({ tipo: "dominio", detalhe: regras.erro });
 
   const aceito = xsd.valor.valid && regras.valor.length === 0;
-  if (aceito) {
+  if (aceito && entrada.persistir !== false) {
     const salvo = await protegido(() => deps.repos.lotes.salvar(lote));
     if (salvo._tag === "erro") return salvo;
   }
