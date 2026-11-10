@@ -78,6 +78,7 @@ export async function gerarRecurso(
     carta: saida.data.carta,
     xml: saida.data.xml,
     afirmacoes: saida.data.afirmacoes,
+    fatos: fatos.valor.fatos.map(({ tipo, id, descricao }) => ({ tipo, id, descricao })),
   };
   const salvo = await protegido(() => deps.repos.recursos.salvar(recurso));
   if (salvo._tag === "erro") return salvo;
