@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Cliente, ErroApi, Recurso as RecursoDto, RegistroPagamento } from "./api";
 import { abrirOuGerar } from "./abrir-recurso";
-import { formatarReais } from "./modelo-fila";
+import { descreverTaxa } from "./modelo-pagamentos";
 import { type ModeloRecurso, modeloRecurso } from "./modelo-recurso";
 import { mensagemDeErro } from "./modelos";
 
@@ -83,12 +83,7 @@ function Detalhe({
                 ? `A operadora (simulada) pagou ${modelo.resposta.valor}.`
                 : "A operadora (simulada) negou o recurso."}
             </p>
-            {registro ? (
-              <p className="mt-1">
-                Taxa de êxito cobrada: {formatarReais(registro.taxaRegistrada)} (
-                {Math.round(registro.taxaExito * 100)}% do valor pago).
-              </p>
-            ) : null}
+            {registro ? <p className="mt-1">{descreverTaxa(registro)}</p> : null}
           </output>
         ) : null}
       </section>

@@ -3,6 +3,7 @@ import {
   aprovarRecurso,
   enviarRecurso,
   gerarRecurso,
+  listarPagamentos,
   montarFilaRecurso,
   receberLote,
 } from "@recursa/core";
@@ -73,7 +74,11 @@ export function criarApp(deps: Deps): Hono {
   app.get("/demo/lotes", (c) => c.json({ exemplos: deps.exemplos }));
 
   app.get("/recursos", async (c) => c.json({ recursos: await deps.repos.recursos.listar() }));
-  app.get("/pagamentos", async (c) => c.json({ pagamentos: await deps.repos.pagamentos.listar() }));
+  app.get("/pagamentos", async (c) => {
+    const r = await listarPagamentos({ repos: deps.repos });
+    if (r._tag === "erro") return c.json({ erro: r.erro }, statusDe(r.erro));
+    return c.json({ pagamentos: r.valor });
+  });
 
   app.post("/lotes", bodyLimit({ maxSize: LIMITE_CORPO }), async (c) => {
     const corpo = loteSchema.safeParse(await c.req.json().catch(() => undefined));

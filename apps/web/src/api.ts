@@ -73,6 +73,12 @@ export type Recurso = {
   resultado?: "pago" | "negado";
   valorPago?: number;
 };
+/** Registro de taxa de êxito enriquecido pela API (item, operadora, resposta). */
+export type PagamentoDetalhado = RegistroPagamento & {
+  itemId: string | null;
+  operadoraId: string | null;
+  resultado: "pago" | "negado" | null;
+};
 export type RegistroPagamento = {
   recursoId: string;
   valorPago: number;
@@ -144,7 +150,7 @@ export function criarCliente(fetchImpl: FetchFn = (url, init) => fetch(url, init
     exemplos: () => chamar<{ exemplos: ExemploLote[] }>("/demo/lotes", "GET"),
     fila: () => chamar<Fila>("/fila", "GET"),
     recursos: () => chamar<{ recursos: Recurso[] }>("/recursos", "GET"),
-    pagamentos: () => chamar<{ pagamentos: RegistroPagamento[] }>("/pagamentos", "GET"),
+    pagamentos: () => chamar<{ pagamentos: PagamentoDetalhado[] }>("/pagamentos", "GET"),
     /** Rejeição do lote (422 com `aceito:false`) é um resultado válido, não erro. */
     enviarLote: (xml: string, demonstrativo: ItemDemonstrativo[]) =>
       chamar<ResultadoLote>("/lotes", "POST", { xml, demonstrativo }, (j, status) => {

@@ -5,3 +5,4 @@ export * from "./montar-fila";
 export * from "./gerar-recurso";
 export * from "./aprovar-enviar";
 export * from "./receber-lote";
+export * from "./listar-pagamentos";
