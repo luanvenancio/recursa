@@ -57,6 +57,13 @@ export type Contrato = {
 
 export type StatusRecurso = "rascunho" | "aprovado" | "enviado" | "respondido";
 
+/** Fato citável (retrato do que o domínio montou) guardado no recurso. */
+export type FatoRecurso = {
+  tipo: "fato" | "regra" | "clausula";
+  id: string;
+  descricao: string;
+};
+
 export type Recurso = {
   id: string;
   itemId: string;
@@ -64,6 +71,8 @@ export type Recurso = {
   carta: string;
   xml: string;
   afirmacoes: Afirmacao[];
+  /** Fatos montados pelo domínio no momento da geração (fonte de cada afirmação). */
+  fatos?: FatoRecurso[];
   /** Resposta da operadora (status "respondido"). */
   resultado?: "pago" | "negado";
   valorPago?: Centavos;

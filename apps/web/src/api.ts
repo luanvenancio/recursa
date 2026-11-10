@@ -68,6 +68,8 @@ export type Recurso = {
   carta: string;
   xml: string;
   afirmacoes: { texto: string; fontes: { tipo: "fato" | "regra" | "clausula"; id: string }[] }[];
+  /** Fatos montados pelo domínio na geração (descrição de cada fonte citada). */
+  fatos?: { tipo: "fato" | "regra" | "clausula"; id: string; descricao: string }[];
   resultado?: "pago" | "negado";
   valorPago?: number;
 };

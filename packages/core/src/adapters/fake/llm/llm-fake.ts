@@ -33,7 +33,7 @@ export function criarLlmFake(): LlmPort {
   return {
     async redigirRecurso({ glosa, fatos }): Promise<RecursoLlmSaida> {
       const afirmacoes = fatos.map((f) => ({
-        texto: `${PREFIXO[f.tipo]}${f.descricao}.`,
+        texto: `${PREFIXO[f.tipo]}${/[.!?]$/.test(f.descricao) ? f.descricao : `${f.descricao}.`}`,
         fontes: [{ tipo: f.tipo, id: f.id }],
       }));
       const carta = [

@@ -10,7 +10,18 @@ const ESTILO_URGENCIA: Record<NivelUrgencia, string> = {
   expirado: "bg-slate-200 text-slate-600 line-through",
 };
 
-function Tabela({ titulo, linhas, vazio }: { titulo: string; linhas: LinhaFila[]; vazio: string }) {
+function Tabela({
+  titulo,
+  linhas,
+  vazio,
+  onGerar,
+}: {
+  titulo: string;
+  linhas: LinhaFila[];
+  vazio: string;
+  /** Quando informado, cada linha ganha o botão "Gerar recurso". */
+  onGerar?: (itemId: string) => void;
+}) {
   return (
     <section className="rounded-lg border border-slate-200 bg-white">
       <h2 className="border-b border-slate-200 px-5 py-3 text-base font-semibold">
@@ -67,6 +78,17 @@ function Tabela({ titulo, linhas, vazio }: { titulo: string; linhas: LinhaFila[]
                     </span>
                   </td>
                   <td className="px-4 py-2 text-right tabular-nums text-slate-600">{l.score}</td>
+                  {onGerar ? (
+                    <td className="px-4 py-2 text-right">
+                      <button
+                        type="button"
+                        onClick={() => onGerar(l.itemId)}
+                        className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                      >
+                        Gerar recurso
+                      </button>
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -77,7 +99,13 @@ function Tabela({ titulo, linhas, vazio }: { titulo: string; linhas: LinhaFila[]
   );
 }
 
-export function Fila({ cliente }: { cliente: Cliente }) {
+export function Fila({
+  cliente,
+  onGerarRecurso,
+}: {
+  cliente: Cliente;
+  onGerarRecurso: (itemId: string) => void;
+}) {
   const [modelo, setModelo] = useState<ModeloFila | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -130,6 +158,7 @@ export function Fila({ cliente }: { cliente: Cliente }) {
             titulo="Fila ativa"
             linhas={modelo.ativa}
             vazio="Nenhuma glosa na fila. Envie um lote na aba Upload."
+            onGerar={onGerarRecurso}
           />
           {modelo.expirados.length > 0 ? (
             <Tabela titulo="Expirados (fora da fila ativa)" linhas={modelo.expirados} vazio="" />
