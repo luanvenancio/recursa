@@ -21,8 +21,7 @@ export type PropsResultado = {
 function SemResposta() {
   return (
     <p className="rounded-lg border border-dashed p-4 text-[13px] text-muted-foreground">
-      Ainda sem respostas das operadoras. Envie um recurso, ou ligue “resultados de exemplo” na mesa
-      de versões, para ver esta parte.
+      Ainda sem respostas das operadoras. Envie um recurso para ver o resultado aqui.
     </p>
   );
 }
