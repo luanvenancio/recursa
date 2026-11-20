@@ -6,6 +6,7 @@
     "jsx": "react-jsx",
     "rootDir": "src",
     "baseUrl": ".",
+    "paths": { "@/*": ["./src/*"] },
     "types": ["vite/client"]
   },
   "include": ["src"]

@@ -10,6 +10,7 @@ const rec = (itemId: string): Recurso => ({
   carta: "c",
   xml: "<x/>",
   afirmacoes: [],
+  justificativa: [],
 });
 
 type Cliente = Parameters<typeof abrirOuGerar>[0];

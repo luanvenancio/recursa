@@ -14,6 +14,7 @@ const item = (over: Partial<ItemFila>): ItemFila => ({
   urgencia: 0.5,
   score: 100,
   diasRestantes: 30,
+  taxaExito: 0.2,
   ...over,
 });
 
