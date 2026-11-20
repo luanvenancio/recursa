@@ -3,6 +3,7 @@ export * from "./ports";
 export * from "./application";
 export * from "./adapters/fake/clock-fake";
 export * from "./adapters/fake/llm/llm-fake";
+export * from "./adapters/real/llm";
 export * from "./adapters/fake/operadora/operadora-fake";
 export * from "./adapters/fake/payment-fake";
 export * from "./adapters/fake/repositorios-fake";

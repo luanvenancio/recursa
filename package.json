@@ -2,10 +2,7 @@
   "name": "recursa",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
+  "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "dev:api": "bun run --cwd apps/api dev",
     "dev:web": "bun run --cwd apps/web dev",
@@ -15,6 +12,8 @@
     "lint": "biome lint .",
     "format": "biome format --write .",
     "precisao": "bun run scripts/medir-precisao.ts",
+    "llm:avaliar": "bun run scripts/llm-avaliar.ts",
+    "llm:pregerar": "bun run scripts/llm-avaliar.ts --todas --relatorio docs/llm-avaliacao.md",
     "typecheck": "bun run --cwd packages/core typecheck && bun run --cwd apps/api typecheck && bun run --cwd apps/web typecheck",
     "depcruise": "depcruise --config .dependency-cruiser.cjs apps packages",
     "check": "bun run typecheck && bun run lint && bun run depcruise && bun test"
@@ -23,6 +22,7 @@
     "@biomejs/biome": "^1.9.4",
     "@types/bun": "^1.1.14",
     "dependency-cruiser": "^16.9.0",
+    "fast-check": "^4.10.3",
     "lefthook": "^1.8.5",
     "typescript": "^5.7.3",
     "xmllint-wasm": "^5.3.0"
