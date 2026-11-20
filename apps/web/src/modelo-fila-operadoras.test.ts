@@ -1,5 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
+import { resumoVazio } from "./resumo-vazio";
 import type { Fila, ItemFila } from "./api";
 import { filtrarPorOperadora, modeloFila, resumoPorOperadora } from "./modelo-fila";
 
@@ -15,6 +16,8 @@ const item = (itemId: string, operadoraId: string, valorGlosado: number): ItemFi
   score: 1,
   diasRestantes: 10,
   taxaExito: 0.2,
+  retornoEsperado: 0,
+  recomendacao: "vale",
 });
 
 const fila: Fila = {
@@ -24,7 +27,7 @@ const fila: Fila = {
     item("c", "op-beta", 20000),
     item("d", "op-gama", 1),
   ],
-  expirados: [],
+  expirados: [], resumo: resumoVazio,
 };
 
 describe("resumoPorOperadora", () => {

@@ -97,6 +97,9 @@ const MENSAGENS: Record<string, string | ((e: ErroApi) => string)> = {
         return "Um trecho citado não confere com o fato. Insira o fato de novo com / ou use Restaurar sugestão.";
     }
   },
+  checagem_reprovada:
+    "O recurso reprovou em uma checagem e não foi enviado. Veja \"Checagens antes de enviar\" abaixo.",
+  corte_invalido: "O corte informado é inválido.",
   corpo_invalido: "Os dados enviados estão incompletos ou em formato inválido.",
   requisicao_invalida: "Requisição inválida ou grande demais.",
   falha_interna: "Erro interno inesperado.",
