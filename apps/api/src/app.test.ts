@@ -35,6 +35,55 @@ describe("API", () => {
     }
   });
 
+  test("a fila traz a taxa de êxito do contrato de cada glosa", async () => {
+    const { app, deps } = await novoApp();
+    const { ativa } = (await (await app.request("/fila")).json()) as {
+      ativa: { operadoraId: string; taxaExito: number }[];
+    };
+    for (const i of ativa) {
+      const c = await deps.repos.contratos.buscar("clinica-sint", i.operadoraId);
+      expect(c).not.toBeNull();
+      expect(i.taxaExito).toBe(c?.taxaExito as number);
+    }
+  });
+
+  test("aprovar com a justificativa editada grava e envia o texto aprovado; inválida é 422", async () => {
+    const { app } = await novoApp();
+    const { ativa } = (await (await app.request("/fila")).json()) as {
+      ativa: { itemId: string }[];
+    };
+    const alvo = ativa[0];
+    if (!alvo) throw new Error("fila vazia");
+    const rec = (await (await post(app, "/recursos", { itemId: alvo.itemId })).json()) as {
+      id: string;
+      justificativa: { tipo: string; fonteId?: string; texto: string }[];
+    };
+    const ref = rec.justificativa.find((s) => s.tipo === "ref");
+    if (!ref) throw new Error("sem referência");
+
+    const ruim = await post(app, `/recursos/${rec.id}/aprovar`, {
+      justificativa: [{ tipo: "texto", texto: "Sem nenhuma fonte." }],
+    });
+    expect(ruim.status).toBe(422);
+    expect(
+      ((await ruim.json()) as { erro: { problema: { motivo: string } } }).erro.problema.motivo,
+    ).toBe("sem_fonte");
+    expect((await post(app, `/recursos/${rec.id}/aprovar`, { justificativa: "x" })).status).toBe(
+      400,
+    );
+
+    const editada = [{ tipo: "texto", texto: "Editado pela faturista: " }, ref];
+    const ok = await post(app, `/recursos/${rec.id}/aprovar`, { justificativa: editada });
+    expect(ok.status).toBe(200);
+    const aprovado = (await ok.json()) as { carta: string; xml: string };
+    expect(aprovado.carta).toBe(`Editado pela faturista: ${ref.texto}`);
+    expect(aprovado.xml).toContain("<justificativa>Editado pela faturista: ");
+    const gravados = (await (await app.request("/recursos")).json()) as {
+      recursos: { id: string; carta: string }[];
+    };
+    expect(gravados.recursos.find((r) => r.id === rec.id)?.carta).toBe(aprovado.carta);
+  });
+
   test("A2: fluxo fila → gerar → enviar sem aprovar (409) → aprovar → enviar → pagamentos", async () => {
     const { app, deps } = await novoApp();
     const { ativa } = (await (await app.request("/fila")).json()) as {
