@@ -1,4 +1,4 @@
-import type { Fila, ItemFila } from "./api";
+import type { Fila, ItemFila, ResumoFila } from "./api";
 
 export type NivelUrgencia = "alta" | "media" | "baixa" | "expirado";
 export type LinhaFila = {
@@ -15,8 +15,23 @@ export type LinhaFila = {
   score: string;
   diasRestantes: number;
   urgencia: { nivel: NivelUrgencia; rotulo: string };
+  retorno: string;
+  recomendacao: "vale" | "nao_compensa";
 };
-export type ModeloFila = { ativa: LinhaFila[]; expirados: LinhaFila[] };
+export type ModeloResumo = {
+  /** "R$ X em N glosas vencem em até 7 dias" (fato do contrato). */
+  vencendo: { itens: number; valor: string; janelaDias: number };
+  /** Estimativa: soma de valor × chance do que vale recorrer. */
+  estimativa: string;
+  corte: number;
+  vale: { itens: number; valor: string };
+  naoCompensa: { itens: number; valor: string };
+};
+export type ModeloFila = {
+  ativa: LinhaFila[];
+  expirados: LinhaFila[];
+  resumo: ModeloResumo;
+};
 
 /** Centavos → "R$ 1.234,56" (sem depender de Intl/ICU). */
 export function formatarReais(centavos: number): string {
@@ -56,6 +71,20 @@ const linha = (i: ItemFila, n: number): LinhaFila => ({
   score: i.score.toLocaleString("pt-BR", { maximumFractionDigits: 0 }),
   diasRestantes: i.diasRestantes,
   urgencia: urgencia(i.diasRestantes),
+  retorno: formatarReais(i.retornoEsperado),
+  recomendacao: i.recomendacao,
+});
+
+const resumo = (r: ResumoFila): ModeloResumo => ({
+  vencendo: {
+    itens: r.vencendo.itens,
+    valor: formatarReais(r.vencendo.valor),
+    janelaDias: r.janelaDias,
+  },
+  estimativa: formatarReais(r.estimativa),
+  corte: r.corte,
+  vale: { itens: r.vale.itens, valor: formatarReais(r.vale.valor) },
+  naoCompensa: { itens: r.naoCompensa.itens, valor: formatarReais(r.naoCompensa.valor) },
 });
 
 export type ResumoOperadora = { id: string; rotulo: string; itens: number; valor: string };
@@ -89,5 +118,9 @@ export function filtrarPorOperadora(
 
 /** Modelo da tela da fila. Não reordena: a ordem é a do domínio (score). */
 export function modeloFila(fila: Fila): ModeloFila {
-  return { ativa: fila.ativa.map(linha), expirados: fila.expirados.map(linha) };
+  return {
+    ativa: fila.ativa.map(linha),
+    expirados: fila.expirados.map(linha),
+    resumo: resumo(fila.resumo),
+  };
 }

@@ -1,5 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
+import { resumoVazio } from "./resumo-vazio";
 import type { Fila, ItemFila } from "./api";
 import { formatarReais, modeloFila, rotuloOperadora } from "./modelo-fila";
 
@@ -15,6 +16,8 @@ const item = (over: Partial<ItemFila>): ItemFila => ({
   score: 100,
   diasRestantes: 30,
   taxaExito: 0.2,
+  retornoEsperado: 0,
+  recomendacao: "vale",
   ...over,
 });
 
@@ -37,7 +40,7 @@ describe("modeloFila", () => {
         item({ itemId: "a", score: 200 }),
         item({ itemId: "b", score: 100 }),
       ],
-      expirados: [],
+      expirados: [], resumo: resumoVazio,
     };
     const m = modeloFila(fila);
     expect(m.ativa.map((l) => l.itemId)).toEqual(["c", "a", "b"]);
@@ -53,7 +56,7 @@ describe("modeloFila", () => {
 
   test("A2: níveis e rótulos de urgência por faixa de dias", () => {
     const de = (dias: number) =>
-      modeloFila({ ativa: [item({ diasRestantes: dias })], expirados: [] }).ativa[0]?.urgencia;
+      modeloFila({ ativa: [item({ diasRestantes: dias })], expirados: [], resumo: resumoVazio }).ativa[0]?.urgencia;
     expect(de(0)).toEqual({ nivel: "alta", rotulo: "vence hoje" });
     expect(de(1)).toEqual({ nivel: "alta", rotulo: "vence em 1 dia" });
     expect(de(7)).toEqual({ nivel: "alta", rotulo: "vence em 7 dias" });
@@ -69,6 +72,7 @@ describe("modeloFila", () => {
         item({ itemId: "x", diasRestantes: -1 }),
         item({ itemId: "y", diasRestantes: -12 }),
       ],
+      resumo: resumoVazio,
     });
     expect(m.ativa).toEqual([]);
     expect(m.expirados.map((l) => l.urgencia)).toEqual([

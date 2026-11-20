@@ -65,8 +65,30 @@ export type ItemFila = {
   diasRestantes: number;
   /** Taxa de êxito do contrato (fração cobrada só sobre o valor pago). */
   taxaExito: number;
+  /** valorGlosado × chance, em centavos. */
+  retornoEsperado: number;
+  recomendacao: "vale" | "nao_compensa";
 };
-export type Fila = { ativa: ItemFila[]; expirados: ItemFila[] };
+export type GrupoFila = { itens: number; valor: number; retornoEsperado: number };
+export type ResumoFila = {
+  corte: number;
+  janelaDias: number;
+  vencendo: { itens: number; valor: number };
+  vale: GrupoFila;
+  naoCompensa: GrupoFila;
+  estimativa: number;
+};
+export type Fila = { ativa: ItemFila[]; expirados: ItemFila[]; resumo: ResumoFila };
+export type Checagem = {
+  id: string;
+  rotulo?: string;
+  ok: boolean;
+  detalhe: string;
+  comoCorrigir?: string;
+  fonte?: { documento: string; url: string; pagina?: number; trecho?: string };
+  dados?: Record<string, string | number>;
+};
+export type ChecagensRecurso = { recursoId: string; checagens: Checagem[]; todasOk: boolean };
 export type Recurso = {
   id: string;
   itemId: string;
@@ -164,7 +186,10 @@ export function criarCliente(fetchImpl: FetchFn = (url, init) => fetch(url, init
   return {
     saude: () => chamar<{ status: string }>("/health", "GET"),
     exemplos: () => chamar<{ exemplos: ExemploLote[] }>("/demo/lotes", "GET"),
-    fila: () => chamar<Fila>("/fila", "GET"),
+    fila: (corte?: number) =>
+      chamar<Fila>(corte === undefined ? "/fila" : `/fila?corte=${corte}`, "GET"),
+    checagens: (recursoId: string) =>
+      chamar<ChecagensRecurso>(`/recursos/${id(recursoId)}/checagens`, "GET"),
     /** Só existe na API de demo: devolve fila, recursos e pagamentos ao estado inicial. */
     reiniciarDemo: () => chamar<{ status: string }>("/demo/reset", "POST"),
     recursos: () => chamar<{ recursos: Recurso[] }>("/recursos", "GET"),

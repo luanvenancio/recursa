@@ -27,6 +27,8 @@ const item = (valorGlosado: number, chance: number, diasRestantes: number): Item
   score: 1,
   diasRestantes,
   taxaExito: 0.2,
+  retornoEsperado: 0,
+  recomendacao: "vale",
 });
 
 describe("recomendação", () => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Cliente, ErroApi, Recurso as RecursoDto, RegistroPagamento } from "./api";
+import { Checagens } from "./Checagens";
 import { abrirOuGerar } from "./abrir-recurso";
 import { descreverTaxa } from "./modelo-pagamentos";
 import { type ModeloRecurso, modeloRecurso } from "./modelo-recurso";
@@ -18,6 +19,7 @@ const botaoSecundario =
   "rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white";
 
 function Detalhe({
+  cliente,
   recurso,
   modelo,
   registro,
@@ -25,6 +27,7 @@ function Detalhe({
   onAprovar,
   onEnviar,
 }: {
+  cliente: Cliente;
   recurso: RecursoDto;
   modelo: ModeloRecurso;
   registro: RegistroPagamento | undefined;
@@ -87,6 +90,8 @@ function Detalhe({
           </output>
         ) : null}
       </section>
+
+      <Checagens cliente={cliente} recursoId={recurso.id} versao={recurso.status} />
 
       <section className="rounded-lg border border-slate-200 bg-white p-5">
         <h3 className="font-semibold">Fatos citados</h3>
@@ -274,6 +279,7 @@ export function Recurso({
 
       {atual ? (
         <Detalhe
+          cliente={cliente}
           recurso={atual}
           modelo={modeloRecurso(atual)}
           registro={registros[atual.id]}

@@ -8,14 +8,14 @@ import { criarCliente } from "./api";
 const cliente = criarCliente();
 
 const SECOES = [
-  { id: "upload", rotulo: "Upload", pronta: true },
   { id: "fila", rotulo: "Fila", pronta: true },
+  { id: "upload", rotulo: "Upload", pronta: true },
   { id: "recurso", rotulo: "Recurso", pronta: true },
   { id: "pagamentos", rotulo: "Pagamentos", pronta: true },
 ] as const;
 
 export function App() {
-  const [secao, setSecao] = useState<(typeof SECOES)[number]["id"]>("upload");
+  const [secao, setSecao] = useState<(typeof SECOES)[number]["id"]>("fila");
   const [apiOk, setApiOk] = useState<boolean | null>(null);
   const [itemParaRecurso, setItemParaRecurso] = useState<string | null>(null);
 
@@ -39,7 +39,7 @@ export function App() {
     }
     setErroReset(null);
     setItemParaRecurso(null);
-    setSecao("upload");
+    setSecao("fila");
     setGeracao((g) => g + 1);
   }
 

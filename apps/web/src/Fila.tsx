@@ -83,6 +83,9 @@ function Tabela({
                 <th scope="col" className="px-4 py-2 text-right">
                   Chance
                 </th>
+                <th scope="col" className="px-4 py-2 text-right">
+                  Retorno esperado
+                </th>
                 <th scope="col" className="px-4 py-2">
                   Urgência
                 </th>
@@ -100,6 +103,7 @@ function Tabela({
                   <td className="px-4 py-2 font-mono">{l.codigoGlosa}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{l.valor}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{l.chance}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{l.retorno}</td>
                   <td className="px-4 py-2">
                     <span
                       className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${ESTILO_URGENCIA[l.urgencia.nivel]}`}
@@ -140,11 +144,12 @@ export function Fila({
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [operadoraId, setOperadoraId] = useState<string | null>(null);
+  const [corte, setCorte] = useState<number | undefined>(undefined);
   const resumo = modelo ? resumoPorOperadora(modelo.ativa) : [];
 
   const carregar = useCallback(async () => {
     setCarregando(true);
-    const r = await cliente.fila();
+    const r = await cliente.fila(corte);
     setCarregando(false);
     if (r.ok) {
       setErro(null);
@@ -152,7 +157,7 @@ export function Fila({
     } else {
       setErro(mensagemDeErro(r.erro));
     }
-  }, [cliente]);
+  }, [cliente, corte]);
 
   useEffect(() => {
     void carregar();
@@ -186,6 +191,38 @@ export function Fila({
 
       {modelo ? (
         <>
+          <section
+            aria-label="Resumo da fila"
+            className="rounded-lg border border-slate-200 bg-white p-5"
+          >
+            <p className="text-2xl font-semibold">
+              {modelo.resumo.vencendo.valor}{" "}
+              <span className="text-base font-normal text-slate-600">
+                em {modelo.resumo.vencendo.itens} glosas vencem em até{" "}
+                {modelo.resumo.vencendo.janelaDias} dias
+              </span>
+            </p>
+            <p className="mt-2 text-sm text-slate-600">
+              Estimativa de recuperação se você recorrer ao que vale:{" "}
+              <strong>{modelo.resumo.estimativa}</strong> (valor × chance, não é garantia).
+            </p>
+            <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+              Só vale recorrer se o retorno esperado for de pelo menos
+              <input
+                type="number"
+                min={0}
+                step={10}
+                defaultValue={modelo.resumo.corte / 100}
+                key={modelo.resumo.corte}
+                onBlur={(e) => {
+                  const v = Math.round(Number(e.currentTarget.value) * 100);
+                  if (Number.isFinite(v) && v >= 0 && v !== modelo.resumo.corte) setCorte(v);
+                }}
+                className="w-24 rounded border border-slate-300 px-2 py-1 text-right tabular-nums"
+              />
+              reais. <span className="text-xs text-slate-500">Valor padrão é palpite nosso.</span>
+            </label>
+          </section>
           {resumo.length > 1 ? (
             <section aria-label="Filtrar por operadora" className="flex flex-wrap gap-2">
               <FiltroOperadora
@@ -206,9 +243,21 @@ export function Fila({
             </section>
           ) : null}
           <Tabela
-            titulo="Fila ativa"
-            linhas={filtrarPorOperadora(modelo.ativa, operadoraId)}
+            titulo={`Vale recorrer · ${modelo.resumo.vale.valor} glosados`}
+            linhas={filtrarPorOperadora(
+              modelo.ativa.filter((l) => l.recomendacao === "vale"),
+              operadoraId,
+            )}
             vazio="Nenhuma glosa na fila. Envie um lote na aba Upload."
+            onGerar={onGerarRecurso}
+          />
+          <Tabela
+            titulo={`Não compensa · ${modelo.resumo.naoCompensa.valor} glosados`}
+            linhas={filtrarPorOperadora(
+              modelo.ativa.filter((l) => l.recomendacao === "nao_compensa"),
+              operadoraId,
+            )}
+            vazio="Nada abaixo do corte."
             onGerar={onGerarRecurso}
           />
           {modelo.expirados.length > 0 ? (
