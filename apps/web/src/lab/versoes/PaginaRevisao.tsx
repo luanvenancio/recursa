@@ -284,7 +284,7 @@ export function PaginaRevisao({
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col pb-16">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-3 border-b px-5 py-2.5">
         <Button variant="ghost" size="sm" onClick={onVoltar}>
           <ArrowLeft data-icon="inline-start" />
@@ -346,7 +346,7 @@ export function PaginaRevisao({
         {recurso && fase.tipo !== "respondido" ? corpo : null}
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-5 py-3">
+      <footer className="shrink-0 bg-background flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-5 py-3">
         {recurso && r.aguardando ? (
           <>
             <p className="min-w-0 flex-1 basis-48 text-xs tabular-nums text-muted-foreground">
