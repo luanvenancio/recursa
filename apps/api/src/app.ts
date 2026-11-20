@@ -1,11 +1,13 @@
 import {
   type ErroApp,
   aprovarRecurso,
+  checarRecurso,
   enviarRecurso,
   gerarRecurso,
   listarPagamentos,
   montarFilaRecurso,
   receberLote,
+  segmentoSchema,
 } from "@recursa/core";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -15,6 +17,10 @@ import { z } from "zod";
 import type { Deps } from "./wiring";
 
 const gerarSchema = z.object({ itemId: z.string().min(1) });
+// Corte do "vale recorrer", em centavos de retorno esperado (teto de R$ 1 milhão).
+const corteSchema = z.coerce.number().int().min(0).max(100_000_000);
+// Sem corpo, aprova o rascunho como está; com `justificativa`, aprova o texto que a faturista editou.
+const aprovarSchema = z.object({ justificativa: z.array(segmentoSchema).min(1).optional() });
 const loteSchema = z.object({
   xml: z.string().min(1),
   demonstrativo: z.array(
@@ -41,6 +47,8 @@ export function statusDe(e: ErroApp): ContentfulStatusCode {
     case "lote_ja_existe":
       return 409;
     case "dominio":
+    case "justificativa_invalida":
+    case "checagem_reprovada":
     case "operadora_desconhecida":
       return 422;
     case "falha_port":
@@ -52,8 +60,17 @@ export function statusDe(e: ErroApp): ContentfulStatusCode {
 
 type Resultado<T> = { _tag: "ok"; valor: T } | { _tag: "erro"; erro: ErroApp };
 
+export type OpcoesApp = {
+  /**
+   * Habilita `POST /demo/reset`: recria as dependências (repositórios, relógio, fakes)
+   * no estado inicial, para repetir a demo sem reiniciar o processo.
+   */
+  reiniciar?: () => Promise<Deps>;
+};
+
 /** API HTTP fina: valida a borda (Zod), chama a application e traduz erros. */
-export function criarApp(deps: Deps): Hono {
+export function criarApp(depsIniciais: Deps, opcoes: OpcoesApp = {}): Hono {
+  let deps = depsIniciais;
   const app = new Hono();
   const responder = <T extends object>(c: Context, r: Resultado<T>, ok: ContentfulStatusCode) =>
     r._tag === "ok" ? c.json(r.valor, ok) : c.json({ erro: r.erro }, statusDe(r.erro));
@@ -67,11 +84,31 @@ export function criarApp(deps: Deps): Hono {
 
   app.get("/health", (c) => c.json({ status: "ok" }));
 
-  app.get("/fila", async (c) =>
-    responder(c, await montarFilaRecurso({ repos: deps.repos, clock: deps.clock }), 200),
-  );
+  app.get("/fila", async (c) => {
+    const bruto = c.req.query("corte");
+    const corte = bruto === undefined ? undefined : corteSchema.safeParse(bruto);
+    if (corte && !corte.success) {
+      return c.json({ erro: { tipo: "corte_invalido", detalhe: corte.error.flatten() } }, 400);
+    }
+    return responder(
+      c,
+      await montarFilaRecurso(
+        { repos: deps.repos, clock: deps.clock },
+        corte ? { corte: corte.data } : {},
+      ),
+      200,
+    );
+  });
 
   app.get("/demo/lotes", (c) => c.json({ exemplos: deps.exemplos }));
+
+  const reiniciar = opcoes.reiniciar;
+  if (reiniciar) {
+    app.post("/demo/reset", async (c) => {
+      deps = await reiniciar();
+      return c.json({ status: "ok" });
+    });
+  }
 
   app.get("/recursos", async (c) => c.json({ recursos: await deps.repos.recursos.listar() }));
   app.get("/pagamentos", async (c) => {
@@ -111,10 +148,33 @@ export function criarApp(deps: Deps): Hono {
     );
   });
 
-  app.post("/recursos/:id/aprovar", async (c) =>
+  app.post("/recursos/:id/aprovar", async (c) => {
+    const bruto = await c.req.text();
+    const corpo = aprovarSchema.safeParse(bruto === "" ? {} : await c.req.json().catch(() => null));
+    if (!corpo.success) {
+      return c.json({ erro: { tipo: "corpo_invalido", detalhe: corpo.error.flatten() } }, 400);
+    }
+    return responder(
+      c,
+      await aprovarRecurso(
+        { repos: deps.repos },
+        {
+          recursoId: c.req.param("id"),
+          ...(corpo.data.justificativa ? { justificativa: corpo.data.justificativa } : {}),
+        },
+      ),
+      200,
+    );
+  });
+
+  // O que a tela mostra antes do botão de enviar; o envio aplica as mesmas checagens.
+  app.get("/recursos/:id/checagens", async (c) =>
     responder(
       c,
-      await aprovarRecurso({ repos: deps.repos }, { recursoId: c.req.param("id") }),
+      await checarRecurso(
+        { repos: deps.repos, clock: deps.clock },
+        { recursoId: c.req.param("id") },
+      ),
       200,
     ),
   );
@@ -123,7 +183,12 @@ export function criarApp(deps: Deps): Hono {
     responder(
       c,
       await enviarRecurso(
-        { repos: deps.repos, operadora: deps.operadora, payment: deps.payment },
+        {
+          repos: deps.repos,
+          clock: deps.clock,
+          operadora: deps.operadora,
+          payment: deps.payment,
+        },
         { recursoId: c.req.param("id") },
       ),
       200,
