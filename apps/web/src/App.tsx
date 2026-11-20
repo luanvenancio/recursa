@@ -1,3 +1,5 @@
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
@@ -8,6 +10,7 @@ import {
   Banknote,
   ChevronsUpDown,
   ListFilter,
+  Menu,
   Receipt,
   RotateCcw,
   SlidersHorizontal,
@@ -59,6 +62,7 @@ function Item({
 type Vista = "glosas" | "pagamentos" | "revisao" | "upload";
 
 export function App() {
+  const [menuAberto, setMenuAberto] = useState(false);
   const [fila, setFila] = useState<Fila | null>(null);
   const [pagamentosReais, setPagamentosReais] = useState<PagamentoDetalhado[]>([]);
   const [erro, setErro] = useState<string | null>(null);
@@ -80,6 +84,7 @@ export function App() {
   };
 
   const escolherVista = (v: Vista) => {
+    setMenuAberto(false);
     setVista(v);
     gravarNaUrl("vista", v);
   };
@@ -92,6 +97,7 @@ export function App() {
   };
 
   const fecharRevisao = () => {
+    setMenuAberto(false);
     setAberto(null);
     escolherVista("glosas");
   };
@@ -150,10 +156,8 @@ export function App() {
   const Resultado = RESULTADOS.a.Comp;
   const propsResultado = d ? { d, pagamentos, valoresIniciais: valoresIniciais.current } : null;
 
-  return (
-    <TooltipProvider delayDuration={200}>
-      <div className="flex h-screen bg-background text-foreground">
-        <aside className="hidden w-60 shrink-0 flex-col gap-3 border-r border-sidebar-border bg-sidebar p-3 md:flex">
+  const conteudoMenu = (
+    <>
           <div className="flex items-center gap-2 px-1.5 py-1 text-sm font-semibold">
             <span
               aria-hidden="true"
@@ -195,11 +199,39 @@ export function App() {
           <p className="mt-auto px-2 text-xs text-muted-foreground">
             Dados 100% sintéticos. Envio simulado.
           </p>
+    </>
+  );
+
+  return (
+    <TooltipProvider delayDuration={200}>
+      <div className="flex h-dvh overflow-hidden bg-background text-foreground">
+        <aside className="hidden w-60 shrink-0 flex-col gap-3 border-r border-sidebar-border bg-sidebar p-3 md:flex">
+          {conteudoMenu}
         </aside>
 
+        <Sheet open={menuAberto} onOpenChange={setMenuAberto}>
+          <SheetContent
+            side="left"
+            showCloseButton={false}
+            className="flex w-64 flex-col gap-3 bg-sidebar p-3 md:hidden"
+          >
+            <SheetTitle className="sr-only">Menu</SheetTitle>
+            {conteudoMenu}
+          </SheetContent>
+        </Sheet>
+
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-12 shrink-0 items-center justify-between border-b px-5">
+          <header className="flex h-12 shrink-0 items-center justify-between border-b px-3 md:px-5">
             <span className="flex items-center gap-2 text-sm font-medium">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="md:hidden"
+                aria-label="Abrir menu"
+                onClick={() => setMenuAberto(true)}
+              >
+                <Menu />
+              </Button>
               {vista === "upload" ? (
                 <UploadIcon className="size-4 text-muted-foreground" aria-hidden="true" />
               ) : vista === "pagamentos" ? (
@@ -235,8 +267,8 @@ export function App() {
               onRespondido={() => void carregar()}
             />
           ) : (
-            <div className="flex-1 overflow-y-auto">
-              <div className="mx-auto max-w-6xl space-y-6 px-5 py-6 pb-28">
+            <ScrollArea className="min-h-0 flex-1">
+              <div className="mx-auto max-w-6xl space-y-6 px-5 py-6">
                 {erro ? (
                   <p
                     role="alert"
@@ -335,7 +367,7 @@ export function App() {
                   </output>
                 )}
               </div>
-            </div>
+            </ScrollArea>
           )}
         </div>
       </div>

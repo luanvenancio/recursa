@@ -1,3 +1,4 @@
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -317,7 +318,7 @@ export function PaginaRevisao({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <ScrollArea className="min-h-0 flex-1">
         <div className="mx-auto max-w-3xl space-y-4 px-6 pt-5">
           {r.anterior && fase.tipo !== "respondido" ? (
             <AvisoAnterior registro={r.anterior} />
@@ -344,7 +345,7 @@ export function PaginaRevisao({
           {fase.tipo === "respondido" ? <Resposta fase={fase} /> : null}
         </div>
         {recurso && fase.tipo !== "respondido" ? corpo : null}
-      </div>
+      </ScrollArea>
 
       <footer className="shrink-0 bg-background flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-5 py-3">
         {recurso && r.aguardando ? (
