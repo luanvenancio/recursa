@@ -1,3 +1,4 @@
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -83,7 +84,7 @@ function Cabecalho() {
   return (
     <TableHeader>
       <TableRow className="hover:bg-transparent">
-        <Cab icone={Hash} className="w-[72px]">
+        <Cab icone={Hash} className="w-16">
           Guia
         </Cab>
         <Cab icone={FileText}>Motivo da glosa</Cab>
@@ -92,7 +93,7 @@ function Cabecalho() {
         </Cab>
         <Cab
           icone={Banknote}
-          className="w-32"
+          className="w-28"
           alinhar="direita"
           dica="Glosa é o valor que a operadora recusou pagar neste item."
         >
@@ -100,13 +101,13 @@ function Cabecalho() {
         </Cab>
         <Cab
           icone={TrendingUp}
-          className="w-44"
+          className="w-36"
           alinhar="direita"
           dica="Valor glosado × chance de êxito (a chance vem do motivo, do histórico com a operadora e da reincidência): quanto se espera recuperar se recorrer."
         >
           Retorno esperado
         </Cab>
-        <Cab icone={Clock} className="w-28" dica="Dias que restam para recorrer, pelo contrato.">
+        <Cab icone={Clock} className="w-20" dica="Dias que restam para recorrer, pelo contrato.">
           Prazo
         </Cab>
         <TableHead className="hidden w-24 lg:table-cell" />
@@ -221,9 +222,10 @@ function Vazio() {
 
 function Moldura({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-lg border bg-background">
-      <Table className="table-fixed">{children}</Table>
-    </div>
+    <ScrollArea className="rounded-lg border bg-background">
+      <Table className="min-w-[760px] table-fixed">{children}</Table>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   );
 }
 
