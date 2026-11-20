@@ -115,6 +115,18 @@ function Detalhe({
                 </span>
                 <span>{f.descricao}</span>
                 <code className="font-mono text-xs text-slate-400">{f.id}</code>
+                {f.fonte ? (
+                  <a
+                    href={f.fonte.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={f.fonte.trecho}
+                    className="text-xs underline hover:text-slate-800"
+                  >
+                    {f.fonte.documento}
+                    {f.fonte.pagina ? `, p. ${f.fonte.pagina}` : ""}
+                  </a>
+                ) : null}
               </li>
             ))}
           </ul>

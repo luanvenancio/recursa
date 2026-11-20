@@ -29,11 +29,30 @@ export type ModeloRecurso = {
   podeEnviar: boolean;
   /** Por que "Enviar" está bloqueado (null quando pode enviar ou já foi enviado). */
   motivoEnvioBloqueado: string | null;
-  fatos: { id: string; rotuloTipo: string; descricao: string }[];
+  fatos: {
+    id: string;
+    rotuloTipo: string;
+    descricao: string;
+    /** Manual público de onde a cláusula veio (só cláusulas espelhadas de manual). */
+    fonte: { documento: string; url: string; pagina?: number; trecho?: string } | null;
+  }[];
   paragrafos: string[];
   afirmacoes: { texto: string; fontes: FonteModelo[] }[];
   resposta: { resultado: "pago" | "negado"; valor: string } | null;
 };
+
+function fonteDoFato(dados: Record<string, string | number> | undefined) {
+  const url = dados?.fonteUrl;
+  if (typeof url !== "string" || !/^https?:\/\//.test(url)) return null;
+  const pagina = dados?.fontePagina;
+  const trecho = dados?.fonteTrecho;
+  return {
+    documento: String(dados?.fonteDocumento ?? url),
+    url,
+    ...(typeof pagina === "number" ? { pagina } : {}),
+    ...(typeof trecho === "string" ? { trecho } : {}),
+  };
+}
 
 /**
  * Modelo da tela de revisão. Regra central (critério 6): só um recurso APROVADO
@@ -52,6 +71,7 @@ export function modeloRecurso(r: Recurso): ModeloRecurso {
       id: f.id,
       rotuloTipo: ROTULO_TIPO[f.tipo],
       descricao: f.descricao,
+      fonte: fonteDoFato(f.dados),
     })),
     paragrafos: r.carta.split("\n").filter((p) => p.trim() !== ""),
     afirmacoes: r.afirmacoes.map((a) => ({
