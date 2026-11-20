@@ -45,7 +45,10 @@ export type Deps = {
  * lotes já conciliados). Relógio fixo em "último envio + 10 dias" para a fila ser
  * ativa e reproduzível. Nenhum dado real, nenhuma chamada de rede.
  */
-export async function criarDepsDemo(seed = 42, opcoes: { semLotes?: boolean } = {}): Promise<Deps> {
+export async function criarDepsDemo(
+  seed = 42,
+  opcoes: { semLotes?: boolean; llm?: LlmPort } = {},
+): Promise<Deps> {
   const dados = gerarDados(seed);
   const repos = criarRepositoriosFake({ contratos: dados.contratos });
 
@@ -109,7 +112,7 @@ export async function criarDepsDemo(seed = 42, opcoes: { semLotes?: boolean } = 
   return {
     repos,
     clock,
-    llm: criarLlmFake(),
+    llm: opcoes.llm ?? criarLlmFake(),
     operadora: criarOperadoraFake({ seed }),
     payment: criarPaymentFake(),
     validadorXml: criarValidadorXsd(),

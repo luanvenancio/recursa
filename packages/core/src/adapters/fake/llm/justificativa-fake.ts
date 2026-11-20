@@ -6,7 +6,7 @@ import { formatarReais } from "../../../domain/justificativa/justificativa";
  * Descrição em palavras dos códigos de glosa dos dados sintéticos. SINTÉTICO: não reflete a
  * tabela oficial da ANS.
  */
-const MOTIVOS: Readonly<Record<string, string>> = {
+export const MOTIVOS: Readonly<Record<string, string>> = {
   "1801": "autorização prévia não localizada",
   "1705": "quantidade acima da contratada",
   "1301": "documentação incompleta",

@@ -12,6 +12,8 @@ export type OpcoesVisitantes = {
   /** Máximo de demos em memória; acima disso sai a que está há mais tempo sem uso. */
   maximo?: number;
   novoId?: () => string;
+  /** Campos extras do /health (ex.: modo do LLM). */
+  saude?: () => Record<string, unknown>;
 };
 
 /**
@@ -46,7 +48,7 @@ export function criarAppPorVisitante(
   app.onError((_e, c) => c.json({ erro: { tipo: "falha_interna" } }, 500));
 
   // Fora do roteamento por visitante: a sonda do host não tem cookie e criaria uma demo por chamada.
-  app.get("/health", (c) => c.json({ status: "ok" }));
+  app.get("/health", (c) => c.json({ status: "ok", ...opcoes.saude?.() }));
 
   app.all("*", async (c) => {
     const recebido = getCookie(c, COOKIE_VISITANTE);
