@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Contrato, Glosa, Guia, ItemFaturado, Lote } from "../../../contracts";
 import { montarFatos } from "../../../domain/fatos-recurso/montar-fatos";
+import { validarJustificativa } from "../../../domain/justificativa/justificativa";
 import { recursoLlmSaidaSchema } from "../../../ports";
 import { criarLlmFake } from "./llm-fake";
 
@@ -45,15 +46,29 @@ describe("LlmPort fake", () => {
     expect(parsed.success).toBe(true);
   });
 
-  test("A2: toda afirmação cita fato existente e aparece na carta", async () => {
+  test("A2: toda afirmação cita fato existente; a carta é a justificativa", async () => {
     const c = conjunto();
     const saida = recursoLlmSaidaSchema.parse(await llm.redigirRecurso({ glosa, fatos: c.fatos }));
-    expect(saida.afirmacoes.length).toBe(c.fatos.length);
+    expect(saida.afirmacoes.length).toBeGreaterThan(0);
     for (const a of saida.afirmacoes) {
       expect(a.fontes.length).toBeGreaterThan(0);
       for (const f of a.fontes) expect(c.existe(f.tipo, f.id)).toBe(true);
-      expect(saida.carta).toContain(a.texto);
     }
+    expect(saida.carta).toBe(saida.justificativa.map((s) => s.texto).join(""));
+    for (const s of saida.justificativa) {
+      if (s.tipo === "ref") expect(c.fatos.some((f) => f.id === s.fonteId)).toBe(true);
+    }
+  });
+
+  test("a justificativa passa nas regras do domínio e não cita a regra violada da própria clínica", async () => {
+    const c = conjunto();
+    const saida = recursoLlmSaidaSchema.parse(await llm.redigirRecurso({ glosa, fatos: c.fatos }));
+    const v = validarJustificativa(saida.justificativa, c.fatos);
+    expect(v._tag).toBe("ok");
+    expect(
+      saida.justificativa.some((s) => s.tipo === "ref" && s.fonteId.startsWith("regra:")),
+    ).toBe(false);
+    expect(v._tag === "ok" && v.valor.numerosSemFonte).toEqual([]);
   });
 
   test("A3: determinístico", async () => {
@@ -74,12 +89,10 @@ describe("LlmPort fake", () => {
     expect(saida.xml).not.toContain("<revisão>");
   });
 
-  test("XML: glosa vem do fato citado e caracteres de controle são removidos", async () => {
-    const c = conjunto([{ regra: "prazo_envio" as const, detalhe: "atraso grave" }]);
+  test("XML: glosa vem do fato citado", async () => {
+    const c = conjunto();
     const saida = recursoLlmSaidaSchema.parse(await llm.redigirRecurso({ glosa, fatos: c.fatos }));
     expect(saida.xml).toContain('<glosa fonte="fato:glosa:i1" codigo="1801" valor="4000"/>');
-    expect(saida.xml).not.toContain("");
-    expect(saida.carta).toContain("Regra violada: ");
     expect(saida.afirmacoes.some((a) => a.fontes[0]?.tipo === "clausula")).toBe(true);
     const semGlosa = c.fatos.filter((f) => f.tipo !== "fato");
     const out = recursoLlmSaidaSchema.parse(await llm.redigirRecurso({ glosa, fatos: semGlosa }));

@@ -1,6 +1,7 @@
 import { type Recurso, recursoLlmSaidaSchema } from "../contracts";
 import { fontesInexistentes } from "../domain/fatos-recurso/fontes";
 import { montarFatos } from "../domain/fatos-recurso/montar-fatos";
+import { fontesCitadas } from "../domain/justificativa/justificativa";
 import { type Result, erro, ok } from "../domain/result";
 import { validarContrato } from "../domain/validacao-contrato/validar";
 import type { LlmPort, RepositoryPorts } from "../ports";
@@ -70,6 +71,13 @@ export async function gerarRecurso(
   }
   const ausentes = fontesInexistentes(saida.data.afirmacoes, fatos.valor.existe);
   if (ausentes.length > 0) return erro({ tipo: "fonte_inexistente", fontes: ausentes });
+  const citadas = fontesCitadas(saida.data.justificativa, fatos.valor.fatos);
+  const refsAusentes = saida.data.justificativa.flatMap((s) =>
+    s.tipo === "ref" && !citadas.some((f) => f.id === s.fonteId)
+      ? [{ tipo: "fato", id: s.fonteId }]
+      : [],
+  );
+  if (refsAusentes.length > 0) return erro({ tipo: "fonte_inexistente", fontes: refsAusentes });
 
   const recurso: Recurso = {
     id: `rec-${itemId}`,
@@ -78,7 +86,13 @@ export async function gerarRecurso(
     carta: saida.data.carta,
     xml: saida.data.xml,
     afirmacoes: saida.data.afirmacoes,
-    fatos: fatos.valor.fatos.map(({ tipo, id, descricao }) => ({ tipo, id, descricao })),
+    justificativa: saida.data.justificativa,
+    fatos: fatos.valor.fatos.map(({ tipo, id, descricao, dados }) => ({
+      tipo,
+      id,
+      descricao,
+      dados,
+    })),
   };
   const salvo = await protegido(() => deps.repos.recursos.salvar(recurso));
   if (salvo._tag === "erro") return salvo;

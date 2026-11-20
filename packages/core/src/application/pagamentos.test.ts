@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { criarClockFake } from "../adapters/fake/clock-fake";
 import { criarLlmFake } from "../adapters/fake/llm/llm-fake";
 import { criarOperadoraFake } from "../adapters/fake/operadora/operadora-fake";
 import { criarPaymentFake } from "../adapters/fake/payment-fake";
@@ -13,6 +14,9 @@ import {
 } from "./index";
 
 const dados = gerarDados(42);
+
+// Relógio no dia do primeiro envio: todo item ainda está dentro do prazo de recurso.
+const clock = criarClockFake(`${dados.lotes.map((l) => l.dataEnvio).sort()[0]}T12:00:00.000Z`);
 
 async function ambiente() {
   const repos = criarRepositoriosFake({ contratos: dados.contratos });
@@ -38,6 +42,7 @@ describe("listarPagamentos", () => {
     const { repos, itens } = await ambiente();
     const deps = {
       repos,
+      clock,
       llm: criarLlmFake(),
       operadora: criarOperadoraFake({ seed: 5 }),
       payment: criarPaymentFake(),

@@ -2,6 +2,14 @@ import type { Clock, RepositoryPorts } from "../ports";
 import type { Centavos, Contrato, Glosa, Lote } from "../contracts";
 import { derivarHistorico } from "../domain/fila/historico";
 import { diasRestantes } from "../domain/fila/prazo";
+import {
+  CORTE_PADRAO,
+  type Recomendacao,
+  type ResumoFila,
+  recomendar,
+  resumirFila,
+  retornoEsperado,
+} from "../domain/fila/recomendacao";
 import { type EntradaFila, type ItemFila, montarFila } from "../domain/fila/score";
 import { type Result, erro, ok } from "../domain/result";
 import { type ErroApp, protegido } from "./erros";
@@ -14,8 +22,19 @@ export type ItemFilaRecurso = ItemFila & {
   valorGlosado: Centavos;
   /** Dias até o fim do prazo de recurso; negativo = vencido. */
   diasRestantes: number;
+  /** Taxa de êxito do contrato clínica-operadora (fração cobrada só sobre o valor pago). */
+  taxaExito: number;
+  /** Valor glosado × chance de êxito, em centavos. Estimativa, não promessa. */
+  retornoEsperado: Centavos;
+  /** Retorno esperado contra o corte da fila; a faturista pode recorrer mesmo assim. */
+  recomendacao: Recomendacao;
 };
-export type FilaRecurso = { ativa: ItemFilaRecurso[]; expirados: ItemFilaRecurso[] };
+export type FilaRecurso = {
+  ativa: ItemFilaRecurso[];
+  expirados: ItemFilaRecurso[];
+  /** Agregados da fila ativa para o topo da tela, com o corte aplicado. */
+  resumo: ResumoFila;
+};
 
 type Info = { lote: Lote; glosa: Glosa };
 const par = (clinicaId: string, operadoraId: string) => `${clinicaId}|${operadoraId}`;
@@ -24,11 +43,16 @@ const par = (clinicaId: string, operadoraId: string) => `${clinicaId}|${operador
  * Monta a fila de recurso: lê glosas, contrato, histórico e reincidência (semente
  * dos repositórios + recursos já respondidos), e delega o score ao domínio.
  * Glosas que já têm recurso saem da fila. Dias restantes contam da data de envio do lote.
+ * `corte` (centavos de retorno esperado) separa "vale recorrer" de "não compensa".
  */
-export async function montarFilaRecurso(deps: {
-  repos: RepositoryPorts;
-  clock: Clock;
-}): Promise<Result<FilaRecurso, ErroApp>> {
+export async function montarFilaRecurso(
+  deps: { repos: RepositoryPorts; clock: Clock },
+  opcoes: { corte?: Centavos } = {},
+): Promise<Result<FilaRecurso, ErroApp>> {
+  const corte = opcoes.corte ?? CORTE_PADRAO;
+  if (!Number.isFinite(corte) || corte < 0) {
+    return erro({ tipo: "dominio", detalhe: { tipo: "corte_invalido", corte } });
+  }
   const lidos = await protegido(async () => {
     const lotes = await deps.repos.lotes.listar();
     const recursos = await deps.repos.recursos.listar();
@@ -116,7 +140,9 @@ export async function montarFilaRecurso(deps: {
   const enriquecer = (item: ItemFila): ItemFilaRecurso[] => {
     const m = porItem.get(item.itemId);
     const dias = diasPorItem.get(item.itemId);
-    if (!m || dias === undefined) return [];
+    const contrato = m ? contratos.get(par(m.lote.clinicaId, m.lote.operadoraId)) : undefined;
+    if (!m || dias === undefined || !contrato) return [];
+    const retorno = retornoEsperado(item.valorGlosado, item.chance);
     return [
       {
         ...item,
@@ -125,11 +151,16 @@ export async function montarFilaRecurso(deps: {
         guiaNumero: m.glosa.guiaNumero,
         codigoGlosa: m.glosa.codigoGlosa,
         diasRestantes: dias,
+        taxaExito: contrato.taxaExito,
+        retornoEsperado: retorno,
+        recomendacao: recomendar(retorno, corte),
       },
     ];
   };
+  const ativa = fila.valor.ativa.flatMap(enriquecer);
   return ok({
-    ativa: fila.valor.ativa.flatMap(enriquecer),
+    ativa,
     expirados: fila.valor.expirados.flatMap(enriquecer),
+    resumo: resumirFila(ativa, corte),
   });
 }

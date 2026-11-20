@@ -65,7 +65,13 @@ export function montarFatos(e: EntradaFatos): Result<ConjuntoFatos, ErroFatos> {
       tipo: "fato",
       id: `fato:glosa:${item.id}`,
       descricao: `Glosa ${glosa.codigoGlosa} sobre o item ${item.id}`,
-      dados: { codigoGlosa: glosa.codigoGlosa, valorGlosado: glosa.valorGlosado },
+      dados: {
+        codigoGlosa: glosa.codigoGlosa,
+        valorGlosado: glosa.valorGlosado,
+        valorFaturado: item.valorFaturado,
+        // A conciliação define glosado = faturado − pago; o fato traz as três pontas da conta.
+        valorPagoDemonstrativo: item.valorFaturado - glosa.valorGlosado,
+      },
     },
   ];
 
@@ -93,7 +99,21 @@ export function montarFatos(e: EntradaFatos): Result<ConjuntoFatos, ErroFatos> {
         tipo: "clausula",
         id: `clausula:${c.id}`,
         descricao: c.texto,
-        dados: { clausulaId: c.id },
+        // "codigo": a cláusula nomeia este código de glosa; "geral": vale para qualquer glosa.
+        dados: {
+          clausulaId: c.id,
+          abrangencia: c.codigosGlosa === undefined ? "geral" : "codigo",
+          // Cláusula espelhada de manual público: a tela pode mostrar de onde a regra veio.
+          ...(c.fonte
+            ? {
+                fonteDocumento: c.fonte.documento,
+                fonteEmissor: c.fonte.emissor,
+                fonteUrl: c.fonte.url,
+                fontePagina: c.fonte.pagina,
+                fonteTrecho: c.fonte.trecho,
+              }
+            : {}),
+        },
       });
     }
   }

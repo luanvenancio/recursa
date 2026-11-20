@@ -56,6 +56,8 @@ describe("montarFatos", () => {
       ["fato", "fato:glosa:i1"],
     ]);
     expect(fatos[2]?.dados).toMatchObject({ codigoGlosa: "1801", valorGlosado: 4000 });
+    // a conta do item: faturado 10000 − pago 6000 = glosado 4000
+    expect(fatos[2]?.dados).toMatchObject({ valorFaturado: 10000, valorPagoDemonstrativo: 6000 });
     expect(fatos[1]?.dados).toMatchObject({ codigoProcedimento: "P1", valorFaturado: 10000 });
   });
 
@@ -71,6 +73,13 @@ describe("montarFatos", () => {
       .fatos.filter((f) => f.tipo === "clausula")
       .map((f) => f.id);
     expect(ids).toEqual(["clausula:geral", "clausula:especifica"]);
+  });
+
+  test("A3: a cláusula diz se nomeia o código da glosa ou vale para qualquer glosa", () => {
+    const abrangencia = montar()
+      .fatos.filter((f) => f.tipo === "clausula")
+      .map((f) => f.dados.abrangencia);
+    expect(abrangencia).toEqual(["geral", "codigo"]);
   });
 
   test("A4: existe distingue fonte montada de inventada", () => {

@@ -1,4 +1,4 @@
-import type { Afirmacao } from "./llm";
+import type { Afirmacao, Segmento } from "./llm";
 
 /** Valores monetários em centavos (inteiros). Datas em string ISO (AAAA-MM-DD). */
 export type Centavos = number;
@@ -34,6 +34,15 @@ export type Glosa = {
   valorGlosado: Centavos;
 };
 
+/** Onde uma regra foi lida: documento público, com página e trecho curto para conferir. */
+export type FontePublica = {
+  documento: string;
+  emissor: string;
+  url: string;
+  pagina: number;
+  trecho: string;
+};
+
 export type Clausula = {
   id: string;
   texto: string;
@@ -42,6 +51,28 @@ export type Clausula = {
    * (vale para qualquer glosa); lista vazia = não se aplica a nenhuma.
    */
   codigosGlosa?: string[];
+  /** Presente quando a cláusula espelha uma regra de manual público de operadora. */
+  fonte?: FontePublica;
+};
+
+export type TipoRegraRecurso =
+  | "canal"
+  | "versao_tiss"
+  | "limite_justificativa"
+  | "max_recursos_por_item"
+  | "valor_maximo"
+  | "novo_recurso_apos_analise"
+  | "itens_do_protocolo_juntos"
+  | "documentacao"
+  | "prazo_resposta";
+
+/** Regra operacional do recurso nesta operadora, com a fonte de onde foi lida. */
+export type RegraRecurso = {
+  tipo: TipoRegraRecurso;
+  texto: string;
+  /** Número da regra, quando houver (caracteres, quantidade de recursos, dias). */
+  valor?: number;
+  fonte: FontePublica;
 };
 
 export type Contrato = {
@@ -53,6 +84,8 @@ export type Contrato = {
   taxaExito: number;
   camposObrigatorios: string[];
   clausulas: Clausula[];
+  /** Regras do recurso além do prazo (canal, limites); ausente = contrato não as declara. */
+  regrasRecurso?: RegraRecurso[];
 };
 
 export type StatusRecurso = "rascunho" | "aprovado" | "enviado" | "respondido";
@@ -62,6 +95,8 @@ export type FatoRecurso = {
   tipo: "fato" | "regra" | "clausula";
   id: string;
   descricao: string;
+  /** Valores estruturados do fato (ex.: valores em centavos), para a tela conferir sem reler o texto. */
+  dados?: Record<string, string | number>;
 };
 
 export type Recurso = {
@@ -71,6 +106,13 @@ export type Recurso = {
   carta: string;
   xml: string;
   afirmacoes: Afirmacao[];
+  /**
+   * A justificativa em segmentos: a sugerida na geração; depois da aprovação, o texto que a
+   * faturista aprovou (e que `carta` e `xml` repetem).
+   */
+  justificativa?: Segmento[];
+  /** Números que a faturista digitou fora de qualquer referência (afirmam algo sem fonte). */
+  numerosSemFonte?: string[];
   /** Fatos montados pelo domínio no momento da geração (fonte de cada afirmação). */
   fatos?: FatoRecurso[];
   /** Resposta da operadora (status "respondido"). */

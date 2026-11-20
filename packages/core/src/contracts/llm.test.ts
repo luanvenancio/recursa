@@ -18,6 +18,10 @@ const valido = {
       fontes: [{ tipo: "fato", id: "guia:123" }],
     },
   ],
+  justificativa: [
+    { tipo: "texto", texto: "A guia " },
+    { tipo: "ref", fonteId: "guia:123", texto: "123" },
+  ],
 };
 
 describe("schema da saída do LlmPort", () => {
@@ -29,6 +33,15 @@ describe("schema da saída do LlmPort", () => {
     const r = recursoLlmSaidaSchema.safeParse({
       ...valido,
       afirmacoes: [{ texto: "inventado", fontes: [] }],
+    });
+    expect(r.success).toBe(false);
+  });
+
+  test("rejeita justificativa vazia e referência sem fonte", () => {
+    expect(recursoLlmSaidaSchema.safeParse({ ...valido, justificativa: [] }).success).toBe(false);
+    const r = recursoLlmSaidaSchema.safeParse({
+      ...valido,
+      justificativa: [{ tipo: "ref", fonteId: "", texto: "x" }],
     });
     expect(r.success).toBe(false);
   });

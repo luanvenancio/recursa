@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { criarClockFake } from "../adapters/fake/clock-fake";
 import { criarLlmFake } from "../adapters/fake/llm/llm-fake";
 import { criarOperadoraFake } from "../adapters/fake/operadora/operadora-fake";
 import { criarPaymentFake } from "../adapters/fake/payment-fake";
@@ -8,6 +9,9 @@ import { gerarDados } from "../synthetic/gerador";
 import { aprovarRecurso, conciliarLote, enviarRecurso, gerarRecurso } from "./index";
 
 const dados = gerarDados(42);
+
+// Relógio no dia do primeiro envio: todo item ainda está dentro do prazo de recurso.
+const clock = criarClockFake(`${dados.lotes.map((l) => l.dataEnvio).sort()[0]}T12:00:00.000Z`);
 
 async function ambiente() {
   const repos = criarRepositoriosFake({ contratos: dados.contratos });
@@ -27,6 +31,55 @@ async function criarRascunho(repos: Awaited<ReturnType<typeof ambiente>>["repos"
   if (r._tag !== "ok") throw new Error(`gerar falhou: ${JSON.stringify(r.erro)}`);
   return r.valor;
 }
+
+describe("aprovarRecurso com a justificativa editada", () => {
+  test("o texto aprovado vira a carta, as afirmações e o XML gravados", async () => {
+    const { repos, itens } = await ambiente();
+    const rec = await criarRascunho(repos, itens[0] as string);
+    const sugerida = rec.justificativa ?? [];
+    expect(sugerida.length).toBeGreaterThan(0);
+    const editada = [
+      { tipo: "texto" as const, texto: "Texto da faturista, em 3 dias: " },
+      ...sugerida.filter((s) => s.tipo === "ref").slice(0, 1),
+      { tipo: "texto" as const, texto: "." },
+    ];
+    const ap = await aprovarRecurso({ repos }, { recursoId: rec.id, justificativa: editada });
+    if (ap._tag !== "ok") throw new Error(JSON.stringify(ap.erro));
+    const gravado = await repos.recursos.buscar(rec.id);
+    expect(gravado).toEqual(ap.valor);
+    expect(gravado?.status).toBe("aprovado");
+    expect(gravado?.justificativa).toEqual(editada);
+    expect(gravado?.carta.startsWith("Texto da faturista, em 3 dias: ")).toBe(true);
+    expect(gravado?.xml).toContain("<justificativa>Texto da faturista, em 3 dias: ");
+    expect(gravado?.numerosSemFonte).toEqual(["3"]);
+    expect(gravado?.afirmacoes.length).toBe(1);
+    expect(gravado?.afirmacoes[0]?.fontes.length).toBe(1);
+  });
+
+  test("texto inválido não aprova e deixa o rascunho como estava", async () => {
+    const { repos, itens } = await ambiente();
+    const rec = await criarRascunho(repos, itens[0] as string);
+    const longo = [{ tipo: "texto" as const, texto: "x".repeat(600) }];
+    const a = await aprovarRecurso({ repos }, { recursoId: rec.id, justificativa: longo });
+    expect(a._tag === "erro" && a.erro.tipo).toBe("justificativa_invalida");
+    const inventada = [{ tipo: "ref" as const, fonteId: "fato:inventado", texto: "x" }];
+    const b = await aprovarRecurso({ repos }, { recursoId: rec.id, justificativa: inventada });
+    expect(
+      b._tag === "erro" && b.erro.tipo === "justificativa_invalida" && b.erro.problema,
+    ).toEqual({
+      motivo: "fonte_inexistente",
+      fonteId: "fato:inventado",
+    });
+    expect(await repos.recursos.buscar(rec.id)).toEqual(rec);
+  });
+
+  test("sem justificativa na chamada, aprova o rascunho como está", async () => {
+    const { repos, itens } = await ambiente();
+    const rec = await criarRascunho(repos, itens[0] as string);
+    const ap = await aprovarRecurso({ repos }, { recursoId: rec.id });
+    expect(ap._tag === "ok" && ap.valor.carta).toBe(rec.carta);
+  });
+});
 
 describe("aprovarRecurso", () => {
   test("A1: rascunho vira aprovado; repetir ou inexistente é erro", async () => {
@@ -60,7 +113,7 @@ describe("enviarRecurso", () => {
         throw new Error("não deveria chamar");
       },
     };
-    const r = await enviarRecurso({ repos, operadora, payment }, { recursoId: rec.id });
+    const r = await enviarRecurso({ repos, clock, operadora, payment }, { recursoId: rec.id });
     expect(r._tag === "erro" && r.erro.tipo).toBe("estado_invalido");
     expect(chamadas).toBe(0);
     expect(await repos.pagamentos.listar()).toEqual([]);
@@ -79,7 +132,7 @@ describe("enviarRecurso", () => {
       const rec = await criarRascunho(repos, itemId);
       await aprovarRecurso({ repos }, { recursoId: rec.id });
       const antes = (await repos.pagamentos.listar()).length;
-      const r = await enviarRecurso({ repos, operadora, payment }, { recursoId: rec.id });
+      const r = await enviarRecurso({ repos, clock, operadora, payment }, { recursoId: rec.id });
       if (r._tag !== "ok") throw new Error(`enviar falhou: ${JSON.stringify(r.erro)}`);
 
       const lote = dados.lotes.find((l) =>
@@ -122,7 +175,7 @@ describe("enviarRecurso", () => {
       },
     };
     const r = await enviarRecurso(
-      { repos, operadora, payment: criarPaymentFake() },
+      { repos, clock, operadora, payment: criarPaymentFake() },
       { recursoId: rec.id },
     );
     expect(r._tag === "erro" && r.erro.tipo).toBe("falha_port");
@@ -134,7 +187,12 @@ describe("enviarRecurso", () => {
     const { repos, itens } = await ambiente();
     const rec = await criarRascunho(repos, itens[0] as string);
     await aprovarRecurso({ repos }, { recursoId: rec.id });
-    const deps = { repos, operadora: criarOperadoraFake({ seed: 5 }), payment: criarPaymentFake() };
+    const deps = {
+      repos,
+      clock,
+      operadora: criarOperadoraFake({ seed: 5 }),
+      payment: criarPaymentFake(),
+    };
     await enviarRecurso(deps, { recursoId: rec.id });
     const de = await enviarRecurso(deps, { recursoId: rec.id });
     expect(de._tag === "erro" && de.erro.tipo).toBe("estado_invalido");
@@ -150,7 +208,7 @@ describe("enviarRecurso", () => {
       const rec = await criarRascunho(repos, itemId);
       await aprovarRecurso({ repos }, { recursoId: rec.id });
       const r = await enviarRecurso(
-        { repos, operadora, payment: criarPaymentFake() },
+        { repos, clock, operadora, payment: criarPaymentFake() },
         { recursoId: rec.id },
       );
       if (r._tag !== "ok") throw new Error("enviar falhou");

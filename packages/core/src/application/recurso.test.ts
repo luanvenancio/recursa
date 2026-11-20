@@ -24,7 +24,7 @@ async function ambiente() {
 }
 
 describe("gerarRecurso", () => {
-  test("A2: grava rascunho com fontes existentes (fato, regra e cláusula)", async () => {
+  test("A2: grava rascunho com fontes existentes (fato e cláusula) e a justificativa sugerida", async () => {
     const { repos, itemId } = await ambiente();
     const r = await gerarRecurso({ repos, llm: criarLlmFake() }, { itemId });
     if (r._tag !== "ok") throw new Error(`esperava ok: ${JSON.stringify(r.erro)}`);
@@ -33,8 +33,11 @@ describe("gerarRecurso", () => {
     expect(await repos.recursos.buscar(r.valor.id)).toEqual(r.valor);
     const ids = r.valor.afirmacoes.flatMap((a) => a.fontes.map((f) => f.id));
     expect(ids).toContain(`fato:glosa:${itemId}`);
-    expect(ids).toContain(`regra:prazo_envio:${prazo.lote.id}`);
+    // A regra violada é erro da própria clínica: fica nos fatos, mas o recurso não a afirma.
+    expect(r.valor.fatos?.map((f) => f.id)).toContain(`regra:prazo_envio:${prazo.lote.id}`);
+    expect(ids).not.toContain(`regra:prazo_envio:${prazo.lote.id}`);
     expect(ids.some((id) => id.startsWith("clausula:"))).toBe(true);
+    expect(r.valor.justificativa?.some((s) => s.tipo === "ref")).toBe(true);
   });
 
   test("A3: fonte inventada pelo LLM é erro e nada é gravado", async () => {
@@ -44,6 +47,7 @@ describe("gerarRecurso", () => {
         carta: "c",
         xml: "<x/>",
         afirmacoes: [{ texto: "inventado", fontes: [{ tipo: "fato", id: "fato:inventado" }] }],
+        justificativa: [{ tipo: "ref", fonteId: "fato:inventado", texto: "x" }],
       }),
     };
     const r = await gerarRecurso({ repos, llm }, { itemId });
