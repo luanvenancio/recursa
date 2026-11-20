@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Cliente } from "./api";
 import { mensagemDeErro } from "./modelos";
 import {
@@ -144,6 +144,7 @@ export function Fila({
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [operadoraId, setOperadoraId] = useState<string | null>(null);
+  const atraso = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [corte, setCorte] = useState<number | undefined>(undefined);
   const resumo = modelo ? resumoPorOperadora(modelo.ativa) : [];
 
@@ -213,10 +214,11 @@ export function Fila({
                 min={0}
                 step={10}
                 defaultValue={modelo.resumo.corte / 100}
-                key={modelo.resumo.corte}
-                onBlur={(e) => {
+                onChange={(e) => {
                   const v = Math.round(Number(e.currentTarget.value) * 100);
-                  if (Number.isFinite(v) && v >= 0 && v !== modelo.resumo.corte) setCorte(v);
+                  if (!Number.isFinite(v) || v < 0 || v === modelo.resumo.corte) return;
+                  if (atraso.current) clearTimeout(atraso.current);
+                  atraso.current = setTimeout(() => setCorte(v), 500);
                 }}
                 className="w-24 rounded border border-slate-300 px-2 py-1 text-right tabular-nums"
               />
