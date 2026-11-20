@@ -1,4 +1,5 @@
 import type { Centavos, Contrato, ItemDemonstrativo, ItemFaturado, Lote } from "../contracts";
+import { PERFIS_PUBLICOS, type PerfilPublico } from "./regras-publicas";
 import { type Rng, criarRng } from "./rng";
 
 export type CategoriaGabarito =
@@ -166,17 +167,24 @@ export function gerarDados(seed: number, opcoes: OpcoesGeracao = {}): DadosSinte
     const registroANS = `9999${pad(i + 1)}`;
     const dist = opcoes.distribuicoes?.[i] ?? (DISTRIBUICOES_PADRAO[i] as Distribuicao);
     dados.operadoras.push({ id, nome: `Operadora ${nome} (SINTÉTICO)`, registroANS });
+    // A operadora é sintética; prazo, canal e limites do recurso vêm de um manual público.
+    const perfil = PERFIS_PUBLICOS[i % PERFIS_PUBLICOS.length] as PerfilPublico;
+    const prazoEnvioDias = 30 + 10 * rng.inteiro(0, 3);
+    // O sorteio acontece sempre, para a sequência do rng não depender do perfil.
+    const prazoSorteado = [30, 45, 60][rng.inteiro(0, 2)] as number;
+    const prazoRecursoDias = perfil.prazoRecursoDias ?? prazoSorteado;
     dados.contratos.push({
       clinicaId: dados.clinica.id,
       operadoraId: id,
-      prazoEnvioDias: 30 + 10 * rng.inteiro(0, 3),
-      prazoRecursoDias: [30, 45, 60][rng.inteiro(0, 2)] as number,
+      prazoEnvioDias,
+      prazoRecursoDias,
       taxaExito: rng.inteiro(10, 25) / 100,
       camposObrigatorios: ["numeroCarteira", "registroANS", "indicacaoClinica"],
       clausulas: [
         {
           id: `${id}-prazo`,
-          texto: "O prazo de recurso de glosa é contado da data do demonstrativo.",
+          texto: perfil.clausulaPrazo(prazoRecursoDias),
+          fonte: perfil.fontePrazo,
         },
         {
           id: `${id}-recorrivel`,
@@ -184,6 +192,7 @@ export function gerarDados(seed: number, opcoes: OpcoesGeracao = {}): DadosSinte
           codigosGlosa: Object.keys(dist.motivos).slice(0, 2),
         },
       ],
+      regrasRecurso: perfil.regras,
     });
     for (let l = 0; l < rng.inteiro(2, 3); l++) {
       const r = gerarLote(rng, id, registroANS, l, dist, l === 0);

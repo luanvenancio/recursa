@@ -27,6 +27,11 @@ describe("gerarRecurso guarda os fatos citáveis", () => {
       expect(["fato", "regra", "clausula"]).toContain(f.tipo);
     }
     expect(fatos.map((f) => f.id)).toContain(`fato:glosa:${itemId}`);
+    // o recurso leva a conta do item: faturado − pago = glosado
+    const dadosGlosa = fatos.find((f) => f.id === `fato:glosa:${itemId}`)?.dados;
+    expect(Number(dadosGlosa?.valorFaturado) - Number(dadosGlosa?.valorPagoDemonstrativo)).toBe(
+      Number(dadosGlosa?.valorGlosado),
+    );
     const ids = new Set(fatos.map((f) => `${f.tipo}|${f.id}`));
     for (const a of r.valor.afirmacoes) {
       for (const fonte of a.fontes) expect(ids.has(`${fonte.tipo}|${fonte.id}`)).toBe(true);

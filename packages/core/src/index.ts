@@ -8,6 +8,7 @@ export * from "./adapters/fake/payment-fake";
 export * from "./adapters/fake/repositorios-fake";
 export * from "./adapters/fake/validador-xml-fake";
 export * from "./synthetic/gerador";
+export * from "./synthetic/regras-publicas";
 export * from "./domain/lote-xml/parse-lote";
 export * from "./synthetic/erros";
 export * from "./synthetic/xml-tiss";

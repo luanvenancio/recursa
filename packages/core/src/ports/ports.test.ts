@@ -17,6 +17,7 @@ describe("ports", () => {
       carta: "c",
       xml: "<x/>",
       afirmacoes: [{ texto: "t", fontes: [{ tipo: "fato", id: "fato:guia:G1" }] }],
+      justificativa: [{ tipo: "ref", fonteId: "fato:guia:G1", texto: "G1" }],
     };
     expect(recursoLlmSaidaSchema.safeParse(saida).success).toBe(true);
   });

@@ -1,3 +1,5 @@
+import type { Checagem } from "../domain/checagens/checagens";
+import type { ErroJustificativa } from "../domain/justificativa/justificativa";
 import { type Result, erro } from "../domain/result";
 
 export type ErroApp =
@@ -11,6 +13,8 @@ export type ErroApp =
   | { tipo: "estado_invalido"; recursoId: string; status: string; esperado: string }
   | { tipo: "saida_llm_invalida"; detalhe: string }
   | { tipo: "fonte_inexistente"; fontes: { tipo: string; id: string }[] }
+  | { tipo: "justificativa_invalida"; recursoId: string; problema: ErroJustificativa }
+  | { tipo: "checagem_reprovada"; recursoId: string; falhas: Checagem[] }
   | { tipo: "falha_port"; detalhe: string }
   | { tipo: "dominio"; detalhe: unknown };
 

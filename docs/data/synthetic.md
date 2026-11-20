@@ -29,6 +29,44 @@ conciliação — não só demonstrar o sistema funcionando no caminho feliz.
 - ~20-40 guias por lote, suficiente para popular a fila de recurso com
   variedade de motivo de glosa sem inflar o tempo de geração/validação.
 
+## Regras reais nos contratos sintéticos
+
+As operadoras são sintéticas, mas o prazo de recurso, o canal e os limites de
+cada contrato espelham manuais públicos de operadoras (lidos em 2026-11-15).
+São regras operacionais publicadas pelas próprias operadoras, sem dado
+pessoal. Código: `packages/core/src/synthetic/regras-publicas.ts`.
+
+| Operadora da demo | Perfil | Prazo de recurso | Canal | Manual |
+|---|---|---|---|---|
+| Alfa | `xml-tiss` | o do contrato (sorteado: 30, 45 ou 60) | só XML TISS de Recurso de Glosa | [Plan-Assiste MPU, Manual Recurso de Glosa](https://planassiste.mpu.mp.br/prestadores/faturas/docs-faturas/Manual_Recurso_Glosa.pdf) e [guia de erros de importação](https://planassiste.mpu.mp.br/prestadores/faturas/docs-faturas/Erros_importao_XMLS_Recurso.docx.pdf) |
+| Beta | `portal-60` | 60 dias do extrato de pagamento | portal TISS | [Saúde Petrobras, perguntas e respostas de faturamento](https://saudepetrobras.com.br/data/files/BB/52/34/FF/ABE1481070EDCE38004CF9C2/FAQ%20guia%20de%20honorarios.pdf) |
+| Gama | `portal-30` | 30 dias do pagamento | portal da operadora, digitado | [Fundação Copel, Manual ao Prestador: Recurso de Glosa](https://prestador.fcopel.org.br/wp-content/uploads/2024/11/Manual-do-prestador-Recurso-de-Glosa-Versao-.pdf) |
+
+O que entra no contrato:
+
+- `prazoRecursoDias` vem do manual quando ele fixa o número. O manual do
+  Plan-Assiste remete ao termo de credenciamento, então nesse perfil o número
+  continua sorteado.
+- A cláusula `<operadora>-prazo` traz `fonte` (documento, emissor, link,
+  página e trecho curto). O fato citável da cláusula leva esses campos em
+  `dados` (`fonteUrl`, `fontePagina`, ...), então chegam à API em `fatos`.
+- `regrasRecurso` lista as demais regras, cada uma com fonte: limite de 500
+  caracteres sem quebra de linha, no máximo dois recursos por item, valor
+  recursado até o valor glosado, novo recurso só depois da análise do
+  anterior, todos os itens do protocolo de uma vez, prazo de resposta.
+
+Limites conhecidos:
+
+- Os manuais contam o prazo a partir do pagamento ou do extrato. O domínio
+  ainda conta a partir da data de envio do lote, porque o demonstrativo não
+  tem data. O número de dias é real; o marco é aproximado.
+- As checagens do recurso (`domain/checagens`) leem `regrasRecurso`: limite da
+  justificativa, valor máximo e limite de recursos por item. As demais regras
+  (canal, versão TISS, itens do protocolo juntos, documentação) ficam só
+  registradas. Contrato sem número de limite usa 500, o único publicado.
+- O manual do PAS/Serpro (60 dias) não pôde ser lido: o servidor recusou a
+  conexão. Não entrou.
+
 ## Gerador
 
 Pacote `packages/core` (ou pacote próprio `packages/synthetic-data`, a
