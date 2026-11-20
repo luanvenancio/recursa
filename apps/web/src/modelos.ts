@@ -82,6 +82,21 @@ const MENSAGENS: Record<string, string | ((e: ErroApi) => string)> = {
   falha_port: "Um serviço externo falhou. Tente novamente.",
   saida_llm_invalida: "O texto gerado para o recurso é inválido e foi descartado.",
   fonte_inexistente: "O texto gerado citou uma fonte inexistente e foi descartado.",
+  justificativa_invalida: (e) => {
+    const p = (e.problema ?? {}) as { motivo?: string; limite?: number };
+    switch (p.motivo) {
+      case "vazia":
+        return "A justificativa está vazia. Escreva o texto ou use Restaurar sugestão.";
+      case "quebra_de_linha":
+        return "A justificativa é um parágrafo só. Junte o texto, sem quebra de linha.";
+      case "longa":
+        return `A justificativa passa do limite de ${p.limite ?? 500} caracteres. Encurte o texto.`;
+      case "sem_fonte":
+        return "A justificativa não cita nenhum fato. Insira um com /.";
+      default:
+        return "Um trecho citado não confere com o fato. Insira o fato de novo com / ou use Restaurar sugestão.";
+    }
+  },
   corpo_invalido: "Os dados enviados estão incompletos ou em formato inválido.",
   requisicao_invalida: "Requisição inválida ou grande demais.",
   falha_interna: "Erro interno inesperado.",

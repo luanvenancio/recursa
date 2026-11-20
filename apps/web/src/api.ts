@@ -47,6 +47,10 @@ export type ExemploLote = {
   xml: string;
   demonstrativo: ItemDemonstrativo[];
 };
+/** Trecho da justificativa: texto livre ou referência a um fato que o domínio montou. */
+export type Segmento =
+  | { tipo: "texto"; texto: string }
+  | { tipo: "ref"; fonteId: string; texto: string };
 export type ItemFila = {
   itemId: string;
   loteId: string;
@@ -59,6 +63,8 @@ export type ItemFila = {
   score: number;
   /** Dias até o fim do prazo de recurso; negativo = vencido. */
   diasRestantes: number;
+  /** Taxa de êxito do contrato (fração cobrada só sobre o valor pago). */
+  taxaExito: number;
 };
 export type Fila = { ativa: ItemFila[]; expirados: ItemFila[] };
 export type Recurso = {
@@ -68,8 +74,18 @@ export type Recurso = {
   carta: string;
   xml: string;
   afirmacoes: { texto: string; fontes: { tipo: "fato" | "regra" | "clausula"; id: string }[] }[];
+  /** A justificativa em segmentos: a sugerida; depois de aprovada, a que a faturista aprovou. */
+  justificativa: Segmento[];
+  /** Números digitados fora de referência na justificativa aprovada. */
+  numerosSemFonte?: string[];
   /** Fatos montados pelo domínio na geração (descrição de cada fonte citada). */
-  fatos?: { tipo: "fato" | "regra" | "clausula"; id: string; descricao: string }[];
+  fatos?: {
+    tipo: "fato" | "regra" | "clausula";
+    id: string;
+    descricao: string;
+    /** Valores do fato, em centavos quando monetários (ex.: conta faturado − pago = glosado). */
+    dados?: Record<string, string | number>;
+  }[];
   resultado?: "pago" | "negado";
   valorPago?: number;
 };
@@ -149,6 +165,8 @@ export function criarCliente(fetchImpl: FetchFn = (url, init) => fetch(url, init
     saude: () => chamar<{ status: string }>("/health", "GET"),
     exemplos: () => chamar<{ exemplos: ExemploLote[] }>("/demo/lotes", "GET"),
     fila: () => chamar<Fila>("/fila", "GET"),
+    /** Só existe na API de demo: devolve fila, recursos e pagamentos ao estado inicial. */
+    reiniciarDemo: () => chamar<{ status: string }>("/demo/reset", "POST"),
     recursos: () => chamar<{ recursos: Recurso[] }>("/recursos", "GET"),
     pagamentos: () => chamar<{ pagamentos: PagamentoDetalhado[] }>("/pagamentos", "GET"),
     /** Rejeição do lote (422 com `aceito:false`) é um resultado válido, não erro. */
@@ -160,8 +178,13 @@ export function criarCliente(fetchImpl: FetchFn = (url, init) => fetch(url, init
         );
       }),
     gerarRecurso: (itemId: string) => chamar<Recurso>("/recursos", "POST", { itemId }),
-    aprovarRecurso: (recursoId: string) =>
-      chamar<Recurso>(`/recursos/${id(recursoId)}/aprovar`, "POST"),
+    /** Com `justificativa`, aprova o texto editado: é ele que a API grava e envia. */
+    aprovarRecurso: (recursoId: string, justificativa?: Segmento[]) =>
+      chamar<Recurso>(
+        `/recursos/${id(recursoId)}/aprovar`,
+        "POST",
+        justificativa ? { justificativa } : undefined,
+      ),
     enviarRecurso: (recursoId: string) =>
       chamar<{ recurso: Recurso; registro: RegistroPagamento }>(
         `/recursos/${id(recursoId)}/enviar`,

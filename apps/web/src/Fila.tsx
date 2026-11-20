@@ -1,7 +1,37 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Cliente } from "./api";
 import { mensagemDeErro } from "./modelos";
-import { type LinhaFila, type ModeloFila, type NivelUrgencia, modeloFila } from "./modelo-fila";
+import {
+  type LinhaFila,
+  type ModeloFila,
+  type NivelUrgencia,
+  filtrarPorOperadora,
+  modeloFila,
+  resumoPorOperadora,
+} from "./modelo-fila";
+
+function FiltroOperadora({
+  rotulo,
+  detalhe,
+  ativo,
+  onClick,
+}: { rotulo: string; detalhe: string; ativo: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={ativo}
+      onClick={onClick}
+      className={`rounded-lg border px-3 py-1.5 text-left text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
+        ativo
+          ? "border-slate-900 bg-slate-900 text-white"
+          : "border-slate-200 bg-white hover:bg-slate-50"
+      }`}
+    >
+      <span className="block font-medium">{rotulo}</span>
+      <span className="block opacity-80">{detalhe}</span>
+    </button>
+  );
+}
 
 const ESTILO_URGENCIA: Record<NivelUrgencia, string> = {
   alta: "bg-red-100 text-red-800",
@@ -109,6 +139,8 @@ export function Fila({
   const [modelo, setModelo] = useState<ModeloFila | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [operadoraId, setOperadoraId] = useState<string | null>(null);
+  const resumo = modelo ? resumoPorOperadora(modelo.ativa) : [];
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -154,14 +186,37 @@ export function Fila({
 
       {modelo ? (
         <>
+          {resumo.length > 1 ? (
+            <section aria-label="Filtrar por operadora" className="flex flex-wrap gap-2">
+              <FiltroOperadora
+                rotulo="Todas"
+                detalhe={`${modelo.ativa.length} glosas`}
+                ativo={operadoraId === null}
+                onClick={() => setOperadoraId(null)}
+              />
+              {resumo.map((o) => (
+                <FiltroOperadora
+                  key={o.id}
+                  rotulo={o.rotulo}
+                  detalhe={`${o.itens} glosas · ${o.valor}`}
+                  ativo={operadoraId === o.id}
+                  onClick={() => setOperadoraId(o.id)}
+                />
+              ))}
+            </section>
+          ) : null}
           <Tabela
             titulo="Fila ativa"
-            linhas={modelo.ativa}
+            linhas={filtrarPorOperadora(modelo.ativa, operadoraId)}
             vazio="Nenhuma glosa na fila. Envie um lote na aba Upload."
             onGerar={onGerarRecurso}
           />
           {modelo.expirados.length > 0 ? (
-            <Tabela titulo="Expirados (fora da fila ativa)" linhas={modelo.expirados} vazio="" />
+            <Tabela
+              titulo="Expirados (fora da fila ativa)"
+              linhas={filtrarPorOperadora(modelo.expirados, operadoraId)}
+              vazio="Nenhum expirado desta operadora."
+            />
           ) : null}
         </>
       ) : carregando ? (

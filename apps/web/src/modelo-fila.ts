@@ -4,10 +4,13 @@ export type NivelUrgencia = "alta" | "media" | "baixa" | "expirado";
 export type LinhaFila = {
   posicao: number;
   itemId: string;
+  operadoraId: string;
   operadora: string;
   guia: string;
   codigoGlosa: string;
   valor: string;
+  /** Valor glosado em centavos (para somar; `valor` é só para exibir). */
+  valorCentavos: number;
   chance: string;
   score: string;
   diasRestantes: number;
@@ -43,15 +46,46 @@ function urgencia(dias: number): LinhaFila["urgencia"] {
 const linha = (i: ItemFila, n: number): LinhaFila => ({
   posicao: n + 1,
   itemId: i.itemId,
+  operadoraId: i.operadoraId,
   operadora: rotuloOperadora(i.operadoraId),
   guia: i.guiaNumero,
   codigoGlosa: i.codigoGlosa,
   valor: formatarReais(i.valorGlosado),
+  valorCentavos: i.valorGlosado,
   chance: `${Math.round(i.chance * 100)}%`,
   score: i.score.toLocaleString("pt-BR", { maximumFractionDigits: 0 }),
   diasRestantes: i.diasRestantes,
   urgencia: urgencia(i.diasRestantes),
 });
+
+export type ResumoOperadora = { id: string; rotulo: string; itens: number; valor: string };
+
+/** Itens e valor glosado por operadora, na ordem em que cada uma aparece na fila. */
+export function resumoPorOperadora(linhas: readonly LinhaFila[]): ResumoOperadora[] {
+  const por = new Map<string, { rotulo: string; itens: number; centavos: number }>();
+  for (const l of linhas) {
+    const atual = por.get(l.operadoraId) ?? { rotulo: l.operadora, itens: 0, centavos: 0 };
+    por.set(l.operadoraId, {
+      rotulo: atual.rotulo,
+      itens: atual.itens + 1,
+      centavos: atual.centavos + l.valorCentavos,
+    });
+  }
+  return [...por].map(([id, r]) => ({
+    id,
+    rotulo: r.rotulo,
+    itens: r.itens,
+    valor: formatarReais(r.centavos),
+  }));
+}
+
+/** Só filtra: a `posicao` continua a da fila do domínio (não renumera). */
+export function filtrarPorOperadora(
+  linhas: readonly LinhaFila[],
+  operadoraId: string | null,
+): LinhaFila[] {
+  return operadoraId === null ? [...linhas] : linhas.filter((l) => l.operadoraId === operadoraId);
+}
 
 /** Modelo da tela da fila. Não reordena: a ordem é a do domínio (score). */
 export function modeloFila(fila: Fila): ModeloFila {

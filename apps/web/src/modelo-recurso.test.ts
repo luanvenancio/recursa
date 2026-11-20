@@ -9,6 +9,7 @@ const base: Recurso = {
   status: "rascunho",
   carta: "Prezada operadora,\nA guia G1 foi glosada.\nSolicitamos a revisão da glosa.",
   xml: "<recursoGlosa/>",
+  justificativa: [],
   fatos: [
     { tipo: "fato", id: "fato:glosa:i1", descricao: "Glosa 1801 sobre o item i1" },
     { tipo: "regra", id: "regra:prazo_envio:l1", descricao: "envio atrasado" },

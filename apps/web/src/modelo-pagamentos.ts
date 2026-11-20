@@ -31,13 +31,24 @@ export type ModeloPagamentos = {
 type Taxa = Pick<PagamentoDetalhado, "valorPago" | "taxaExito" | "taxaRegistrada">;
 
 /** 0,21 → "21%"; 0,125 → "12,5%" (uma casa decimal só quando a taxa não é inteira). */
-const percentual = (taxa: number) =>
+export const percentual = (taxa: number) =>
   `${String(Number((taxa * 100).toFixed(1))).replace(".", ",")}%`;
 
 /** Frase única para a aba Recurso e a de Pagamentos (taxa só sobre o valor pago). */
 export function descreverTaxa(p: Taxa): string {
   if (p.valorPago <= 0) return "Nada foi pago, então não há taxa de êxito.";
   return `Taxa de êxito cobrada: ${formatarReais(p.taxaRegistrada)} (${percentual(p.taxaExito)} de ${formatarReais(p.valorPago)} pagos).`;
+}
+
+/** A conta de um envio, com os nomes e a aritmética de Pagamentos: recuperado − taxa = fica. */
+export function contaDoEnvio(p: Taxa) {
+  return {
+    pago: p.valorPago > 0,
+    recuperado: formatarReais(p.valorPago),
+    taxa: percentual(p.taxaExito),
+    taxaCobrada: formatarReais(p.taxaRegistrada),
+    fica: formatarReais(p.valorPago - p.taxaRegistrada),
+  };
 }
 
 export function modeloPagamentos(lista: PagamentoDetalhado[]): ModeloPagamentos {
