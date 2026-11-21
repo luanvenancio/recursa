@@ -1,7 +1,37 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "api", "runtimeExecutable": "bun", "runtimeArgs": ["run", "dev:api"], "port": 3000 },
-    { "name": "web", "runtimeExecutable": "bun", "runtimeArgs": ["run", "dev:web"], "port": 5173 }
+    {
+      "name": "api",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "run",
+        "dev:api"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "run",
+        "dev:web"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "web-5174",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "run",
+        "--cwd",
+        "apps/web",
+        "vite",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
+      "port": 5174
+    }
   ]
 }

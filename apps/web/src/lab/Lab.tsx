@@ -273,7 +273,7 @@ export function Lab() {
                 ) : null}
               </div>
               <p className="mt-1 text-sm text-suave">
-                Na ordem em que vale a pena recorrer: valor, chance de êxito e prazo.
+                Na ordem em que vale a pena recorrer: valor, chance de recuperar e prazo.
               </p>
 
               {lista.length === 0 ? (

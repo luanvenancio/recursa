@@ -1,16 +1,18 @@
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, PanelRight } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import type { Cliente, ItemFila } from "../../api";
+import type { Cliente, ItemFila, Recurso } from "../../api";
+import { teclaMod, useAtalhos } from "../../atalhos";
 import { formatarReais, rotuloOperadora } from "../../modelo-fila";
 import { percentual } from "../../modelo-pagamentos";
+import type { Aberto } from "../../recursos-cache";
 import { motivoDe } from "../motivos";
-import { EditorJustificativa } from "./EditorJustificativa";
 import { Conferencia } from "./Conferencia";
-import { divergenciaSimulada, perguntasDe } from "./perguntas";
+import { EditorJustificativa } from "./EditorJustificativa";
+import { Chance, Moeda, Prazo } from "./comuns";
 import {
   type FatoCitavel,
   type Segmento,
@@ -20,6 +22,7 @@ import {
   refsUsadas,
   tamanho,
 } from "./justificativa";
+import { divergenciaSimulada, perguntasDe } from "./perguntas";
 import {
   type Checagem,
   LIMITE_JUSTIFICATIVA,
@@ -72,6 +75,11 @@ export function PaginaRevisao({
   onAbrir,
   onVoltar,
   onRespondido,
+  lateral,
+  abrir,
+  pronto: recursoPronto,
+  aoEnviar,
+  onPreparar,
 }: {
   item: ItemFila;
   cliente: Cliente;
@@ -82,14 +90,57 @@ export function PaginaRevisao({
   onAbrir: (i: ItemFila) => void;
   onVoltar: () => void;
   onRespondido: () => void;
+  /** Cache de recursos (app principal): a revisão abre pronta quando já há recurso. */
+  abrir?: ((itemId: string) => Promise<Aberto>) | undefined;
+  pronto?: ((itemId: string) => Recurso | undefined) | undefined;
+  aoEnviar?: ((itemId: string) => void) | undefined;
+  /** Chamado com a próxima glosa quando a atual fica pronta, para ela já vir montada. */
+  onPreparar?: ((i: ItemFila) => void) | undefined;
+  /** Protótipo (/lab): painel à direita com o documento de origem, destacando o fato ativo. */
+  lateral?:
+    | ((a: {
+        fatos: FatoCitavel[];
+        ativa: string[];
+        item: ItemFila;
+        realce: string | null;
+        onRealce: (id: string | null) => void;
+        onAtivar: (id: string) => void;
+      }) => ReactNode)
+    | undefined;
 }) {
-  const r = useRevisao({ cliente, item, fila, onAbrir, onRespondido });
+  const r = useRevisao({
+    cliente,
+    item,
+    fila,
+    onAbrir,
+    onRespondido,
+    abrir,
+    pronto: recursoPronto,
+    aoEnviar,
+  });
   const { fase, recurso, proxima, anteriorNaFila, posicao } = r;
   const [iniciais, setIniciais] = useState<Segmento[] | null>(null);
   const [segs, setSegs] = useState<Segmento[]>([]);
   const [provasOk, setProvasOk] = useState(false);
   const [ativa, setAtiva] = useState<string[]>([]);
+  const [realce, setRealce] = useState<string | null>(null);
   const recursoId = recurso?.id ?? null;
+
+  // Enquanto a faturista revisa esta, a próxima da fila já é montada.
+  const proximaId = proxima?.itemId ?? null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a atual fica pronta
+  useEffect(() => {
+    if (recursoId && proxima) onPreparar?.(proxima);
+  }, [recursoId, proximaId]);
+  // Painel de documentos: fechado por padrão, lembra a última escolha da pessoa.
+  const [painelAberto, setPainelAberto] = useState(
+    () => localStorage.getItem("recursa:painel-documentos") === "aberto",
+  );
+  const alternarPainel = () =>
+    setPainelAberto((v) => {
+      localStorage.setItem("recursa:painel-documentos", v ? "fechado" : "aberto");
+      return !v;
+    });
 
   const fatos: FatoCitavel[] = [
     ...(recurso?.fatos ?? []),
@@ -196,13 +247,35 @@ export function PaginaRevisao({
       aoDesfazer: () => setProvasOk(false),
     },
   ];
+  const podeAprovar = () => recurso !== null && r.aguardando && fase.tipo !== "enviando";
   const bloqueios = itens.filter((i) => i.estado === "erro" || i.estado === "pendente").length;
   const pronto = bloqueios === 0;
 
-  const aoCampo = (id: string | null) =>
+  useAtalhos({
+    j: () => proxima && r.ir(proxima),
+    k: () => anteriorNaFila && r.ir(anteriorNaFila),
+    Escape: onVoltar,
+    "mod+Enter": () => {
+      if (recurso && pronto && podeAprovar()) void r.aprovarEEnviar(recurso, segs, proxima);
+    },
+  });
+
+  // Com o painel de documentos numa tela larga, toda citação clicada abre a fonte nele.
+  const comPainel = () => lateral !== undefined && window.matchMedia("(min-width: 1024px)").matches;
+  const aoCampo = (id: string | null) => {
+    if (id !== null && comPainel()) {
+      setPainelAberto(true);
+      setAtiva([id]);
+      return;
+    }
     setAtiva((a) => (id === null || a.includes(id) ? [] : [id]));
+  };
   const aoVerFonte = (id: string) => {
     setAtiva([id]);
+    if (comPainel()) {
+      setPainelAberto(true);
+      return;
+    }
     // Quem pediu menos movimento recebe a rolagem direta, sem animação.
     const semMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     requestAnimationFrame(() =>
@@ -212,7 +285,6 @@ export function PaginaRevisao({
     );
   };
 
-  const urgente = item.diasRestantes <= 7;
   const cabecalho = (
     <header className="space-y-4">
       <div className="space-y-1.5">
@@ -220,7 +292,7 @@ export function PaginaRevisao({
           {rotuloOperadora(item.operadoraId)} · Guia {guiaCurta} · Procedimento {procedimento}
         </p>
         <h1 className="text-3xl font-semibold tracking-tight">
-          {formatarReais(item.valorGlosado)}
+          <Moeda centavos={item.valorGlosado} />
           <span className="sr-only"> glosados</span>
         </h1>
         <p className="text-[15px] text-muted-foreground">
@@ -228,18 +300,11 @@ export function PaginaRevisao({
         </p>
       </div>
       <dl className="flex flex-wrap gap-x-10 gap-y-3">
-        <Propriedade rotulo="Prazo" className={urgente ? "text-warning-foreground" : undefined}>
-          {urgente ? "Urgente · " : ""}
-          {item.diasRestantes === 0
-            ? "hoje"
-            : `${item.diasRestantes} ${item.diasRestantes === 1 ? "dia" : "dias"}`}
+        <Propriedade rotulo="Prazo">
+          <Prazo dias={item.diasRestantes} />
         </Propriedade>
         <Propriedade rotulo="Retorno esperado">
-          {formatarReais(retornoEsperado(item))}
-          <span className="font-normal text-muted-foreground">
-            {" "}
-            · {Math.round(item.chance * 100)}%
-          </span>
+          <Moeda centavos={retornoEsperado(item)} /> · <Chance chance={item.chance} rotulo />
         </Propriedade>
       </dl>
     </header>
@@ -270,6 +335,7 @@ export function PaginaRevisao({
           ativa={ativa}
           onMudar={setSegs}
           onVerFonte={aoVerFonte}
+          {...(lateral ? { realce, onRealce: setRealce } : {})}
         />
       ) : null}
     </section>
@@ -278,7 +344,12 @@ export function PaginaRevisao({
   const corpo = (
     <div className="mx-auto max-w-3xl space-y-8 px-6 py-8 tabular-nums">
       {cabecalho}
-      <Conferencia perguntas={perguntas} ativa={ativa} onCampo={aoCampo} />
+      <Conferencia
+        perguntas={perguntas}
+        ativa={ativa}
+        onCampo={aoCampo}
+        {...(lateral ? { realce, onRealce: setRealce } : {})}
+      />
       {justificativa}
       <AntesDeAprovar itens={itens} />
     </div>
@@ -297,10 +368,25 @@ export function PaginaRevisao({
           </p>
         ) : null}
         <div className="ml-auto flex items-center gap-1">
+          {lateral ? (
+            <Button
+              size="sm"
+              variant={painelAberto ? "secondary" : "ghost"}
+              aria-pressed={painelAberto}
+              aria-controls="painel-documentos"
+              className="mr-1 hidden lg:inline-flex"
+              onClick={alternarPainel}
+            >
+              <PanelRight data-icon="inline-start" />
+              Documentos
+            </Button>
+          ) : null}
           <Button
             size="icon-sm"
             variant="ghost"
             aria-label="Glosa anterior"
+            aria-keyshortcuts="K"
+            title="Glosa anterior (K)"
             disabled={!anteriorNaFila}
             onClick={() => anteriorNaFila && r.ir(anteriorNaFila)}
           >
@@ -310,6 +396,8 @@ export function PaginaRevisao({
             size="icon-sm"
             variant="ghost"
             aria-label="Próxima glosa"
+            aria-keyshortcuts="J"
+            title="Próxima glosa (J)"
             disabled={!proxima}
             onClick={() => proxima && r.ir(proxima)}
           >
@@ -318,34 +406,54 @@ export function PaginaRevisao({
         </div>
       </div>
 
-      <ScrollArea className="min-h-0 flex-1">
-        <div className="mx-auto max-w-3xl space-y-4 px-6 pt-5">
-          {r.anterior && fase.tipo !== "respondido" ? (
-            <AvisoAnterior registro={r.anterior} />
-          ) : null}
-          {fase.tipo === "montando" ? (
-            <output className="block text-[13px] text-muted-foreground">Montando o recurso…</output>
-          ) : null}
-          {fase.tipo === "erro" ? (
-            <p
-              role="alert"
-              className="rounded-lg bg-destructive/10 p-3 text-[13px] text-destructive"
-            >
-              {fase.mensagem}
-            </p>
-          ) : null}
-          {r.recusa ? (
-            <p
-              role="alert"
-              className="rounded-lg bg-destructive/10 p-3 text-[13px] text-destructive"
-            >
-              Não foi possível aprovar. {r.recusa}
-            </p>
-          ) : null}
-          {fase.tipo === "respondido" ? <Resposta fase={fase} /> : null}
-        </div>
-        {recurso && fase.tipo !== "respondido" ? corpo : null}
-      </ScrollArea>
+      <div className="flex min-h-0 flex-1">
+        <ScrollArea className="min-h-0 flex-1">
+          <div className="mx-auto max-w-3xl space-y-4 px-6 pt-5">
+            {r.anterior && fase.tipo !== "respondido" ? (
+              <AvisoAnterior registro={r.anterior} />
+            ) : null}
+            {fase.tipo === "montando" ? (
+              <output className="block text-[13px] text-muted-foreground">
+                Montando o recurso…
+              </output>
+            ) : null}
+            {fase.tipo === "erro" ? (
+              <p
+                role="alert"
+                className="rounded-lg bg-destructive/10 p-3 text-[13px] text-destructive"
+              >
+                {fase.mensagem}
+              </p>
+            ) : null}
+            {r.recusa ? (
+              <p
+                role="alert"
+                className="rounded-lg bg-destructive/10 p-3 text-[13px] text-destructive"
+              >
+                Não foi possível aprovar. {r.recusa}
+              </p>
+            ) : null}
+            {fase.tipo === "respondido" ? <Resposta fase={fase} /> : null}
+          </div>
+          {recurso && fase.tipo !== "respondido" ? corpo : null}
+        </ScrollArea>
+        {lateral && painelAberto && recurso && fase.tipo !== "respondido" ? (
+          <aside
+            id="painel-documentos"
+            aria-label="Documentos"
+            className="hidden w-[min(44%,560px)] shrink-0 border-l bg-muted/30 lg:block"
+          >
+            {lateral({
+              fatos,
+              ativa,
+              item,
+              realce,
+              onRealce: setRealce,
+              onAtivar: (id) => setAtiva([id]),
+            })}
+          </aside>
+        ) : null}
+      </div>
 
       <footer className="shrink-0 bg-background flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-5 py-3">
         {recurso && r.aguardando ? (
@@ -355,12 +463,18 @@ export function PaginaRevisao({
               Se for pago, taxa de êxito de {percentual(item.taxaExito)}, só sobre o valor pago.
             </p>
             <Button
+              aria-keyshortcuts="Control+Enter Meta+Enter"
               disabled={fase.tipo === "enviando" || !pronto}
               onClick={() => void r.aprovarEEnviar(recurso, segs, proxima)}
             >
               {fase.tipo === "enviando"
                 ? "Enviando…"
                 : `Aprovar e enviar ${formatarReais(item.valorGlosado)}`}
+              {fase.tipo !== "enviando" ? (
+                <kbd className="ml-1 hidden rounded border border-primary-foreground/30 px-1 font-sans text-[11px] font-normal opacity-80 sm:inline">
+                  {teclaMod}↵
+                </kbd>
+              ) : null}
             </Button>
           </>
         ) : (

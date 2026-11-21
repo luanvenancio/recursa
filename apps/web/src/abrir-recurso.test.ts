@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import type { Recurso } from "./api";
 import { abrirOuGerar } from "./abrir-recurso";
+import type { Recurso } from "./api";
 
 const rec = (itemId: string): Recurso => ({
   id: `rec-${itemId}`,

@@ -3,12 +3,14 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./index.css";
 
-// /lab: protótipo descartável de interface (src/lab), fora do app principal.
-const Lab = lazy(() => import("./lab/Lab").then((m) => ({ default: m.Lab })));
+// /lab: app atual + painel do documento na revisão (src/lab/documento), protótipo descartável.
+const Lab = lazy(() =>
+  import("./lab/documento/LabDocumento").then((m) => ({ default: m.LabDocumento })),
+);
 const Versoes = lazy(() => import("./lab/versoes/Versoes").then((m) => ({ default: m.Versoes })));
 const caminho = window.location.pathname.replace(/\/+$/, "");
-const noLab = caminho === "/lab";
 const nasVersoes = caminho === "/lab/versoes";
+const noLab = !nasVersoes && (caminho === "/lab" || caminho.startsWith("/lab/"));
 
 const root = document.getElementById("root");
 if (!root) throw new Error("elemento #root não encontrado");

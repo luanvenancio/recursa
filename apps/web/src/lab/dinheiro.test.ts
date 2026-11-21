@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import { resumoVazio } from "../resumo-vazio";
 import type { Fila, ItemFila, PagamentoDetalhado } from "../api";
+import { resumoVazio } from "../resumo-vazio";
 import { calcularDinheiro, fatias } from "./dinheiro";
 
 const item = (itemId: string, valorGlosado: number): ItemFila => ({
@@ -31,7 +31,11 @@ const pag = (itemId: string, valorPago: number, taxaRegistrada: number): Pagamen
 
 describe("calcularDinheiro", () => {
   test("A1: em jogo = fila ativa; perdido = expirados; nada recuperado ainda", () => {
-    const fila: Fila = { ativa: [item("a", 1000), item("b", 500)], expirados: [item("x", 300)], resumo: resumoVazio };
+    const fila: Fila = {
+      ativa: [item("a", 1000), item("b", 500)],
+      expirados: [item("x", 300)],
+      resumo: resumoVazio,
+    };
     const d = calcularDinheiro(fila, [], new Map());
     expect(d).toMatchObject({ emJogo: 1500, perdido: 300, recuperado: 0, total: 1800, fica: 0 });
     expect(d.proxima?.itemId).toBe("a");
@@ -55,7 +59,11 @@ describe("calcularDinheiro", () => {
   });
 
   test("A3: pagamento de item sem valor conhecido não inventa perda", () => {
-    const d = calcularDinheiro({ ativa: [], expirados: [], resumo: resumoVazio }, [pag("z", 100, 20)], new Map());
+    const d = calcularDinheiro(
+      { ativa: [], expirados: [], resumo: resumoVazio },
+      [pag("z", 100, 20)],
+      new Map(),
+    );
     expect(d.perdido).toBe(0);
     expect(d.recuperado).toBe(100);
   });

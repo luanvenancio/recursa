@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { abrirOuGerar } from "../../abrir-recurso";
 import type { Cliente, ItemFila, Recurso, RegistroPagamento, Segmento } from "../../api";
 import { mensagemDeErro } from "../../modelos";
+import type { Aberto } from "../../recursos-cache";
 
 /**
  * PROTÓTIPO (/lab/versoes). Estado e ações da revisão de um recurso, compartilhados pelo
@@ -20,6 +21,9 @@ export function useRevisao({
   fila,
   onAbrir,
   onRespondido,
+  abrir,
+  pronto,
+  aoEnviar,
 }: {
   cliente: Cliente;
   item: ItemFila | null;
@@ -27,8 +31,19 @@ export function useRevisao({
   fila: ItemFila[];
   onAbrir: (i: ItemFila) => void;
   onRespondido: () => void;
+  /** Abre (ou gera) o recurso do item. Padrão: direto na API, sem cache. */
+  abrir?: ((itemId: string) => Promise<Aberto>) | undefined;
+  /** O recurso já em mãos (cache): a revisão abre pronta, sem "Montando…". */
+  pronto?: ((itemId: string) => Recurso | undefined) | undefined;
+  /** O recurso mudou na API (enviado): quem guarda cópia descarta. */
+  aoEnviar?: ((itemId: string) => void) | undefined;
 }) {
-  const [fase, setFase] = useState<Fase>({ tipo: "montando" });
+  const jaPronto = item ? pronto?.(item.itemId) : undefined;
+  const [fase, setFase] = useState<Fase>(
+    jaPronto ? { tipo: "pronto", recurso: jaPronto } : { tipo: "montando" },
+  );
+  const fontes = useRef({ abrir, pronto });
+  fontes.current = { abrir, pronto };
   /** Resposta da glosa enviada logo antes, mostrada no topo da próxima. */
   const [anterior, setAnterior] = useState<RegistroPagamento | null>(null);
   /** A API recusou o texto: a revisão continua aberta, com o que a faturista escreveu. */
@@ -38,17 +53,32 @@ export function useRevisao({
   const proxima = posicao >= 0 ? (fila[posicao + 1] ?? null) : null;
   const anteriorNaFila = posicao > 0 ? (fila[posicao - 1] ?? null) : null;
 
-  useEffect(() => {
+  // Layout effect: ao trocar de glosa, a nova já entra pronta no mesmo quadro (sem piscar o
+  // "Montando…"), o que importa para a view transition capturar a tela certa.
+  useLayoutEffect(() => {
     if (itemId === null) return;
     let ativo = true;
-    setFase({ tipo: "montando" });
     setRecusa(null);
-    abrirOuGerar(cliente, itemId).then((r) => {
+    const cache = fontes.current.pronto?.(itemId);
+    if (cache) {
+      setFase({ tipo: "pronto", recurso: cache });
+      return;
+    }
+    setFase({ tipo: "montando" });
+    const carregar =
+      fontes.current.abrir ??
+      ((id: string) =>
+        abrirOuGerar(cliente, id).then((r): Aberto => {
+          if (!r.ok) return r;
+          const recurso = r.recursos.find((x) => x.id === r.selecionado);
+          return recurso
+            ? { ok: true, recurso }
+            : { ok: false, erro: { tipo: "recurso_nao_encontrado" } };
+        }));
+    carregar(itemId).then((r) => {
       if (!ativo) return;
       if (!r.ok) return setFase({ tipo: "erro", mensagem: mensagemDeErro(r.erro) });
-      const recurso = r.recursos.find((x) => x.id === r.selecionado);
-      if (!recurso) return setFase({ tipo: "erro", mensagem: "Recurso não encontrado." });
-      setFase({ tipo: "pronto", recurso });
+      setFase({ tipo: "pronto", recurso: r.recurso });
     });
     return () => {
       ativo = false;
@@ -77,6 +107,7 @@ export function useRevisao({
     }
     const enviado = await cliente.enviarRecurso(recurso.id);
     if (!enviado.ok) return setFase({ tipo: "erro", mensagem: mensagemDeErro(enviado.erro) });
+    aoEnviar?.(recurso.itemId);
     onRespondido();
     if (seguinte) {
       setAnterior(enviado.dados.registro);

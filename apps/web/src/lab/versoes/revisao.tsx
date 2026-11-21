@@ -130,7 +130,7 @@ export function AntesDeAprovar({ itens }: { itens: ItemParaEnviar[] }) {
 export function AvisoAnterior({ registro }: { registro: RegistroPagamento }) {
   const c = contaDoEnvio(registro);
   return (
-    <output className="flex items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-[13px] tabular-nums">
+    <output className="entra-suave flex items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-[13px] tabular-nums">
       <Check className="size-4 shrink-0 text-success" aria-hidden="true" />
       {c.pago ? (
         <span>
@@ -148,7 +148,7 @@ export function AvisoAnterior({ registro }: { registro: RegistroPagamento }) {
 export function Resposta({ fase }: { fase: Extract<Fase, { tipo: "respondido" }> }) {
   const c = contaDoEnvio(fase.registro);
   return (
-    <section aria-live="polite" className="rounded-lg border p-4">
+    <section aria-live="polite" className="entra-suave rounded-lg border p-4">
       <h3
         className={cn(
           "text-sm font-semibold",
