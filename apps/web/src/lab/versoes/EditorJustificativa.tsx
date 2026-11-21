@@ -29,6 +29,8 @@ type ContextoDasReferencias = {
   /** Fontes que têm uma linha na conferência: só nelas faz sentido "ver na conferência". */
   fontesComLinha: ReadonlySet<string>;
   onVerFonte: (fonteId: string) => void;
+  /** Com o painel de documentos: clicar na referência abre a fonte direto, sem popover. */
+  abrirDireto: boolean;
 };
 
 /** As referências leem os fatos e a ação "ver na conferência" daqui, sem recriar o editor. */
@@ -36,6 +38,7 @@ const ContextoReferencias = createContext<ContextoDasReferencias>({
   fatos: [],
   fontesComLinha: new Set(),
   onVerFonte: () => undefined,
+  abrirDireto: false,
 });
 
 function ChipReferencia({ node, deleteNode, editor }: NodeViewProps) {
@@ -43,6 +46,23 @@ function ChipReferencia({ node, deleteNode, editor }: NodeViewProps) {
   const fonteId = String(node.attrs.fonteId);
   const fato = opcoes.fatos.find((f) => f.id === fonteId);
   const origem = origemDaFonte({ tipo: fato?.tipo ?? "fato", id: fonteId });
+  const chip =
+    "citavel citavel-texto px-0.5 text-left underline decoration-emerald-600 decoration-dotted decoration-2 underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  if (opcoes.abrirDireto) {
+    return (
+      <NodeViewWrapper as="span" data-referencia="" data-fonte-id={fonteId} className="inline">
+        <button
+          type="button"
+          contentEditable={false}
+          aria-label={`${String(node.attrs.texto)}, abrir a fonte (${origem})`}
+          onClick={() => opcoes.onVerFonte(fonteId)}
+          className={chip}
+        >
+          {String(node.attrs.texto)}
+        </button>
+      </NodeViewWrapper>
+    );
+  }
   return (
     <NodeViewWrapper
       as="span"
@@ -56,7 +76,7 @@ function ChipReferencia({ node, deleteNode, editor }: NodeViewProps) {
             type="button"
             contentEditable={false}
             aria-label={`${String(node.attrs.texto)}, fato conferido pelo sistema`}
-            className="rounded-sm px-0.5 text-left underline decoration-emerald-600 decoration-dotted decoration-2 underline-offset-4 outline-none transition-colors hover:bg-success/10 focus-visible:ring-2 focus-visible:ring-ring group-data-[ativa=true]/ref:bg-muted group-data-[ativa=true]/ref:ring-1 group-data-[ativa=true]/ref:ring-foreground"
+            className={chip}
           >
             {String(node.attrs.texto)}
           </button>
@@ -228,6 +248,8 @@ export function EditorJustificativa({
   ativa,
   onMudar,
   onVerFonte,
+  realce = null,
+  onRealce,
 }: {
   iniciais: Segmento[];
   fatos: FatoCitavel[];
@@ -237,6 +259,9 @@ export function EditorJustificativa({
   ativa: string[];
   onMudar: (segs: Segmento[]) => void;
   onVerFonte: (fonteId: string) => void;
+  /** Protótipo (/lab): fonte sob o mouse em outro lugar; e o aviso quando o mouse passa aqui. */
+  realce?: string | null | undefined;
+  onRealce?: ((id: string | null) => void) | undefined;
 }) {
   const [menu, setMenu] = useState<MenuBarra | null>(null);
   const caixaRef = useRef<HTMLDivElement>(null);
@@ -378,9 +403,29 @@ export function EditorJustificativa({
   useEffect(() => {
     if (!editor) return;
     for (const el of editor.view.dom.querySelectorAll<HTMLElement>("[data-referencia]")) {
-      el.dataset.ativa = String(ativa.includes(el.dataset.fonteId ?? ""));
+      const id = el.dataset.fonteId ?? "";
+      const alvo = el.querySelector<HTMLElement>(".citavel");
+      alvo?.toggleAttribute("data-ativo", ativa.includes(id));
+      alvo?.toggleAttribute("data-realce", realce === id);
     }
   });
+
+  // Mouse numa referência realça a mesma fonte na conferência e no documento.
+  useEffect(() => {
+    const dom = editor?.view.dom;
+    if (!dom || !onRealce) return;
+    const fonte = (e: Event) =>
+      (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-referencia]")?.dataset
+        .fonteId ?? null;
+    const sobre = (e: Event) => onRealce(fonte(e));
+    const sai = () => onRealce(null);
+    dom.addEventListener("mouseover", sobre);
+    dom.addEventListener("mouseleave", sai);
+    return () => {
+      dom.removeEventListener("mouseover", sobre);
+      dom.removeEventListener("mouseleave", sai);
+    };
+  }, [editor, onRealce]);
 
   const atual = menu ? opcoes[menu.indice] : undefined;
   const anuncio = !menu
@@ -427,7 +472,9 @@ export function EditorJustificativa({
         ref={caixaRef}
         className="justificativa relative px-5 py-4 text-base leading-relaxed text-pretty normal-nums [&_.tiptap]:max-w-[70ch]"
       >
-        <ContextoReferencias.Provider value={{ fatos, fontesComLinha, onVerFonte }}>
+        <ContextoReferencias.Provider
+          value={{ fatos, fontesComLinha, onVerFonte, abrirDireto: onRealce !== undefined }}
+        >
           <EditorContent editor={editor} />
         </ContextoReferencias.Provider>
         {/* O menu "/" abre sem mover o foco; esta região conta a quem não o vê o que mudou. */}

@@ -11,7 +11,6 @@ import type { Marca, Pergunta } from "./perguntas";
 type AoClicar = (fonteId: string | null) => void;
 
 const foco = "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
-const EM_FOCO = "aria-pressed:bg-muted aria-pressed:shadow-[inset_2px_0_0_var(--foreground)]";
 
 function Sinal({ marca }: { marca: Marca | "neutro" | undefined }) {
   if (marca === "ok") {
@@ -38,12 +37,16 @@ function Linha({
   fonteId,
   ativa,
   onCampo,
+  realce,
+  onRealce,
   className,
   children,
 }: {
   fonteId: string | undefined;
   ativa: string[];
   onCampo: AoClicar;
+  realce?: string | null | undefined;
+  onRealce?: ((id: string | null) => void) | undefined;
   className?: string;
   children: ReactNode;
 }) {
@@ -53,12 +56,13 @@ function Linha({
       type="button"
       aria-pressed={ativa.includes(fonteId)}
       onClick={() => onCampo(fonteId)}
-      className={cn(
-        "block w-full text-left transition-colors hover:bg-muted/50",
-        foco,
-        EM_FOCO,
-        className,
-      )}
+      onMouseEnter={onRealce ? () => onRealce(fonteId) : undefined}
+      onMouseLeave={onRealce ? () => onRealce(null) : undefined}
+      onFocus={onRealce ? () => onRealce(fonteId) : undefined}
+      onBlur={onRealce ? () => onRealce(null) : undefined}
+      data-realce={(onRealce ? realce === fonteId : false) || undefined}
+      data-ativo={ativa.includes(fonteId) || undefined}
+      className={cn("citavel block w-full text-left", foco, className)}
     >
       {children}
     </button>
@@ -69,10 +73,15 @@ export function Conferencia({
   perguntas,
   ativa,
   onCampo,
+  realce,
+  onRealce,
 }: {
   perguntas: Pergunta[];
   ativa: string[];
   onCampo: AoClicar;
+  /** Protótipo (/lab): fonte sob o mouse, no texto ou no documento ao lado. */
+  realce?: string | null | undefined;
+  onRealce?: ((id: string | null) => void) | undefined;
 }) {
   return (
     <section aria-labelledby="conferencia" className="space-y-2.5">
@@ -82,7 +91,14 @@ export function Conferencia({
       <ul className="divide-y overflow-hidden rounded-lg border bg-background text-[13px]">
         {perguntas.map((p) => (
           <li key={p.id}>
-            <Linha fonteId={p.fonteId} ativa={ativa} onCampo={onCampo} className="px-3 py-2.5">
+            <Linha
+              fonteId={p.fonteId}
+              ativa={ativa}
+              onCampo={onCampo}
+              realce={realce}
+              onRealce={onRealce}
+              className="px-3 py-2.5"
+            >
               <span className="flex items-baseline justify-between gap-4">
                 <span className="font-medium">{p.pergunta}</span>
                 <span

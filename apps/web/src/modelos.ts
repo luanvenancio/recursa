@@ -1,4 +1,4 @@
-import type { ErroApi, ErroLeitura, ResultadoLote, Violacao } from "./api";
+import type { ErroApi, ErroLeitura, ItemFila, ResultadoLote, Violacao } from "./api";
 
 export type ErroXsdModelo = {
   linha: number | null;
@@ -98,7 +98,7 @@ const MENSAGENS: Record<string, string | ((e: ErroApi) => string)> = {
     }
   },
   checagem_reprovada:
-    "O recurso reprovou em uma checagem e não foi enviado. Veja \"Checagens antes de enviar\" abaixo.",
+    'O recurso reprovou em uma checagem e não foi enviado. Veja "Checagens antes de enviar" abaixo.',
   corte_invalido: "O corte informado é inválido.",
   corpo_invalido: "Os dados enviados estão incompletos ou em formato inválido.",
   requisicao_invalida: "Requisição inválida ou grande demais.",
@@ -112,4 +112,35 @@ export function mensagemDeErro(e: ErroApi): string {
   const m = MENSAGENS[e.tipo];
   if (m === undefined) return `Erro: ${e.tipo}`;
   return typeof m === "function" ? m(e) : m;
+}
+
+/**
+ * O que um lote aceito pôs na fila, em dinheiro. Puro. Glosas com prazo de recurso vencido
+ * não entram na fila nem no retorno esperado: só são contadas, para a faturista saber que
+ * perdeu esse dinheiro.
+ */
+export type ResumoLoteNaFila = {
+  /** Glosas do lote que ainda dá para recorrer (estão na fila). */
+  glosas: number;
+  valorGlosado: number;
+  retornoEsperado: number;
+  valem: number;
+  vencidas: { itens: number; valor: number };
+  operadoraId: string | null;
+};
+export function resumoLoteNaFila(
+  fila: { ativa: readonly ItemFila[]; expirados: readonly ItemFila[] },
+  loteId: string,
+): ResumoLoteNaFila {
+  const doLote = (xs: readonly ItemFila[]) => xs.filter((i) => i.loteId === loteId);
+  const itens = doLote(fila.ativa);
+  const vencidas = doLote(fila.expirados);
+  return {
+    glosas: itens.length,
+    valorGlosado: itens.reduce((s, i) => s + i.valorGlosado, 0),
+    retornoEsperado: itens.reduce((s, i) => s + i.retornoEsperado, 0),
+    valem: itens.filter((i) => i.recomendacao === "vale").length,
+    vencidas: { itens: vencidas.length, valor: vencidas.reduce((s, i) => s + i.valorGlosado, 0) },
+    operadoraId: (itens[0] ?? vencidas[0])?.operadoraId ?? null,
+  };
 }

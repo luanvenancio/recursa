@@ -1,5 +1,5 @@
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   Table,
   TableBody,
@@ -16,7 +16,7 @@ import type { ReactNode } from "react";
 import type { ItemFila } from "../../api";
 import { rotuloOperadora } from "../../modelo-fila";
 import { motivoDe } from "../motivos";
-import { Moeda, Operadora, PilulaPrazo, reais } from "./comuns";
+import { Chance, Moeda, Operadora, Prazo, reais } from "./comuns";
 import { agrupar, retornoEsperado, soma } from "./regras";
 
 /**
@@ -32,6 +32,19 @@ export type PropsTabela = {
   onAbrir: (i: ItemFila) => void;
   /** Glosa aberta no painel, para destacar a linha. */
   abertoId: string | null;
+  /** Linha sob o cursor do teclado (J/K). */
+  cursorId?: string | null | undefined;
+  /**
+   * Envolve o número da guia num link de verdade (app com roteador): Ctrl/⌘+clique e
+   * clique do meio abrem a glosa em outra aba.
+   */
+  link?: ((i: ItemFila, conteudo: ReactNode) => ReactNode) | undefined;
+  /** Mouse ou foco chegou numa linha: hora de deixar a revisão pronta. */
+  onIntencao?: ((i: ItemFila) => void) | undefined;
+  /** Glosas que acabaram de chegar num lote importado, para marcar a linha. */
+  novos?: ReadonlySet<string> | undefined;
+  /** O que mostrar quando não há glosas (ex.: chamada para importar o primeiro lote). */
+  vazio?: ReactNode;
 };
 
 const guia = (i: ItemFila) => i.guiaNumero.split("-").at(-1);
@@ -103,7 +116,7 @@ function Cabecalho() {
           icone={TrendingUp}
           className="w-36"
           alinhar="direita"
-          dica="Valor glosado × chance de êxito (a chance vem do motivo, do histórico com a operadora e da reincidência): quanto se espera recuperar se recorrer."
+          dica="Valor glosado × chance de recuperar. A chance vem do motivo, do histórico com a operadora e da reincidência."
         >
           Retorno esperado
         </Cab>
@@ -166,19 +179,39 @@ function Linha({
   ehVale,
   onAbrir,
   abertoId,
+  cursor,
+  link,
+  onIntencao,
+  novo,
 }: {
   i: ItemFila;
+  novo: boolean;
   ehVale: boolean;
   onAbrir: PropsTabela["onAbrir"];
   abertoId: string | null;
+  cursor: boolean;
+  link: PropsTabela["link"];
+  onIntencao: PropsTabela["onIntencao"];
 }) {
   return (
     <TableRow
+      id={`glosa-${i.itemId}`}
       data-state={abertoId === i.itemId ? "selected" : undefined}
+      data-cursor={cursor ? "" : undefined}
+      data-novo={novo ? "" : undefined}
+      aria-current={cursor ? "true" : undefined}
       onClick={() => onAbrir(i)}
-      className={cn("group/linha cursor-pointer", !ehVale && "text-muted-foreground")}
+      onPointerEnter={onIntencao ? () => onIntencao(i) : undefined}
+      className={cn(
+        "group/linha cursor-pointer scroll-my-10",
+        "data-[novo]:bg-info/5 data-[novo]:shadow-[inset_2px_0_0_var(--info)]",
+        "data-[cursor]:bg-muted data-[cursor]:shadow-[inset_2px_0_0_var(--primary)]",
+        !ehVale && "text-muted-foreground",
+      )}
     >
-      <TableCell className={cn(celula, "tabular-nums")}>{guia(i)}</TableCell>
+      <TableCell className={cn(celula, "tabular-nums")}>
+        {link ? link(i, guia(i)) : guia(i)}
+      </TableCell>
       <TableCell className={cn(celula, "truncate")}>{motivoDe(i.codigoGlosa)}</TableCell>
       <TableCell className={celula}>
         <Operadora nome={nomeOperadora(i.operadoraId)} indice={indiceOperadora(i.operadoraId)} />
@@ -188,18 +221,19 @@ function Linha({
       </TableCell>
       <TableCell className={cn(celula, direita, ehVale && "font-medium")}>
         <Moeda centavos={retornoEsperado(i)} />
-        <span className="ml-2 inline-block w-8 text-left text-xs font-normal text-muted-foreground">
-          {Math.round(i.chance * 100)}%
+        <span className="ml-2 inline-block w-8 text-left text-xs">
+          <Chance chance={i.chance} />
         </span>
       </TableCell>
       <TableCell className={celula}>
-        <PilulaPrazo dias={i.diasRestantes} tabela />
+        <Prazo dias={i.diasRestantes} />
       </TableCell>
       <TableCell className={cn(celula, "hidden text-right lg:table-cell")}>
         <Button
           size="xs"
           variant={ehVale ? "outline" : "ghost"}
           className="opacity-0 transition-opacity group-hover/linha:opacity-100 focus-visible:opacity-100"
+          onFocus={onIntencao ? () => onIntencao(i) : undefined}
           onClick={(e) => {
             e.stopPropagation();
             onAbrir(i);
@@ -230,12 +264,32 @@ function Moldura({ children }: { children: ReactNode }) {
 }
 
 /** Lista única, com uma divisória no ponto do corte (a versão B, aprovada). */
-export function Tabela({ itens, corte, onAbrir, abertoId }: PropsTabela) {
+export function Tabela({
+  itens,
+  corte,
+  onAbrir,
+  abertoId,
+  cursorId,
+  link,
+  onIntencao,
+  novos,
+  vazio,
+}: PropsTabela) {
   const { vale, naoCompensa } = agrupar(itens, corte);
-  if (itens.length === 0) return <Vazio />;
+  if (itens.length === 0) return vazio ?? <Vazio />;
 
   const linha = (i: ItemFila, ehVale: boolean) => (
-    <Linha key={i.itemId} i={i} ehVale={ehVale} onAbrir={onAbrir} abertoId={abertoId} />
+    <Linha
+      key={i.itemId}
+      i={i}
+      ehVale={ehVale}
+      onAbrir={onAbrir}
+      abertoId={abertoId}
+      cursor={cursorId === i.itemId}
+      link={link}
+      onIntencao={onIntencao}
+      novo={novos?.has(i.itemId) ?? false}
+    />
   );
 
   return (

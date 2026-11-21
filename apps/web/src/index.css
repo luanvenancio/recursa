@@ -40,7 +40,7 @@
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: 'Inter Variable', sans-serif;
+  --font-sans: "Inter Variable", sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -91,23 +91,24 @@
 }
 
 :root {
+  /* Neutros frios (matiz 255), bordas leves. A cor fica nos dados (pílulas), não no esqueleto. */
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: oklch(0.21 0.012 255);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.21 0.012 255);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.21 0.012 255);
+  --primary: oklch(0.22 0.012 255);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
+  --secondary: oklch(0.968 0.004 255);
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
+  --muted: oklch(0.968 0.004 255);
+  --muted-foreground: oklch(0.52 0.012 255);
+  --accent: oklch(0.962 0.005 255);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: oklch(0.925 0.005 255);
+  --input: oklch(0.9 0.006 255);
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -115,13 +116,13 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: oklch(0.982 0.003 255);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent: oklch(0.95 0.005 255);
   --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-border: oklch(0.935 0.005 255);
   --sidebar-ring: oklch(0.708 0 0);
   --destructive-foreground: var(--color-red-800);
   --success: var(--color-emerald-500);
@@ -183,36 +184,12 @@
   }
   body {
     @apply bg-background text-foreground;
-  }
-  html {
-    @apply font-sans;
-  }
-}
-/*
- * Tom do Attio (protótipo /lab/versoes): neutros frios, bordas de 1px bem leves, texto um
- * pouco mais compacto. A cor fica nos dados (pílulas), não no esqueleto da tela.
- */
-:root {
-  --foreground: oklch(0.21 0.012 255);
-  --card-foreground: oklch(0.21 0.012 255);
-  --popover-foreground: oklch(0.21 0.012 255);
-  --primary: oklch(0.22 0.012 255);
-  --muted-foreground: oklch(0.52 0.012 255);
-  --muted: oklch(0.968 0.004 255);
-  --secondary: oklch(0.968 0.004 255);
-  --accent: oklch(0.962 0.005 255);
-  --border: oklch(0.925 0.005 255);
-  --input: oklch(0.9 0.006 255);
-  --sidebar: oklch(0.982 0.003 255);
-  --sidebar-border: oklch(0.935 0.005 255);
-  --sidebar-accent: oklch(0.95 0.005 255);
-}
-
-@layer base {
-  body {
     letter-spacing: -0.011em;
     font-feature-settings: "cv11" 1, "ss01" 1;
     -webkit-font-smoothing: antialiased;
+  }
+  html {
+    @apply font-sans;
   }
 }
 
@@ -220,4 +197,196 @@
 .justificativa .numero-sem-fonte {
   text-decoration: underline wavy var(--warning);
   text-underline-offset: 4px;
+}
+
+/* Citação: uma linguagem só para tudo que aponta para uma fonte (pergunta da conferência,
+   referência no texto, trecho do documento). A forma é a de um marca-texto.
+   Regras:
+   1. Duas intensidades: realce (mouse, sem animação) e marca (o trecho ativo, que varre da
+      esquerda como uma caneta).
+   2. A cor é a de "selecionado" da plataforma (o item ativo da barra lateral), não uma cor
+      nova. Para o texto secundário não sumir sobre ela, ele escurece dentro da marca.
+   3. A marca preenche o elemento inteiro e herda o raio dele. Dentro de um card com
+      overflow-hidden, o próprio card recorta os cantos: nunca sobra quina.
+   4. Três suportes, um sinal: bloco (pseudo-elemento), linha de tabela (células) e texto
+      corrido (fundo que acompanha a quebra de linha).
+   5. Trocar é imediato: a nova marca varre em 240ms, a anterior some em 120ms. Âmbar fica só
+      para o que está errado. */
+:root,
+.dark {
+  /* Os mesmos tokens do item ativo e do hover da barra lateral: uma cor só para "selecionado". */
+  --cit-realce: color-mix(in oklab, var(--sidebar-accent) 60%, transparent);
+  --cit-marca: var(--sidebar-accent);
+  --cit-texto-secundario: color-mix(in oklab, var(--foreground) 72%, transparent);
+  --cit-curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer components {
+  /* ——— Bloco ——— */
+  .citavel:not(tr):not(.citavel-texto) {
+    position: relative;
+    isolation: isolate;
+  }
+  .citavel:not(tr):not(.citavel-texto)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background: var(--cit-realce);
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+  .citavel:hover:not(tr):not(.citavel-texto)::after,
+  .citavel[data-realce]:not(tr):not(.citavel-texto)::after {
+    opacity: 1;
+  }
+  .citavel[data-ativo]:not(tr):not(.citavel-texto)::after {
+    opacity: 1;
+    background: var(--cit-marca);
+    animation: cit-varre 240ms var(--cit-curva);
+  }
+
+  /* ——— Linha de tabela ——— */
+  tr.citavel > td {
+    transition: background-color 120ms ease-out;
+  }
+  tr.citavel > td:first-child {
+    border-start-start-radius: 6px;
+    border-end-start-radius: 6px;
+  }
+  tr.citavel > td:last-child {
+    border-start-end-radius: 6px;
+    border-end-end-radius: 6px;
+  }
+  tr.citavel:hover > td,
+  tr.citavel[data-realce] > td {
+    background-color: var(--cit-realce);
+  }
+  tr.citavel[data-ativo] > td {
+    background-color: var(--cit-marca);
+    animation: cit-fundo 240ms var(--cit-curva);
+  }
+
+  /* ——— Texto corrido ——— */
+  .citavel-texto {
+    border-radius: 3px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    background-image: linear-gradient(var(--cit-marca), var(--cit-marca));
+    background-repeat: no-repeat;
+    background-size: 0% 100%;
+    transition: background-color 120ms ease-out, background-size 120ms ease-out;
+  }
+  .citavel-texto:hover,
+  .citavel-texto[data-realce] {
+    background-color: var(--cit-realce);
+  }
+  .citavel-texto[data-ativo] {
+    background-size: 100% 100%;
+    transition: background-size 240ms var(--cit-curva);
+  }
+
+  /* Dentro da marca, o texto secundário escurece um pouco para continuar legível. */
+  .citavel[data-ativo] .text-muted-foreground {
+    color: var(--cit-texto-secundario);
+  }
+}
+
+@keyframes cit-varre {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes cit-fundo {
+  from {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .citavel,
+  .citavel::after,
+  .citavel > td {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/*
+ * View transitions entre telas (quando animam: src/transicao.ts). Ferramenta de uso diário:
+ * nada se desloca. Só um fade curto com blur leve (o blur faz o olho ler uma troca, não duas
+ * telas sobrepostas). Saída mais rápida que a entrada. Menu e topo ficam parados.
+ */
+:root {
+  --ease-out-forte: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+::view-transition-group(menu),
+::view-transition-group(topo) {
+  animation: none;
+}
+
+@keyframes vt-sai {
+  to {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+@keyframes vt-entra {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+::view-transition-old(root) {
+  animation: 110ms var(--ease-out-forte) both vt-sai;
+}
+::view-transition-new(root) {
+  animation: 160ms var(--ease-out-forte) both vt-entra;
+}
+
+/* Menos movimento: só a opacidade, sem blur. */
+@keyframes vt-fade-sai {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-entra {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root) {
+    animation-name: vt-fade-sai;
+  }
+  ::view-transition-new(root) {
+    animation-name: vt-fade-entra;
+  }
+}
+
+/*
+ * A resposta da operadora entra com um movimento curto: é o momento em que o produto
+ * mostra resultado (dinheiro voltando), não uma troca de tela. @starting-style, sem JS.
+ */
+.entra-suave {
+  transition: opacity 200ms var(--ease-out-forte), translate 200ms var(--ease-out-forte);
+}
+@starting-style {
+  .entra-suave {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entra-suave {
+    transition: opacity 150ms ease;
+    translate: none;
+  }
 }

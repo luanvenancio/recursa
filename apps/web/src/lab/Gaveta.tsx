@@ -132,8 +132,8 @@ export function Gaveta({
                   {prazo(item.diasRestantes)}.
                 </p>
                 <p className="mt-1 text-sm text-suave">
-                  Chance de êxito de {Math.round(item.chance * 100)}%, pelo motivo da glosa, pelo
-                  histórico com a operadora e pela reincidência.
+                  Chance de recuperar de {Math.round(item.chance * 100)}%, pelo motivo da glosa,
+                  pelo histórico com a operadora e pela reincidência.
                 </p>
               </header>
 

@@ -49,32 +49,25 @@ export function Moeda({ centavos }: { centavos: number }) {
 }
 
 /**
- * Prazo. Na tabela, só o prazo curto ganha pílula (amarela): é o que pede ação. Os outros
- * ficam em texto cinza, para a cor continuar significando "olhe aqui".
+ * Prazo, a mesma forma em todas as telas: só o prazo curto ganha pílula (âmbar), porque é o
+ * que pede ação. Os outros ficam em texto cinza, para a cor continuar significando "olhe aqui".
  */
-export function PilulaPrazo({ dias, tabela }: { dias: number; tabela?: boolean }) {
-  const urgente = dias <= 7;
-  if (tabela && !urgente) {
-    return <span className="text-muted-foreground tabular-nums">{dias} dias</span>;
-  }
+export function Prazo({ dias }: { dias: number }) {
+  const texto = dias === 0 ? "hoje" : `${dias} ${dias === 1 ? "dia" : "dias"}`;
+  if (dias > 7) return <span className="text-muted-foreground tabular-nums">{texto}</span>;
   return (
-    <Badge variant={urgente ? "warning-light" : "invert-light"} radius="full">
-      {tabela ? (dias === 0 ? "hoje" : `${dias} ${dias === 1 ? "dia" : "dias"}`) : prazoTexto(dias)}
+    <Badge variant="warning-light" radius="full">
+      {texto}
     </Badge>
   );
 }
 
-/** Faixas pensadas para os dados sintéticos, onde a chance vai de 15% a 40%. */
-export const nivelChance = (chance: number) =>
-  chance >= 0.4 ? "Alta" : chance >= 0.25 ? "Média" : "Baixa";
-
-export function PilulaChance({ chance, curta }: { chance: number; curta?: boolean }) {
-  const nivel = nivelChance(chance);
+/** Chance de recuperar, a mesma forma em todas as telas: porcentagem em cinza, depois do retorno. */
+export function Chance({ chance, rotulo }: { chance: number; rotulo?: boolean }) {
   return (
-    <Badge variant={nivel === "Alta" ? "success-light" : "invert-light"} radius="full">
-      {nivel}
-      {curta ? "" : ` · ${Math.round(chance * 100)}%`}
-    </Badge>
+    <span className="font-normal text-muted-foreground tabular-nums">
+      {Math.round(chance * 100)}%{rotulo ? " de chance" : ""}
+    </span>
   );
 }
 
