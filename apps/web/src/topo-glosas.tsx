@@ -436,6 +436,11 @@ export function BarraGlosas(c: Ctx) {
               {botao(d)}
             </Filtro>
           ))}
+          {c.itens.length !== c.ativa.length ? (
+            <output className="shrink-0 text-corpo tabular-nums text-muted-foreground">
+              {c.itens.length} de {c.ativa.length}
+            </output>
+          ) : null}
           {emUso.length > 0 ? (
             <Button
               variant="ghost"
