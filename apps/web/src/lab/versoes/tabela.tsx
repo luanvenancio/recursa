@@ -7,11 +7,26 @@ import { DataGridScrollArea } from "@/components/reui/data-grid/data-grid-scroll
 import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { type ColumnDef, createColumnHelper, useTable } from "@tanstack/react-table";
-import { Banknote, Building2, Clock, FileText, Hash, TrendingUp } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import {
+  type ColumnDef,
+  type SortingState,
+  createColumnHelper,
+  useTable,
+} from "@tanstack/react-table";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Banknote,
+  Building2,
+  Clock,
+  FileText,
+  Hash,
+  TrendingUp,
+} from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { ItemFila } from "../../api";
-import { OperadoraRotulo } from "../../operadoras";
+import { OperadoraRotulo, nomeOperadora } from "../../operadoras";
 import { motivoDe } from "../motivos";
 import { Chance, Moeda, Prazo, reais } from "./comuns";
 import { agrupar, retornoEsperado, soma } from "./regras";
@@ -39,6 +54,8 @@ export type PropsTabela = {
   onIntencao?: ((i: ItemFila) => void) | undefined;
   /** Glosas que acabaram de chegar num lote importado, para marcar a linha. */
   novos?: ReadonlySet<string> | undefined;
+  /** Ordem visível mudou (ordenação por coluna): para J/K seguir o que está na tela. */
+  onOrdem?: ((ids: string[]) => void) | undefined;
   /** O que mostrar quando não há glosas (ex.: chamada para importar o primeiro lote). */
   vazio?: ReactNode;
 };
@@ -50,40 +67,70 @@ const somaRetorno = (xs: readonly ItemFila[]) => xs.reduce((s, i) => s + retorno
 const glosas = (n: number) => `${n} ${n === 1 ? "glosa" : "glosas"}`;
 
 /** Cabeçalho: ícone + rótulo; com dica, o rótulo ganha sublinhado pontilhado e tooltip. */
+type Ordenavel = {
+  getIsSorted: () => false | "asc" | "desc";
+  getToggleSortingHandler: () => ((e: unknown) => void) | undefined;
+};
+
+/**
+ * Cabeçalho: ícone + rótulo, e o próprio cabeçalho ordena (clique: crescente, decrescente,
+ * volta à ordem da fila). A seta só aparece na coluna ordenada ou ao passar o mouse.
+ */
 function Cab({
   icone: Icone,
   children,
   dica,
   direita,
+  column,
 }: {
   icone: typeof FileText;
   children: string;
   dica?: string;
   direita?: boolean;
+  column: Ordenavel;
 }) {
-  const rotulo = dica ? (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="cursor-help truncate underline decoration-dotted decoration-muted-foreground/60 underline-offset-4">
-          {children}
-        </span>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" className="max-w-56">
-        {dica}
-      </TooltipContent>
-    </Tooltip>
-  ) : (
-    <span className="truncate">{children}</span>
-  );
-  return (
-    <span
+  const ordem = column.getIsSorted();
+  const Seta = ordem === "asc" ? ArrowUp : ordem === "desc" ? ArrowDown : ArrowUpDown;
+  const botao = (
+    <button
+      type="button"
+      onClick={column.getToggleSortingHandler()}
+      aria-label={`Ordenar por ${children}`}
       className={cn(
-        "flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground",
-        direita && "justify-end",
+        "group/cab -mx-1.5 flex min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs font-medium outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+        ordem ? "text-foreground" : "text-muted-foreground",
       )}
     >
       <Icone className="size-3.5 shrink-0" aria-hidden="true" />
-      {rotulo}
+      <span
+        className={cn(
+          "truncate",
+          dica && "underline decoration-dotted decoration-muted-foreground/60 underline-offset-4",
+        )}
+      >
+        {children}
+      </span>
+      <Seta
+        aria-hidden="true"
+        className={cn(
+          "size-3 shrink-0 transition-opacity",
+          ordem ? "opacity-100" : "opacity-0 group-hover/cab:opacity-60",
+        )}
+      />
+    </button>
+  );
+  return (
+    <span className={cn("flex min-w-0 items-center", direita && "justify-end")}>
+      {dica ? (
+        <Tooltip>
+          <TooltipTrigger asChild>{botao}</TooltipTrigger>
+          <TooltipContent side="bottom" className="max-w-56">
+            {dica}
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        botao
+      )}
     </span>
   );
 }
@@ -106,7 +153,11 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
   return [
     col.accessor((i) => guia(i), {
       id: "guia",
-      header: () => <Cab icone={Hash}>Guia</Cab>,
+      header: ({ column }) => (
+        <Cab column={column} icone={Hash}>
+          Guia
+        </Cab>
+      ),
       cell: ({ row }) => {
         const conteudo = <span className="tabular-nums">{guia(row.original)}</span>;
         return link ? link(row.original, conteudo) : conteudo;
@@ -117,24 +168,33 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
     }),
     col.accessor((i) => motivoDe(i.codigoGlosa), {
       id: "motivo",
-      header: () => <Cab icone={FileText}>Motivo da glosa</Cab>,
+      header: ({ column }) => (
+        <Cab column={column} icone={FileText}>
+          Motivo da glosa
+        </Cab>
+      ),
       cell: ({ getValue }) => <Corta texto={getValue()} />,
       size: 280,
       minSize: 180,
       meta: { headerTitle: "Motivo da glosa", cellClassName: celula, fillWidth: true },
     }),
-    col.accessor("operadoraId", {
+    col.accessor((i) => nomeOperadora(i.operadoraId), {
       id: "operadora",
-      header: () => <Cab icone={Building2}>Operadora</Cab>,
-      cell: ({ getValue }) => <OperadoraRotulo id={getValue()} />,
+      header: ({ column }) => (
+        <Cab column={column} icone={Building2}>
+          Operadora
+        </Cab>
+      ),
+      cell: ({ row }) => <OperadoraRotulo id={row.original.operadoraId} />,
       size: 176,
       minSize: 150,
       meta: { headerTitle: "Operadora", cellClassName: celula },
     }),
     col.accessor("valorGlosado", {
       id: "valor",
-      header: () => (
+      header: ({ column }) => (
         <Cab
+          column={column}
           icone={Banknote}
           direita
           dica="Glosa é o valor que a operadora recusou pagar neste item."
@@ -149,8 +209,9 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
     }),
     col.accessor((i) => retornoEsperado(i), {
       id: "retorno",
-      header: () => (
+      header: ({ column }) => (
         <Cab
+          column={column}
           icone={TrendingUp}
           direita
           dica="Valor glosado × chance de recuperar. A chance vem do motivo, do histórico com a operadora e da reincidência."
@@ -174,14 +235,14 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
     }),
     col.accessor("diasRestantes", {
       id: "prazo",
-      header: () => (
-        <Cab icone={Clock} dica="Dias que restam para recorrer, pelo contrato.">
+      header: ({ column }) => (
+        <Cab column={column} icone={Clock} dica="Dias que restam para recorrer, pelo contrato.">
           Prazo
         </Cab>
       ),
       cell: ({ getValue }) => <Prazo dias={getValue()} />,
-      size: 96,
-      minSize: 88,
+      size: 108,
+      minSize: 104,
       meta: { headerTitle: "Prazo", cellClassName: celula },
     }),
   ];
@@ -196,21 +257,32 @@ function estilos(
   d: {
     cursorId: string | null | undefined;
     abertoId: string | null;
+    /** Para a linha do corte (vazio quando a tabela está ordenada por coluna). */
     naoCompensa: readonly ItemFila[];
+    /** Linhas em cinza: as que não compensam, ordenadas ou não. */
+    cinza: readonly ItemFila[];
   },
 ) {
   const sel = (id: string) => `.${escopo} tr[data-row-id="${CSS.escape(id)}"]`;
-  const regras: string[] = [];
-  for (const i of d.naoCompensa) regras.push(`${sel(i.itemId)} td{color:var(--muted-foreground)}`);
+  // Divisores de coluna: só um traço curto no cabeçalho, ao passar o mouse (para redimensionar).
+  const alca = `.${escopo} [data-slot="data-grid-table-resize-handle"]`;
+  const regras: string[] = [
+    `${alca}::before{top:30%!important;bottom:30%!important;opacity:0;transition:opacity .15s}`,
+    `.${escopo} thead th:hover ${alca}::before,${alca}:hover::before{opacity:1}`,
+  ];
+  for (const i of d.cinza) regras.push(`${sel(i.itemId)} td{color:var(--muted-foreground)}`);
   const primeira = d.naoCompensa[0];
-  if (primeira) regras.push(`${sel(primeira.itemId)} td{border-top:1px dashed var(--border)}`);
+  if (primeira)
+    regras.push(
+      `${sel(primeira.itemId)} td{border-top:1px solid color-mix(in oklab,var(--foreground) 18%,transparent)}`,
+    );
   if (d.abertoId) regras.push(`${sel(d.abertoId)}{background:var(--muted)}`);
   if (d.cursorId)
     regras.push(
       `${sel(d.cursorId)}{background:var(--muted)}`,
       `${sel(d.cursorId)} td:first-child{box-shadow:inset 2px 0 0 var(--primary)}`,
     );
-  return regras.join("\n");
+  return regras.join(" ");
 }
 
 const ESCOPO = "tabela-glosas";
@@ -225,6 +297,7 @@ export function Tabela({
   onIntencao,
   novos,
   vazio,
+  onOrdem,
 }: PropsTabela) {
   const { vale, naoCompensa } = agrupar(itens, corte);
   const dados = useMemo<Linha[]>(
@@ -235,14 +308,25 @@ export function Tabela({
     [vale, naoCompensa],
   );
   const columns = useMemo(() => colunas(link), [link]);
+  const [sorting, setSorting] = useState<SortingState>([]);
   const table = useTable({
     features: dataGridFeatures,
     columns,
     data: dados,
     getRowId: (i) => i.itemId,
     // A fila é uma lista só, sem páginas: a ordem é a do trabalho (J/K percorre tudo).
+    state: { sorting },
+    onSortingChange: setSorting,
     initialState: { pagination: { pageIndex: 0, pageSize: Number.MAX_SAFE_INTEGER } },
   });
+  const ordenado = sorting.length > 0;
+  const idsVisiveis = table
+    .getRowModel()
+    .rows.map((r) => r.id)
+    .join("|");
+  useEffect(() => {
+    onOrdem?.(idsVisiveis ? idsVisiveis.split("|") : []);
+  }, [idsVisiveis, onOrdem]);
 
   if (itens.length === 0) return <>{vazio ?? null}</>;
 
@@ -277,13 +361,26 @@ export function Tabela({
           : undefined
       }
     >
-      <style>{estilos(ESCOPO, { cursorId, abertoId, naoCompensa })}</style>
+      <style>
+        {estilos(ESCOPO, {
+          cursorId,
+          abertoId,
+          naoCompensa: ordenado ? [] : naoCompensa,
+          cinza: naoCompensa,
+        })}
+      </style>
       <DataGrid
         table={table}
         recordCount={dados.length}
         onRowClick={(i) => onAbrir(i)}
         getRowStatus={(i) => (novos?.has(i.itemId) ? "new" : undefined)}
-        tableLayout={{ dense: true, rowBorder: true, headerBackground: false, width: "fixed", columnsResizable: true }}
+        tableLayout={{
+          dense: true,
+          rowBorder: true,
+          headerBackground: false,
+          width: "fixed",
+          columnsResizable: true,
+        }}
         tableClassNames={{ rowNew: "bg-info/5" }}
       >
         <DataGridContainer className="rounded-lg border bg-background">
@@ -299,7 +396,8 @@ export function Tabela({
                       <>
                         {" "}
                         · {vale.length} valem recorrer · {naoCompensa.length} abaixo de{" "}
-                        {reais(corte)} (abaixo do filete)
+                        {reais(corte)}
+                        {ordenado ? "" : " (abaixo da linha)"}
                       </>
                     ) : null}
                   </td>

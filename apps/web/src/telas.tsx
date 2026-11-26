@@ -309,7 +309,15 @@ export function Shell() {
 /** /glosas: o topo com o dinheiro e a fila, com filtros na URL e navegação por teclado. */
 export function TelaFila() {
   const { dinheiro, cache, ultimaAberta, fila } = useDados();
-  const { ativa, itens, ordem, operadora, corte, busca, prazo } = useOrdem();
+  const { ativa, itens, ordem: ordemFila, operadora, corte, busca, prazo } = useOrdem();
+  // Com a tabela ordenada por coluna, J/K seguem a ordem da tela, não a da fila.
+  const [idsTela, setIdsTela] = useState<string[] | null>(null);
+  const ordem = useMemo(() => {
+    if (!idsTela || idsTela.length !== ordemFila.length) return ordemFila;
+    const porId = new Map(ordemFila.map((i) => [i.itemId, i]));
+    const r = idsTela.flatMap((id) => porId.get(id) ?? []);
+    return r.length === ordemFila.length ? r : ordemFila;
+  }, [idsTela, ordemFila]);
   const { importar, lote, sem } = rotaGlosas.useSearch();
   const resumoLote = lote && fila ? resumoLoteNaFila(fila, lote) : null;
   const novos = useMemo(
@@ -430,6 +438,7 @@ export function TelaFila() {
             </Link>
           )}
           novos={novos}
+          onOrdem={setIdsTela}
           vazio={
             ativa.length === 0 ? (
               <FilaVazia onImportar={abrirImportar} />
