@@ -97,7 +97,7 @@ function Cab({
       onClick={column.getToggleSortingHandler()}
       aria-label={`Ordenar por ${children}`}
       className={cn(
-        "group/cab -mx-1.5 flex min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs font-medium outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+        "group/cab -mx-1.5 flex min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs font-medium outline-none transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
         ordem ? "text-foreground" : "text-muted-foreground",
       )}
     >
@@ -269,6 +269,10 @@ function estilos(
   const regras: string[] = [
     `${alca}::before{top:30%!important;bottom:30%!important;opacity:0;transition:opacity .15s}`,
     `.${escopo} thead th:hover ${alca}::before,${alca}:hover::before{opacity:1}`,
+    // O grid reserva 32px à direita da última coluna; aqui a última é o Prazo, curto.
+    `.${escopo} tr>:nth-last-child(2){padding-inline-end:12px!important}`,
+    // Cabeçalho não pinta a linha inteira no hover: só o botão da coluna, no tom das linhas.
+    `.${escopo} thead tr:hover{background:transparent}`,
   ];
   for (const i of d.cinza) regras.push(`${sel(i.itemId)} td{color:var(--muted-foreground)}`);
   const primeira = d.naoCompensa[0];
