@@ -101,6 +101,7 @@ export function criarApp(depsIniciais: Deps, opcoes: OpcoesApp = {}): Hono {
   });
 
   app.get("/demo/lotes", (c) => c.json({ exemplos: deps.exemplos }));
+  app.get("/operadoras", (c) => c.json({ operadoras: deps.operadoras }));
 
   const reiniciar = opcoes.reiniciar;
   if (reiniciar) {

@@ -39,6 +39,11 @@
 }
 
 @theme inline {
+  /* Escala de tipo: 12 nota (text-xs), 13 corpo, 15 destaque, 18 título (text-lg), 30 herói (text-3xl). */
+  --text-corpo: 13px;
+  --text-corpo--line-height: 1.45;
+  --text-destaque: 15px;
+  --text-destaque--line-height: 1.5;
   --font-heading: var(--font-sans);
   --font-sans: "Inter Variable", sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);

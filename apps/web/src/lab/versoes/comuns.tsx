@@ -83,7 +83,7 @@ export function Operadora({ nome, indice }: { nome: string; indice: number }) {
     <span className="inline-flex items-center gap-2">
       <span
         aria-hidden="true"
-        className={`flex size-4 items-center justify-center rounded-[4px] text-[9px] font-semibold ${
+        className={`flex size-4 items-center justify-center rounded-sm text-[9px] font-semibold ${
           TONS[indice % TONS.length]
         }`}
       >

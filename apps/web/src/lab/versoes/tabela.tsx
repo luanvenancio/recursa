@@ -52,7 +52,7 @@ const nomeOperadora = (id: string) => rotuloOperadora(id).replace(/^Operadora /,
 const indiceOperadora = (id: string) => [...id].reduce((s, c) => s + c.charCodeAt(0), 0);
 const somaRetorno = (xs: readonly ItemFila[]) => xs.reduce((s, i) => s + retornoEsperado(i), 0);
 
-const celula = "h-8 px-3 py-0 text-[13px]";
+const celula = "h-8 px-3 py-0 text-corpo";
 const direita = "text-right tabular-nums";
 
 function Cab({
@@ -204,7 +204,7 @@ function Linha({
       onPointerEnter={onIntencao ? () => onIntencao(i) : undefined}
       className={cn(
         "group/linha cursor-pointer scroll-my-10",
-        "data-[novo]:bg-info/5 data-[novo]:shadow-[inset_2px_0_0_var(--info)]",
+        "data-[novo]:bg-info/5",
         "data-[cursor]:bg-muted data-[cursor]:shadow-[inset_2px_0_0_var(--primary)]",
         !ehVale && "text-muted-foreground",
       )}

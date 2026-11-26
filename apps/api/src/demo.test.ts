@@ -30,6 +30,19 @@ const filaIds = async (app: ReturnType<typeof criarApp>) => {
   return [...f.ativa, ...f.expirados].map((i) => i.itemId);
 };
 
+describe("GET /operadoras", () => {
+  test("devolve as operadoras com registro ANS, para o web identificar o XML", async () => {
+    const app = criarApp(await criarDepsDemo(42));
+    const r = await app.request("/operadoras");
+    expect(r.status).toBe(200);
+    const { operadoras } = (await r.json()) as {
+      operadoras: { id: string; nome: string; registroANS: string }[];
+    };
+    expect(operadoras.length).toBeGreaterThanOrEqual(2);
+    for (const o of operadoras) expect(o.registroANS).toMatch(/^\d{6}$/);
+  });
+});
+
 describe("GET /demo/lotes", () => {
   test("A1: devolve os 4 exemplos na ordem esperada", async () => {
     const app = criarApp(await criarDepsDemo(42));

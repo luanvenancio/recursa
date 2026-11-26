@@ -20,7 +20,7 @@ export type PropsResultado = {
 
 function SemResposta() {
   return (
-    <p className="rounded-lg border border-dashed p-4 text-[13px] text-muted-foreground">
+    <p className="rounded-lg border border-dashed p-4 text-corpo text-muted-foreground">
       Ainda sem respostas das operadoras. Envie um recurso para ver o resultado aqui.
     </p>
   );
@@ -75,7 +75,7 @@ export function ResultadoB({ d, pagamentos }: PropsResultado) {
       <h2 id="titulo-resultado-b" className="text-sm font-semibold">
         Resultado para a clínica
       </h2>
-      <p className="mt-0.5 text-[13px] text-muted-foreground">
+      <p className="mt-0.5 text-corpo text-muted-foreground">
         {pagos} {pagos === 1 ? "recurso pago" : "recursos pagos"}, {negados}{" "}
         {negados === 1 ? "negado" : "negados"}. Só paga se recuperar: recurso negado não gera taxa.
       </p>
@@ -90,7 +90,7 @@ export function ResultadoB({ d, pagamentos }: PropsResultado) {
           style={{ width: `${d.recuperado > 0 ? 100 - parteClinica : 0}%` }}
         />
       </div>
-      <dl className="mt-3 grid gap-3 text-[13px] sm:grid-cols-3">
+      <dl className="mt-3 grid gap-3 text-corpo sm:grid-cols-3">
         <div>
           <dt className="flex items-center gap-1.5 text-muted-foreground">
             <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
@@ -135,7 +135,7 @@ export function ResultadoC({ d, pagamentos, valoresIniciais }: PropsResultado) {
           return (
             <li key={p.recursoId}>
               <Collapsible className="group/resposta">
-                <CollapsibleTrigger className="flex h-10 w-full items-center gap-2 px-3 text-left text-[13px] outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring">
+                <CollapsibleTrigger className="flex h-10 w-full items-center gap-2 px-3 text-left text-corpo outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring">
                   <ChevronRight
                     className="size-3.5 text-muted-foreground transition-transform group-data-[state=open]/resposta:rotate-90"
                     aria-hidden="true"
@@ -154,7 +154,7 @@ export function ResultadoC({ d, pagamentos, valoresIniciais }: PropsResultado) {
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   {pago ? (
-                    <dl className="mx-3 mb-3 space-y-1 rounded-md bg-muted/60 p-3 text-[13px] tabular-nums">
+                    <dl className="mx-3 mb-3 space-y-1 rounded-md bg-muted/60 p-3 text-corpo tabular-nums">
                       <div className="flex justify-between">
                         <dt>Pago pela operadora</dt>
                         <dd>{formatarReais(p.valorPago)}</dd>
@@ -169,7 +169,7 @@ export function ResultadoC({ d, pagamentos, valoresIniciais }: PropsResultado) {
                       </div>
                     </dl>
                   ) : (
-                    <p className="mx-3 mb-3 rounded-md bg-muted/60 p-3 text-[13px] text-muted-foreground">
+                    <p className="mx-3 mb-3 rounded-md bg-muted/60 p-3 text-corpo text-muted-foreground">
                       Nada foi pago, então não há taxa de êxito.
                     </p>
                   )}
@@ -179,7 +179,7 @@ export function ResultadoC({ d, pagamentos, valoresIniciais }: PropsResultado) {
           );
         })}
       </ul>
-      <p className="mt-2 text-[13px] text-muted-foreground">
+      <p className="mt-2 text-corpo text-muted-foreground">
         No total: recuperado <span className="tabular-nums">{reais(d.recuperado)}</span>, taxa{" "}
         <span className="tabular-nums">{reais(d.taxa)}</span>, ficam{" "}
         <span className="font-medium tabular-nums text-foreground">{reais(d.fica)}</span> para a

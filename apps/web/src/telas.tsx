@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Sheet,
@@ -8,8 +7,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Slider } from "@/components/ui/slider";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   Link,
@@ -22,11 +19,9 @@ import {
 import {
   Banknote,
   ChevronsUpDown,
-  ListFilter,
   Menu,
   Receipt,
   RotateCcw,
-  SlidersHorizontal,
   Upload as UploadIcon,
   X,
 } from "lucide-react";
@@ -37,12 +32,12 @@ import { useAtalhos } from "./atalhos";
 import { useDados } from "./dados";
 import { PaginaRevisao } from "./lab/versoes/PaginaRevisao";
 import { reais } from "./lab/versoes/comuns";
-import { CORTE_PADRAO, agrupar } from "./lab/versoes/regras";
+import { CORTE_PADRAO, JANELA_URGENTE_DIAS, agrupar } from "./lab/versoes/regras";
 import { Panorama, RESULTADOS } from "./lab/versoes/resultado";
 import { Tabela } from "./lab/versoes/tabela";
-import { Topo } from "./lab/versoes/topo";
 import { rotuloOperadora } from "./modelo-fila";
 import { type ResumoLoteNaFila, resumoLoteNaFila } from "./modelos";
+import { BarraGlosas, type Filtros, TopoGlosas } from "./topo-glosas";
 import { NumeroAnimado } from "./numero-animado";
 
 /** Telas do app principal (visual aprovado no lab: topo C, tabela B, revisão A, resultado A). */
@@ -50,27 +45,35 @@ import { NumeroAnimado } from "./numero-animado";
 const rotaGlosas = getRouteApi("/_app/glosas");
 const rotaRevisao = getRouteApi("/_app/glosas/$itemId");
 
-const chip = "h-7 gap-1.5 px-2.5 text-[13px] font-normal";
 const nomeCurto = (id: string) => rotuloOperadora(id).replace(/^Operadora /, "");
-
-function Kbd({ children }: { children: ReactNode }) {
-  return (
-    <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border bg-muted px-1 font-sans text-[10px] font-medium text-muted-foreground">
-      {children}
-    </kbd>
-  );
-}
 
 /** Glosas na ordem em que a faturista as percorre: a da tabela, com os filtros da URL. */
 function useOrdem() {
   const { fila } = useDados();
-  const { operadora, corte = CORTE_PADRAO } = rotaGlosas.useSearch();
+  const { operadora, corte = CORTE_PADRAO, busca, vencendo } = rotaGlosas.useSearch();
   return useMemo(() => {
     const ativa = fila?.ativa ?? [];
-    const itens = ativa.filter((i) => !operadora || i.operadoraId === operadora);
+    const q = busca?.trim().toLowerCase() ?? "";
+    const itens = ativa.filter(
+      (i) =>
+        (!operadora || i.operadoraId === operadora) &&
+        (!vencendo || i.diasRestantes <= JANELA_URGENTE_DIAS) &&
+        (!q ||
+          i.guiaNumero.toLowerCase().includes(q) ||
+          i.codigoGlosa.toLowerCase().includes(q) ||
+          nomeCurto(i.operadoraId).toLowerCase().includes(q)),
+    );
     const { vale, naoCompensa } = agrupar(itens, corte);
-    return { ativa, itens, ordem: [...vale, ...naoCompensa], operadora, corte };
-  }, [fila, operadora, corte]);
+    return {
+      ativa,
+      itens,
+      ordem: [...vale, ...naoCompensa],
+      operadora,
+      corte,
+      busca: busca ?? "",
+      vencendo: vencendo ?? false,
+    };
+  }, [fila, operadora, corte, busca, vencendo]);
 }
 
 /** Abre uma glosa. Os filtros vão junto (retainSearchParams em rotas.tsx). */
@@ -81,7 +84,7 @@ function useAbrirGlosa() {
 
 function Alerta({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-[13px] text-destructive">
+    <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-corpo text-destructive">
       {children}
     </p>
   );
@@ -105,7 +108,7 @@ function Rolagem({ children }: { children: ReactNode }) {
 function Carregando({ children = "Carregando as glosas…" }: { children?: ReactNode }) {
   const { erro } = useDados();
   if (erro) return null;
-  return <output className="block text-[13px] text-muted-foreground">{children}</output>;
+  return <output className="block text-corpo text-muted-foreground">{children}</output>;
 }
 
 function Item({
@@ -128,7 +131,7 @@ function Item({
         search={{}}
         aria-current={ativo ? "page" : undefined}
         onClick={onClick}
-        className={`flex h-7 w-full items-center gap-2 rounded-md px-2 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        className={`flex h-7 w-full items-center gap-2 rounded-md px-2 text-corpo outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           ativo
             ? "bg-sidebar-accent font-medium text-foreground"
             : "text-muted-foreground hover:bg-sidebar-accent/60"
@@ -274,7 +277,7 @@ export function Shell() {
 /** /glosas: o topo com o dinheiro e a fila, com filtros na URL e navegação por teclado. */
 export function TelaFila() {
   const { dinheiro, cache, ultimaAberta, fila } = useDados();
-  const { ativa, itens, ordem, operadora, corte } = useOrdem();
+  const { ativa, itens, ordem, operadora, corte, busca, vencendo } = useOrdem();
   const { importar, lote, sem } = rotaGlosas.useSearch();
   const resumoLote = lote && fila ? resumoLoteNaFila(fila, lote) : null;
   const novos = useMemo(
@@ -319,11 +322,28 @@ export function TelaFila() {
   const filtrar = (busca: {
     operadora?: string | undefined;
     corte?: number | undefined;
+    busca?: string | undefined;
+    vencendo?: boolean | undefined;
     importar?: boolean | undefined;
     lote?: string | undefined;
     sem?: number | undefined;
   }) => void navigate({ search: (s) => ({ ...s, ...busca }), replace: true });
   const abrirImportar = () => filtrar({ importar: true });
+  const ctxTopo = {
+    ativa,
+    itens,
+    operadoras,
+    f: { operadora: operadora ?? null, corte, busca, vencendo },
+    set: (p: Partial<Filtros>) =>
+      filtrar({
+        ...("operadora" in p ? { operadora: p.operadora ?? undefined } : {}),
+        ...("corte" in p ? { corte: p.corte } : {}),
+        ...("busca" in p ? { busca: p.busca || undefined } : {}),
+        ...("vencendo" in p ? { vencendo: p.vencendo || undefined } : {}),
+      }),
+    abrir,
+    importar: abrirImportar,
+  };
 
   if (!dinheiro) {
     return (
@@ -338,12 +358,13 @@ export function TelaFila() {
       <PainelImportar
         aberto={importar ?? false}
         onFechar={() => filtrar({ importar: undefined })}
+        onVerLote={(id) => filtrar({ importar: undefined, lote: id, sem: undefined })}
         onAceito={(l) =>
           filtrar({ importar: undefined, lote: l.id, sem: l.semCorrespondencia || undefined })
         }
       />
 
-      <Topo d={dinheiro} ativa={ativa} onAbrir={abrir} />
+      <TopoGlosas {...ctxTopo} />
 
       {resumoLote ? (
         <AvisoLote
@@ -354,73 +375,7 @@ export function TelaFila() {
       ) : null}
 
       <section aria-label="Glosas para recorrer" className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className={chip}>
-                <ListFilter className="size-3.5" aria-hidden="true" />
-                Operadora: {operadora ? nomeCurto(operadora) : "todas"}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-56 p-2">
-              <ToggleGroup
-                type="single"
-                orientation="vertical"
-                value={operadora ?? "todas"}
-                onValueChange={(v) => v && filtrar({ operadora: v === "todas" ? undefined : v })}
-                className="w-full flex-col items-stretch"
-              >
-                <ToggleGroupItem value="todas" className="justify-start">
-                  Todas
-                </ToggleGroupItem>
-                {operadoras.map((id) => (
-                  <ToggleGroupItem key={id} value={id} className="justify-start">
-                    {nomeCurto(id)}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </PopoverContent>
-          </Popover>
-
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className={chip}>
-                <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-                Retorno esperado ≥ {reais(corte)}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-72 space-y-3 p-3">
-              <p className="text-[13px] font-medium">Onde fica o corte</p>
-              <p className="text-xs text-muted-foreground">
-                Glosas com retorno esperado (valor × chance) abaixo disso vão para “Não compensa”. O
-                limite é um palpite nosso, sem dado brasileiro por trás.
-              </p>
-              <Slider
-                value={[corte]}
-                min={0}
-                max={30_000}
-                step={1000}
-                aria-label="Corte do retorno esperado"
-                onValueChange={(v) => {
-                  const novo = v[0] ?? corte;
-                  filtrar({ corte: novo });
-                }}
-              />
-              <p className="text-xs tabular-nums text-muted-foreground">Hoje: {reais(corte)}</p>
-            </PopoverContent>
-          </Popover>
-
-          <p className="ml-auto hidden items-center gap-1.5 text-xs text-muted-foreground md:flex">
-            <Kbd>J</Kbd>
-            <Kbd>K</Kbd> navegam
-            <span aria-hidden="true">·</span>
-            <Kbd>↵</Kbd> abre
-          </p>
-          <Button variant="outline" size="sm" className="ml-auto md:ml-2" onClick={abrirImportar}>
-            <UploadIcon data-icon="inline-start" aria-hidden="true" />
-            Importar lote
-          </Button>
-        </div>
+        <BarraGlosas {...ctxTopo} />
 
         <Tabela
           itens={itens}
@@ -440,7 +395,24 @@ export function TelaFila() {
             </Link>
           )}
           novos={novos}
-          vazio={<FilaVazia onImportar={abrirImportar} />}
+          vazio={
+            ativa.length === 0 ? (
+              <FilaVazia onImportar={abrirImportar} />
+            ) : (
+              <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center">
+                <p className="text-sm font-medium">Nenhuma glosa com esses filtros</p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    filtrar({ operadora: undefined, busca: undefined, vencendo: undefined })
+                  }
+                >
+                  Limpar filtros
+                </Button>
+              </div>
+            )
+          }
         />
       </section>
     </Rolagem>
@@ -503,8 +475,8 @@ export function ForaDaFila() {
   return (
     <Rolagem>
       <div className="mx-auto max-w-md space-y-3 py-16 text-center">
-        <p className="text-[15px] font-medium">Essa glosa não está mais na fila</p>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-destaque font-medium">Essa glosa não está mais na fila</p>
+        <p className="text-corpo text-muted-foreground">
           O recurso dela já foi enviado ou o prazo de recurso acabou.
         </p>
         <Button variant="outline" asChild>
@@ -537,31 +509,49 @@ function PainelImportar({
   aberto,
   onFechar,
   onAceito,
+  onVerLote,
 }: {
   aberto: boolean;
   onFechar: () => void;
   onAceito: (lote: { id: string; semCorrespondencia: number }) => void;
+  onVerLote: (loteId: string) => void;
 }) {
   const { cliente, carregar } = useDados();
+  const { importar } = useRouteContext({ from: "__root__" });
+  const props = {
+    cliente,
+    onAceito: async (l: { id: string; semCorrespondencia: number }) => {
+      await carregar();
+      onAceito(l);
+    },
+    onVerLote,
+  };
+  if (importar) {
+    return (
+      <Sheet open={aberto} onOpenChange={(v) => (v ? null : onFechar())}>
+        <SheetContent
+          side="right"
+          className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
+        >
+          {aberto ? importar(props) : <SheetTitle className="sr-only">Importar lote</SheetTitle>}
+        </SheetContent>
+      </Sheet>
+    );
+  }
   return (
     <Sheet open={aberto} onOpenChange={(v) => (v ? null : onFechar())}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-lg">
-        <SheetHeader className="p-5 pb-3">
+      <SheetContent
+        side="right"
+        className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
+      >
+        <SheetHeader className="px-5 pt-5 pb-4">
           <SheetTitle>Importar lote</SheetTitle>
-          <SheetDescription className="text-[13px]">
-            O lote faturado (XML TISS) e o demonstrativo da operadora. A Recursa confere o arquivo,
-            cruza com o que foi pago e põe cada glosa na fila.
+          <SheetDescription className="text-corpo">
+            XML do lote e demonstrativo da operadora.
           </SheetDescription>
         </SheetHeader>
-        <div className="px-5 pb-5">
-          <Upload
-            cliente={cliente}
-            onAceito={async (l) => {
-              await carregar();
-              onAceito(l);
-            }}
-          />
-        </div>
+        {/* Remonta a cada abertura: o painel sempre começa vazio. */}
+        {aberto ? <Upload {...props} /> : null}
       </SheetContent>
     </Sheet>
   );
@@ -578,7 +568,7 @@ function AvisoLote({
 }) {
   return (
     <output className="flex items-start gap-3 rounded-lg border border-info/30 bg-info/5 p-4">
-      <div className="min-w-0 flex-1 text-[13px]">
+      <div className="min-w-0 flex-1 text-corpo">
         <p className="font-medium">
           Lote importado
           {resumo.operadoraId ? ` da ${rotuloOperadora(resumo.operadoraId)}` : ""}:{" "}
@@ -593,7 +583,7 @@ function AvisoLote({
               <span className="font-medium text-foreground">
                 {reais(resumo.retornoEsperado)} de retorno esperado
               </span>
-              . {resumo.valem} de {resumo.glosas} valem recorrer e estão marcadas na tabela.
+              . {resumo.valem} de {resumo.glosas} valem recorrer. As novas estão marcadas na tabela.
             </>
           ) : null}
           {resumo.vencidas.itens > 0
@@ -620,7 +610,7 @@ function FilaVazia({ onImportar }: { onImportar: () => void }) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center">
       <p className="text-sm font-medium">Nenhuma glosa na fila</p>
-      <p className="max-w-sm text-[13px] text-muted-foreground">
+      <p className="max-w-sm text-corpo text-muted-foreground">
         Importe um lote faturado com o demonstrativo da operadora. As glosas aparecem aqui,
         ordenadas pelo que vale recorrer.
       </p>

@@ -40,7 +40,7 @@ function Comece({ d, onAbrir }: { d: Dinheiro; onAbrir: PropsTopo["onAbrir"] }) 
   const p = d.proxima;
   if (!p) return null;
   return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-muted-foreground">
+    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-corpo text-muted-foreground">
       <span>
         Comece pela glosa de {formatarReais(p.valorGlosado)} da {rotuloOperadora(p.operadoraId)},
         que {prazoTexto(p.diasRestantes)}.
@@ -53,7 +53,7 @@ function Comece({ d, onAbrir }: { d: Dinheiro; onAbrir: PropsTopo["onAbrir"] }) 
   );
 }
 
-const h1 = "text-xl font-semibold tracking-tight";
+const h1 = "text-lg font-semibold tracking-tight";
 
 function Celula({
   rotulo,

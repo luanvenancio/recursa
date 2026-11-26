@@ -89,7 +89,7 @@ function pagamentosExemplo(operadoras: string[]): PagamentoDetalhado[] {
   ];
 }
 
-const chip = "h-7 gap-1.5 px-2.5 text-[13px] font-normal";
+const chip = "h-7 gap-1.5 px-2.5 text-corpo font-normal";
 
 function Item({
   icone,
@@ -103,7 +103,7 @@ function Item({
         type="button"
         aria-current={ativo ? "page" : undefined}
         onClick={onClick}
-        className={`flex h-7 w-full items-center gap-2 rounded-md px-2 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        className={`flex h-7 w-full items-center gap-2 rounded-md px-2 text-corpo outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           ativo
             ? "bg-sidebar-accent font-medium text-foreground"
             : "text-muted-foreground hover:bg-sidebar-accent/60"
@@ -308,7 +308,7 @@ export function Versoes() {
                 {erro ? (
                   <p
                     role="alert"
-                    className="rounded-lg bg-destructive/10 p-3 text-[13px] text-destructive"
+                    className="rounded-lg bg-destructive/10 p-3 text-corpo text-destructive"
                   >
                     {erro}
                   </p>
@@ -364,7 +364,7 @@ export function Versoes() {
                                 </Button>
                               </PopoverTrigger>
                               <PopoverContent align="start" className="w-72 space-y-3 p-3">
-                                <p className="text-[13px] font-medium">Onde fica o corte</p>
+                                <p className="text-corpo font-medium">Onde fica o corte</p>
                                 <p className="text-xs text-muted-foreground">
                                   Glosas com retorno esperado (valor × chance) abaixo disso vão para
                                   “Não compensa”. O limite é um palpite nosso, sem dado brasileiro
@@ -396,7 +396,7 @@ export function Versoes() {
                     )}
                   </>
                 ) : erro ? null : (
-                  <output className="block text-[13px] text-muted-foreground">
+                  <output className="block text-corpo text-muted-foreground">
                     Carregando as glosas…
                   </output>
                 )}
@@ -437,7 +437,7 @@ export function Versoes() {
               </Button>
             </PopoverTrigger>
             <PopoverContent side="top" align="end" className="w-80 space-y-2 p-3">
-              <p className="text-[13px] font-medium">O que cada parte deve responder</p>
+              <p className="text-corpo font-medium">O que cada parte deve responder</p>
               {CHAVES.map((chave) => (
                 <p key={chave} className="text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">{PARTES[chave].titulo}:</span>{" "}
@@ -453,11 +453,11 @@ export function Versoes() {
               </Button>
             </PopoverTrigger>
             <PopoverContent side="top" align="end" className="w-64 space-y-3 p-3">
-              <div className="flex items-center justify-between gap-3 text-[13px]">
+              <div className="flex items-center justify-between gap-3 text-corpo">
                 <label htmlFor="sw-exemplo">Resultados de exemplo</label>
                 <Switch id="sw-exemplo" checked={exemplo} onCheckedChange={setExemplo} />
               </div>
-              <div className="flex items-center justify-between gap-3 text-[13px]">
+              <div className="flex items-center justify-between gap-3 text-corpo">
                 <label htmlFor="sw-diverg">Simular erro na guia (campo ausente)</label>
                 <Switch
                   id="sw-diverg"

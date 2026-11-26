@@ -5,6 +5,8 @@ import {
   AlertTriangle,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   FileText,
   Receipt,
@@ -69,7 +71,7 @@ function citacoesDe(fatos: FatoCitavel[], item: ItemFila): Citacao[] {
           local: "Identificação",
           resumo: `Guia ${curto(item.guiaNumero)} do lote ${String(d.loteId)}`,
           campos: [
-            { rotulo: "Nº guia no prestador", valor: curto(item.guiaNumero) },
+            { rotulo: "Nº da guia", valor: curto(item.guiaNumero) },
             { rotulo: "Lote", valor: String(d.loteId) },
             { rotulo: "Competência", valor: String(d.competencia) },
           ],
@@ -101,7 +103,7 @@ function citacoesDe(fatos: FatoCitavel[], item: ItemFila): Citacao[] {
             { rotulo: "Apresentado", valor: reais(d.valorFaturado), num: true },
             { rotulo: "Pago", valor: reais(d.valorPagoDemonstrativo), num: true },
             { rotulo: "Glosado", valor: reais(d.valorGlosado), forte: true, num: true },
-            { rotulo: "Código da glosa", valor: String(d.codigoGlosa), forte: true },
+            { rotulo: "Código da glosa", valor: String(d.codigoGlosa) },
             ...(d.motivoGlosa ? [{ rotulo: "Motivo", valor: String(d.motivoGlosa) }] : []),
           ],
         },
@@ -115,7 +117,7 @@ function citacoesDe(fatos: FatoCitavel[], item: ItemFila): Citacao[] {
           doc: "guia",
           local: nome,
           resumo: `${nome} não preenchido na guia`,
-          campos: [{ rotulo: nome, valor: "não preenchido", falta: true }],
+          campos: [{ rotulo: nome, valor: "Não preenchido", falta: true }],
           problema: true,
         },
       ];
@@ -219,7 +221,7 @@ function CaixaCampo({
         className,
       )}
     >
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-[11px] text-muted-foreground">
         {n} · {rotulo}
       </p>
       <p
@@ -278,7 +280,7 @@ function DocGuia({ ctx }: { ctx: Ctx }) {
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning-foreground" />
           <div>
             <p className="text-[13px] font-medium">Lote enviado fora do prazo</p>
-            <p className="text-xs text-muted-foreground">{atraso.texto}</p>
+            <p className="text-[13px] text-muted-foreground">{atraso.texto}</p>
           </div>
         </Alvo>
       ) : null}
@@ -287,7 +289,7 @@ function DocGuia({ ctx }: { ctx: Ctx }) {
           <Alvo id={cab.id} ctx={ctx} className="rounded-md">
             <div className="grid grid-cols-3">
               <CaixaCampo n={1} rotulo="Operadora" valor={rotuloOperadora(ctx.item.operadoraId)} />
-              <CaixaCampo n={2} rotulo="Nº guia no prestador" valor={cab.campos[0]?.valor} />
+              <CaixaCampo n={2} rotulo="Nº da guia" valor={cab.campos[0]?.valor} />
               <CaixaCampo n={3} rotulo="Competência" valor={cab.campos[2]?.valor} />
               <CaixaCampo n={4} rotulo="Lote" valor={cab.campos[1]?.valor} className="col-span-3" />
             </div>
@@ -445,11 +447,326 @@ function DocContrato({ ctx }: { ctx: Ctx }) {
   );
 }
 
+// ——— PROTÓTIPO: variantes da guia (?guia=hoje|A|B|C, barra flutuante, ← →) ———
+// Pergunta: como a guia fica clara para a faturista? Jogar fora as perdedoras depois da escolha.
+
+type PartesGuia = {
+  cab: Citacao | undefined;
+  proc: Citacao | undefined;
+  faltas: Citacao[];
+  atraso: Citacao | undefined;
+};
+
+function partesGuia(ctx: Ctx): PartesGuia {
+  const cs = ctx.citacoes.filter((c) => c.doc === "guia");
+  return {
+    cab: cs.find((c) => c.id.startsWith("fato:guia:")),
+    proc: cs.find((c) => c.id.startsWith("fato:item:")),
+    faltas: cs.filter((c) => c.id.startsWith("regra:campo_obrigatorio:")),
+    atraso: cs.find((c) => c.id.startsWith("regra:prazo_envio:")),
+  };
+}
+
+/** A — Resumo: a guia em duas frases e o veredito. Sem caixas; só o que o recurso usa. */
+function GuiaResumo({ ctx }: { ctx: Ctx }) {
+  const { cab, proc, faltas, atraso } = partesGuia(ctx);
+  const problemas = [...faltas, ...(atraso ? [atraso] : [])];
+  return (
+    <div className="space-y-5">
+      {cab ? (
+        <Alvo id={cab.id} ctx={ctx} className="-mx-2 rounded-lg px-2 py-1.5">
+          <p className={rotuloPequeno}>Guia de SP/SADT · TISS 4.03.00</p>
+          <p className="mt-1 text-lg font-semibold tabular-nums">Guia {cab.campos[0]?.valor}</p>
+          <p className="text-[13px] text-muted-foreground tabular-nums">
+            {rotuloOperadora(ctx.item.operadoraId)} · competência {cab.campos[2]?.valor} · lote{" "}
+            {cab.campos[1]?.valor}
+          </p>
+        </Alvo>
+      ) : null}
+
+      <div className="space-y-2">
+        <p className="text-[13px] font-medium">
+          {problemas.length === 0
+            ? "A guia está completa"
+            : `${problemas.length} ${problemas.length === 1 ? "problema" : "problemas"} na guia`}
+        </p>
+        {problemas.length === 0 ? (
+          <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+            <Check className="size-3.5 text-success" />
+            Campos exigidos preenchidos e lote enviado no prazo.
+          </p>
+        ) : (
+          <ul className="space-y-1">
+            {problemas.map((c) => (
+              <li key={c.id}>
+                <Alvo id={c.id} ctx={ctx} className="-mx-2 flex gap-2 rounded-lg px-2 py-1.5">
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning-foreground" />
+                  <span className="text-[13px]">{c.problema && c.texto ? c.texto : c.resumo}</span>
+                </Alvo>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {proc ? (
+        <Alvo id={proc.id} ctx={ctx} className="-mx-2 rounded-lg px-2 py-1.5">
+          <p className={rotuloPequeno}>Procedimento glosado</p>
+          <div className="mt-1 flex items-baseline justify-between gap-3 text-[13px] tabular-nums">
+            <span className="font-medium">TUSS {proc.campos[0]?.valor}</span>
+            <span className="font-medium">{proc.campos[1]?.valor}</span>
+          </div>
+        </Alvo>
+      ) : null}
+    </div>
+  );
+}
+
+/** B — Formulário em faixas: seções da guia à esquerda, campos à direita, como o papel. */
+function GuiaFaixas({ ctx }: { ctx: Ctx }) {
+  const { cab, proc, faltas, atraso } = partesGuia(ctx);
+  const Faixa = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
+    <div className="grid grid-cols-[6.5rem_1fr] gap-3 border-t py-3 first:border-t-0 first:pt-0">
+      <p className="pt-0.5 text-[11px] font-medium text-muted-foreground">{titulo}</p>
+      <div className="min-w-0 space-y-2">{children}</div>
+    </div>
+  );
+  const Par = ({ r, v }: { r: string; v: string | undefined }) => (
+    <div>
+      <p className={rotuloPequeno}>{r}</p>
+      <p className="text-[13px] font-medium tabular-nums">{v ?? "—"}</p>
+    </div>
+  );
+  return (
+    <div>
+      <div className="mb-4 flex items-baseline justify-between">
+        <h3 className="text-sm font-semibold">Guia de SP/SADT</h3>
+        <span className={rotuloPequeno}>TISS 4.03.00</span>
+      </div>
+      <Faixa titulo="Identificação">
+        {cab ? (
+          <Alvo id={cab.id} ctx={ctx} className="-mx-2 grid grid-cols-2 gap-2 rounded-lg px-2 py-1">
+            <Par r="Nº da guia" v={cab.campos[0]?.valor} />
+            <Par r="Competência" v={cab.campos[2]?.valor} />
+            <Par r="Operadora" v={rotuloOperadora(ctx.item.operadoraId)} />
+            <Par r="Lote" v={cab.campos[1]?.valor} />
+          </Alvo>
+        ) : (
+          <p className={rotuloPequeno}>Não citada.</p>
+        )}
+      </Faixa>
+      <Faixa titulo="Beneficiário">
+        {faltas.length === 0 ? (
+          <p className="text-[13px] text-muted-foreground">Campos exigidos preenchidos.</p>
+        ) : (
+          faltas.map((c) => (
+            <Alvo key={c.id} id={c.id} ctx={ctx} className="-mx-2 rounded-lg px-2 py-1">
+              <p className={rotuloPequeno}>{c.local}</p>
+              <p className="text-[13px] font-medium text-warning-foreground">Não preenchido</p>
+            </Alvo>
+          ))
+        )}
+      </Faixa>
+      <Faixa titulo="Procedimento">
+        {proc ? (
+          <Alvo
+            id={proc.id}
+            ctx={ctx}
+            className="-mx-2 flex items-baseline justify-between rounded-lg px-2 py-1 tabular-nums"
+          >
+            <Par r="Código TUSS" v={proc.campos[0]?.valor} />
+            <div className="text-right">
+              <p className={rotuloPequeno}>Valor apresentado</p>
+              <p className="text-[13px] font-medium">{proc.campos[1]?.valor}</p>
+            </div>
+          </Alvo>
+        ) : null}
+      </Faixa>
+      <Faixa titulo="Envio do lote">
+        {atraso ? (
+          <Alvo id={atraso.id} ctx={ctx} className="-mx-2 rounded-lg px-2 py-1">
+            <p className="text-[13px] font-medium text-warning-foreground">Fora do prazo</p>
+            <p className="text-[13px] text-muted-foreground">{atraso.texto}</p>
+          </Alvo>
+        ) : (
+          <p className="text-[13px] text-muted-foreground">No prazo.</p>
+        )}
+      </Faixa>
+    </div>
+  );
+}
+
+/** C — Conferência: o que a operadora checa na guia, uma pergunta por linha, resposta à direita. */
+function GuiaConferencia({ ctx }: { ctx: Ctx }) {
+  const { cab, proc, faltas, atraso } = partesGuia(ctx);
+  const Linha = ({
+    id,
+    pergunta,
+    resposta,
+    ok,
+    detalhe,
+  }: {
+    id: string | undefined;
+    pergunta: string;
+    resposta: string;
+    ok: boolean;
+    detalhe?: string | undefined;
+  }) => {
+    const corpo = (
+      <div className="flex items-start gap-2.5 py-2.5">
+        {ok ? (
+          <Check className="mt-0.5 size-3.5 shrink-0 text-success" />
+        ) : (
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning-foreground" />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px]">{pergunta}</p>
+          {detalhe ? <p className={rotuloPequeno}>{detalhe}</p> : null}
+        </div>
+        <p
+          className={cn(
+            "text-right text-[13px] font-medium tabular-nums",
+            !ok && "text-warning-foreground",
+          )}
+        >
+          {resposta}
+        </p>
+      </div>
+    );
+    return id ? (
+      <Alvo id={id} ctx={ctx} className="-mx-2 rounded-lg px-2">
+        {corpo}
+      </Alvo>
+    ) : (
+      corpo
+    );
+  };
+  return (
+    <div>
+      <div className="mb-1">
+        <h3 className="text-sm font-semibold">
+          Guia {cab?.campos[0]?.valor ?? curto(ctx.item.guiaNumero)}
+        </h3>
+        <p className={rotuloPequeno}>
+          {rotuloOperadora(ctx.item.operadoraId)} · competência {cab?.campos[2]?.valor ?? "—"} ·
+          SP/SADT
+        </p>
+      </div>
+      <div className="divide-y">
+        <Linha
+          id={cab?.id}
+          pergunta="Guia identificada no lote"
+          resposta={cab?.campos[1]?.valor ?? "—"}
+          ok={Boolean(cab)}
+        />
+        {faltas.length === 0 ? (
+          <Linha id={undefined} pergunta="Campos exigidos preenchidos" resposta="Sim" ok />
+        ) : (
+          faltas.map((c) => (
+            <Linha key={c.id} id={c.id} pergunta={c.local} resposta="Não preenchido" ok={false} />
+          ))
+        )}
+        <Linha
+          id={atraso?.id}
+          pergunta="Lote enviado no prazo"
+          resposta={atraso ? "Não" : "Sim"}
+          ok={!atraso}
+          detalhe={atraso?.texto}
+        />
+        {proc ? (
+          <Linha
+            id={proc.id}
+            pergunta={`Procedimento TUSS ${proc.campos[0]?.valor}`}
+            resposta={proc.campos[1]?.valor ?? "—"}
+            ok
+            detalhe="Valor apresentado"
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+const VARIANTES_GUIA = [
+  { id: "A", nome: "Resumo", C: GuiaResumo },
+  { id: "B", nome: "Formulário em faixas", C: GuiaFaixas },
+  { id: "C", nome: "Conferência", C: GuiaConferencia },
+  { id: "hoje", nome: "Hoje (caixas)", C: DocGuia },
+] as const;
+type IdGuia = (typeof VARIANTES_GUIA)[number]["id"];
+
+const lerGuia = (): IdGuia => {
+  const v = new URLSearchParams(location.search).get("guia");
+  return VARIANTES_GUIA.find((x) => x.id === v)?.id ?? "A";
+};
+
+function useVarianteGuia() {
+  const [v, setV] = useState<IdGuia>(lerGuia);
+  const ir = (passo: 1 | -1) => {
+    const i = VARIANTES_GUIA.findIndex((x) => x.id === v);
+    const prox = VARIANTES_GUIA[(i + passo + VARIANTES_GUIA.length) % VARIANTES_GUIA.length];
+    if (!prox) return;
+    const url = new URL(location.href);
+    url.searchParams.set("guia", prox.id);
+    history.replaceState(history.state, "", url);
+    setV(prox.id);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: ir muda a cada render
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (digitando(e.target) || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") ir(e.key === "ArrowRight" ? 1 : -1);
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [v]);
+  return { v, ir };
+}
+
+function BarraVariantes({ v, ir }: { v: IdGuia; ir: (p: 1 | -1) => void }) {
+  if (import.meta.env.PROD) return null;
+  const atual = VARIANTES_GUIA.find((x) => x.id === v);
+  return (
+    <div className="fixed right-6 bottom-20 z-50 flex items-center gap-1 rounded-full bg-foreground px-1.5 py-1 text-xs text-background shadow-lg">
+      <button
+        type="button"
+        aria-label="Variante anterior (←)"
+        onClick={() => ir(-1)}
+        className="rounded-full p-1 hover:bg-background/15"
+      >
+        <ChevronLeft className="size-3.5" />
+      </button>
+      <span className="px-1 tabular-nums">
+        Guia {atual?.id} — {atual?.nome}
+      </span>
+      <button
+        type="button"
+        aria-label="Próxima variante (→)"
+        onClick={() => ir(1)}
+        className="rounded-full p-1 hover:bg-background/15"
+      >
+        <ChevronRight className="size-3.5" />
+      </button>
+    </div>
+  );
+}
+
+function GuiaPrototipo({ ctx }: { ctx: Ctx }) {
+  const { v, ir } = useVarianteGuia();
+  const Atual = VARIANTES_GUIA.find((x) => x.id === v)?.C ?? GuiaResumo;
+  return (
+    <>
+      <Atual ctx={ctx} />
+      <BarraVariantes v={v} ir={ir} />
+    </>
+  );
+}
+
 function VarianteDocumento({ ctx, aba }: { ctx: Ctx; aba: Doc }) {
   return (
     <div className="p-4">
       <article className="rounded-lg border bg-background p-5 shadow-xs">
-        {aba === "guia" ? <DocGuia ctx={ctx} /> : null}
+        {aba === "guia" ? <GuiaPrototipo ctx={ctx} /> : null}
         {aba === "demonstrativo" ? <DocDemonstrativo ctx={ctx} /> : null}
         {aba === "contrato" ? <DocContrato ctx={ctx} /> : null}
       </article>
@@ -499,7 +816,7 @@ function VarianteCampos({ ctx }: { ctx: Ctx }) {
                               campo.num && "text-right",
                               campo.forte && "font-semibold",
                               campo.falta && "font-medium text-warning-foreground",
-                              c.campos.length === 0 && "text-xs leading-relaxed",
+                              c.campos.length === 0 && "leading-relaxed",
                             )}
                           >
                             {campo.valor}

@@ -8,9 +8,9 @@ import {
   retainSearchParams,
   stripSearchParams,
 } from "@tanstack/react-router";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { z } from "zod";
-import type { Fila } from "./api";
+import type { Cliente, Fila } from "./api";
 import type { PaginaRevisao } from "./lab/versoes/PaginaRevisao";
 import { CORTE_PADRAO } from "./lab/versoes/regras";
 import type { CacheRecursos } from "./recursos-cache";
@@ -29,6 +29,15 @@ export type ContextoRotas = {
   fila: () => Fila | null;
   /** Protótipo (/lab): painel de documentos na revisão. */
   lateral: ComponentProps<typeof PaginaRevisao>["lateral"];
+  /** Protótipo (/lab): troca o conteúdo do painel "Importar lote" (variantes em comparação). */
+  importar?: ((p: PropsImportar) => ReactNode) | undefined;
+};
+
+/** O que o conteúdo do painel "Importar lote" recebe de quem o abre. */
+export type PropsImportar = {
+  cliente: Cliente;
+  onAceito: (lote: { id: string; semCorrespondencia: number }) => void | Promise<void>;
+  onVerLote: (loteId: string) => void;
 };
 
 const raiz = createRootRouteWithContext<ContextoRotas>()({
@@ -49,6 +58,10 @@ const inicio = createRoute({
 export const buscaGlosas = z.object({
   operadora: z.string().min(1).optional().catch(undefined),
   corte: z.coerce.number().int().min(0).max(1_000_000).optional().catch(undefined),
+  /** Busca por guia, código da glosa ou operadora. */
+  busca: z.string().min(1).max(100).optional().catch(undefined),
+  /** Só as glosas que vencem na janela urgente. */
+  vencendo: z.coerce.boolean().optional().catch(undefined),
   /** Painel "Importar lote" aberto. Importar é uma ação dentro de Glosas, não um lugar. */
   importar: z.coerce.boolean().optional().catch(undefined),
   /** Lote recém-importado: aviso com o que ele trouxe e linhas marcadas na tabela. */
@@ -64,7 +77,7 @@ const glosas = createRoute({
   search: {
     middlewares: [
       // Filtros acompanham a faturista entre a fila e a revisão sem cada link repassá-los.
-      retainSearchParams(["operadora", "corte"]),
+      retainSearchParams(["operadora", "corte", "busca", "vencendo"]),
       // O corte padrão não suja a URL.
       stripSearchParams({ corte: CORTE_PADRAO }),
     ],

@@ -85,10 +85,10 @@ export function Conferencia({
 }) {
   return (
     <section aria-labelledby="conferencia" className="space-y-2.5">
-      <h2 id="conferencia" className="text-[13px] font-medium text-muted-foreground">
+      <h2 id="conferencia" className="text-corpo font-medium text-muted-foreground">
         Conferência
       </h2>
-      <ul className="divide-y overflow-hidden rounded-lg border bg-background text-[13px]">
+      <ul className="divide-y overflow-hidden rounded-lg border bg-background text-corpo">
         {perguntas.map((p) => (
           <li key={p.id}>
             <Linha
