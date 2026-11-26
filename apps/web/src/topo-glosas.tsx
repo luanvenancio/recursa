@@ -65,7 +65,11 @@ export function TopoGlosas(c: Ctx) {
   const v = vencendo(ativa);
   const primeira = urgentes[0];
   return (
-    <section className="overflow-hidden rounded-lg border">
+    // Com faixa de urgência, o cartão inteiro ganha a borda amarela: a faixa é parte dele, e uma
+    // borda meio cinza, meio amarela parecia dois blocos colados.
+    <section
+      className={cn("overflow-hidden rounded-lg border", v.itens > 0 && "border-warning/40")}
+    >
       <div className="flex flex-wrap items-end justify-between gap-4 px-4 pt-3 pb-4">
         <div>
           <h1 className="text-corpo font-medium text-muted-foreground">

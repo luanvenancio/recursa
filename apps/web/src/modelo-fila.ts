@@ -115,7 +115,11 @@ export function filtrarPorOperadora(
   return operadoraId === null ? [...linhas] : linhas.filter((l) => l.operadoraId === operadoraId);
 }
 
-const semAcento = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const semAcento = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 
 /**
  * A busca de /glosas: guia, código, motivo ou operadora, como aparecem na tabela. Sem
