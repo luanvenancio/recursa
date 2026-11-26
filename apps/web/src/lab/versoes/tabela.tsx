@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   Table,
@@ -14,9 +13,9 @@ import { cn } from "@/lib/utils";
 import { Banknote, Building2, Clock, FileText, Hash, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
 import type { ItemFila } from "../../api";
-import { rotuloOperadora } from "../../modelo-fila";
 import { motivoDe } from "../motivos";
-import { Chance, Moeda, Operadora, Prazo, reais } from "./comuns";
+import { OperadoraRotulo } from "../../operadoras";
+import { Chance, Moeda, Prazo, reais } from "./comuns";
 import { agrupar, retornoEsperado, soma } from "./regras";
 
 /**
@@ -48,8 +47,6 @@ export type PropsTabela = {
 };
 
 const guia = (i: ItemFila) => i.guiaNumero.split("-").at(-1);
-const nomeOperadora = (id: string) => rotuloOperadora(id).replace(/^Operadora /, "");
-const indiceOperadora = (id: string) => [...id].reduce((s, c) => s + c.charCodeAt(0), 0);
 const somaRetorno = (xs: readonly ItemFila[]) => xs.reduce((s, i) => s + retornoEsperado(i), 0);
 
 const celula = "h-8 px-3 py-0 text-corpo";
@@ -123,7 +120,6 @@ function Cabecalho() {
         <Cab icone={Clock} className="w-20" dica="Dias que restam para recorrer, pelo contrato.">
           Prazo
         </Cab>
-        <TableHead className="hidden w-24 lg:table-cell" />
       </TableRow>
     </TableHeader>
   );
@@ -150,7 +146,7 @@ function Totais({
       <TableCell className={cn("h-8 px-3 py-0 text-xs", direita, tom)}>
         <Moeda centavos={somaRetorno(itens)} />
       </TableCell>
-      <TableCell colSpan={2} />
+      <TableCell />
     </>
   );
 }
@@ -214,7 +210,7 @@ function Linha({
       </TableCell>
       <TableCell className={cn(celula, "truncate")}>{motivoDe(i.codigoGlosa)}</TableCell>
       <TableCell className={celula}>
-        <Operadora nome={nomeOperadora(i.operadoraId)} indice={indiceOperadora(i.operadoraId)} />
+        <OperadoraRotulo id={i.operadoraId} />
       </TableCell>
       <TableCell className={cn(celula, direita)}>
         <Moeda centavos={i.valorGlosado} />
@@ -227,20 +223,6 @@ function Linha({
       </TableCell>
       <TableCell className={celula}>
         <Prazo dias={i.diasRestantes} />
-      </TableCell>
-      <TableCell className={cn(celula, "hidden text-right lg:table-cell")}>
-        <Button
-          size="xs"
-          variant={ehVale ? "outline" : "ghost"}
-          className="opacity-0 transition-opacity group-hover/linha:opacity-100 focus-visible:opacity-100"
-          onFocus={onIntencao ? () => onIntencao(i) : undefined}
-          onClick={(e) => {
-            e.stopPropagation();
-            onAbrir(i);
-          }}
-        >
-          {ehVale ? "Recorrer" : "Mesmo assim"}
-        </Button>
       </TableCell>
     </TableRow>
   );
@@ -299,7 +281,7 @@ export function Tabela({
         {vale.map((i) => linha(i, true))}
         {naoCompensa.length > 0 ? (
           <TableRow className="border-y border-dashed bg-muted/50 hover:bg-muted/50">
-            <TableCell colSpan={7} className="h-8 px-3 py-0 text-xs text-muted-foreground">
+            <TableCell colSpan={6} className="h-8 px-3 py-0 text-xs text-muted-foreground">
               Daqui para baixo, o retorno esperado é menor que{" "}
               <span className="font-medium text-foreground">{reais(corte)}</span>:{" "}
               {naoCompensa.length} {naoCompensa.length === 1 ? "glosa" : "glosas"},{" "}

@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -13,10 +12,11 @@ import {
   Search,
   SlidersHorizontal,
   Upload as UploadIcon,
+  X,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { ItemFila } from "./api";
-import { Operadora, Valor, prazoTexto, reais } from "./lab/versoes/comuns";
+import { Valor, prazoTexto, reais } from "./lab/versoes/comuns";
 import {
   CORTE_PADRAO,
   JANELA_URGENTE_DIAS,
@@ -26,6 +26,7 @@ import {
   vencendo,
 } from "./lab/versoes/regras";
 import { rotuloOperadora } from "./modelo-fila";
+import { OperadoraRotulo } from "./operadoras";
 
 /**
  * Topo de /glosas: cartão com o total em aberto, a estimativa de volta e a faixa de urgência;
@@ -33,13 +34,13 @@ import { rotuloOperadora } from "./modelo-fila";
  */
 
 const nomeCurto = (id: string) => rotuloOperadora(id).replace(/^Operadora /, "");
-const indiceOperadora = (id: string) => [...id].reduce((s, c) => s + c.charCodeAt(0), 0);
 const glosas = (n: number) => `${n} ${n === 1 ? "glosa" : "glosas"}`;
 
 export type Filtros = {
   operadora: string | null;
   busca: string;
-  vencendo: boolean;
+  /** Só as que vencem em até N dias; null = qualquer prazo. */
+  prazo: number | null;
   corte: number;
 };
 
@@ -100,8 +101,14 @@ export function TopoGlosas(c: Ctx) {
             </span>
           </p>
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="outline" size="xs" onClick={() => set({ vencendo: !f.vencendo })}>
-              {f.vencendo ? "Ver todas" : "Ver só essas"}
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                set({ prazo: f.prazo === JANELA_URGENTE_DIAS ? null : JANELA_URGENTE_DIAS })
+              }
+            >
+              {f.prazo === JANELA_URGENTE_DIAS ? "Ver todas" : "Ver só essas"}
             </Button>
             {primeira ? (
               <Button size="xs" onClick={() => abrir(primeira)}>
@@ -197,7 +204,7 @@ function MenuOperadora({ c, fechar }: { c: Ctx; fechar: () => void }) {
     { valor: "", rotulo: "Todas", texto: "todas", n: ativa.length },
     ...operadoras.map((id) => ({
       valor: id,
-      rotulo: <Operadora nome={nomeCurto(id)} indice={indiceOperadora(id)} />,
+      rotulo: <OperadoraRotulo id={id} />,
       texto: nomeCurto(id),
       n: ativa.filter((i) => i.operadoraId === id).length,
     })),
@@ -215,24 +222,27 @@ function MenuOperadora({ c, fechar }: { c: Ctx; fechar: () => void }) {
   );
 }
 
+const PRAZOS = [0, 3, 7, 15, 30];
+const textoPrazo = (d: number) => (d === 0 ? "Vence hoje" : `Até ${d} dias`);
+
 function MenuPrazo({ c, fechar }: { c: Ctx; fechar: () => void }) {
   const { ativa, f, set } = c;
   const opcoes: OpcaoLista[] = [
     { valor: "", rotulo: "Qualquer prazo", texto: "qualquer", n: ativa.length },
-    {
-      valor: "urgente",
-      rotulo: `Vence em até ${JANELA_URGENTE_DIAS} dias`,
-      texto: "vence",
-      n: vencendo(ativa).itens,
-    },
+    ...PRAZOS.map((d) => ({
+      valor: String(d),
+      rotulo: textoPrazo(d),
+      texto: `${textoPrazo(d)} ${d}`,
+      n: ativa.filter((i) => i.diasRestantes <= d).length,
+    })),
   ];
   return (
     <Combobox
       opcoes={opcoes}
-      atual={f.vencendo ? "urgente" : ""}
+      atual={f.prazo === null ? "" : String(f.prazo)}
       placeholder="Buscar prazo"
       escolher={(v) => {
-        set({ vencendo: v === "urgente" });
+        set({ prazo: v === "" ? null : Number(v) });
         fechar();
       }}
     />
@@ -309,9 +319,9 @@ function filtrosDe(c: Ctx): DefFiltro[] {
       chave: "prazo",
       icone: <Clock />,
       rotulo: "Prazo",
-      valor: f.vencendo ? `Até ${JANELA_URGENTE_DIAS} dias` : "Qualquer",
-      emUso: f.vencendo,
-      limpar: () => set({ vencendo: false }),
+      valor: f.prazo === null ? "Qualquer" : textoPrazo(f.prazo),
+      emUso: f.prazo !== null,
+      limpar: () => set({ prazo: null }),
       Menu: MenuPrazo,
       largura: "w-60 p-0",
     },
@@ -346,17 +356,49 @@ function Filtro({
   );
 }
 
-function Recorte({ itens, ativa }: Ctx) {
-  if (itens.length === ativa.length) return null;
+const alturaItem = "h-8 rounded-md border bg-background text-corpo shadow-xs";
+
+/**
+ * Busca no formato do input de pesquisa do ReUI: lupa dentro do campo à esquerda, botão de
+ * limpar à direita quando há texto, Esc limpa. O campo é um grupo (o foco contorna o todo).
+ */
+function CampoBusca({ valor, mudar }: { valor: string; mudar: (v: string) => void }) {
   return (
-    <span className="whitespace-nowrap text-xs text-muted-foreground" aria-live="polite">
-      <span className="font-medium tabular-nums text-foreground">{itens.length}</span> de{" "}
-      {ativa.length} · {reais(soma(itens))}
-    </span>
+    <div
+      className={cn(
+        alturaItem,
+        "flex min-w-0 items-center gap-2 px-2.5 transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 lg:max-w-xl lg:min-w-72 lg:flex-1",
+      )}
+    >
+      <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <input
+        type="text"
+        inputMode="search"
+        value={valor}
+        onChange={(e) => mudar(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && valor) {
+            e.preventDefault();
+            mudar("");
+          }
+        }}
+        placeholder="Buscar guia, código ou operadora"
+        aria-label="Buscar guia, código ou operadora"
+        className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+      />
+      {valor ? (
+        <button
+          type="button"
+          aria-label="Limpar busca"
+          onClick={() => mudar("")}
+          className="-mr-1 flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X className="size-3.5" />
+        </button>
+      ) : null}
+    </div>
   );
 }
-
-const alturaItem = "h-8 rounded-md border bg-background text-corpo shadow-xs";
 
 /** Busca larga à esquerda; operadora, prazo e corte à direita, com combobox. */
 export function BarraGlosas(c: Ctx) {
@@ -381,24 +423,8 @@ export function BarraGlosas(c: Ctx) {
   );
   return (
     <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-      <div className="relative min-w-0 lg:max-w-xl lg:min-w-72 lg:flex-1">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <Input
-          type="search"
-          value={c.f.busca}
-          onChange={(e) => c.set({ busca: e.target.value })}
-          placeholder="Buscar guia, código ou operadora"
-          aria-label="Buscar guia, código ou operadora"
-          className={cn(alturaItem, "w-full pl-8 md:text-corpo")}
-        />
-      </div>
+      <CampoBusca valor={c.f.busca} mudar={(busca) => c.set({ busca })} />
       <div className="flex min-w-0 items-center gap-2 sm:justify-end lg:ml-auto">
-        <span className="mr-auto hidden sm:inline lg:mr-0">
-          <Recorte {...c} />
-        </span>
         {defs.map((d, i) => (
           <Filtro key={d.chave} d={d} c={c} align={i === defs.length - 1 ? "end" : "start"}>
             {botao(d)}

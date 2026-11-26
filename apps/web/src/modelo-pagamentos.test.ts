@@ -57,7 +57,7 @@ describe("modeloPagamentos", () => {
     });
     expect(m.linhas[0]).toMatchObject({
       recursoId: "rec-a",
-      operadora: "Operadora Alfa",
+      operadora: "Vértice Saúde",
       resultado: "pago",
       valorPago: "R$ 1.000,00",
       taxa: "21%",
@@ -65,7 +65,7 @@ describe("modeloPagamentos", () => {
       conta: "R$ 1.000,00 × 21% = R$ 210,00",
       confere: true,
     });
-    expect(m.linhas[1]?.operadora).toBe("Operadora Beta");
+    expect(m.linhas[1]?.operadora).toBe("Maré Assistência");
     expect(m.linhas[2]).toMatchObject({
       resultado: "negado",
       conta: "Nada foi pago: sem taxa",
