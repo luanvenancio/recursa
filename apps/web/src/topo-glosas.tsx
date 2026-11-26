@@ -298,13 +298,12 @@ type DefFiltro = {
   rotulo: string;
   valor: string;
   emUso: boolean;
-  limpar: () => void;
   Menu: (p: { c: Ctx; fechar: () => void }) => ReactNode;
   largura: string;
 };
 
 function filtrosDe(c: Ctx): DefFiltro[] {
-  const { f, set } = c;
+  const { f } = c;
   return [
     {
       chave: "operadora",
@@ -312,7 +311,6 @@ function filtrosDe(c: Ctx): DefFiltro[] {
       rotulo: "Operadora",
       valor: f.operadora ? nomeCurto(f.operadora) : "Todas",
       emUso: Boolean(f.operadora),
-      limpar: () => set({ operadora: null }),
       Menu: MenuOperadora,
       largura: "w-60 p-0",
     },
@@ -322,7 +320,6 @@ function filtrosDe(c: Ctx): DefFiltro[] {
       rotulo: "Prazo",
       valor: f.prazo === null ? "Qualquer" : textoPrazo(f.prazo),
       emUso: f.prazo !== null,
-      limpar: () => set({ prazo: null }),
       Menu: MenuPrazo,
       largura: "w-60 p-0",
     },
@@ -332,7 +329,6 @@ function filtrosDe(c: Ctx): DefFiltro[] {
       rotulo: "Vale a partir de",
       valor: reais(f.corte),
       emUso: f.corte !== CORTE_PADRAO,
-      limpar: () => set({ corte: CORTE_PADRAO }),
       Menu: MenuCorte,
       largura: "w-80 p-1",
     },
@@ -409,6 +405,7 @@ function CampoBusca({ valor, mudar }: { valor: string; mudar: (v: string) => voi
 /** Busca larga à esquerda; operadora, prazo e corte à direita, com combobox. */
 export function BarraGlosas(c: Ctx) {
   const defs = filtrosDe(c);
+  const emUso = defs.filter((d) => d.emUso);
   // Container queries: o layout segue a largura da barra, não da janela (a lateral e o
   // painel de revisão mudam o espaço). Estreita: só o valor ("Ipê Saúde ▾"), botões dividem a
   // linha. ≥ 36rem: "Operadora: Ipê Saúde ▾". ≥ 56rem: busca e filtros na mesma linha.
@@ -439,6 +436,18 @@ export function BarraGlosas(c: Ctx) {
               {botao(d)}
             </Filtro>
           ))}
+          {emUso.length > 0 ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Limpar filtros"
+              className="h-8 shrink-0 px-2 text-muted-foreground"
+              onClick={() => c.set({ operadora: null, prazo: null, corte: CORTE_PADRAO })}
+            >
+              <X aria-hidden="true" />
+              <span className="hidden @xl:inline">Limpar</span>
+            </Button>
+          ) : null}
         </div>
       </div>
     </div>
