@@ -415,7 +415,7 @@ export function BarraGlosas(c: Ctx) {
       aria-label={`${d.rotulo}: ${d.valor}`}
       className={cn(
         alturaItem,
-        "min-w-0 flex-1 justify-between gap-1.5 px-2.5 font-normal @xl:flex-none",
+        "min-w-0 flex-auto justify-between gap-1.5 px-2.5 font-normal @xl:flex-none",
         d.emUso && "border-foreground/25",
       )}
     >
@@ -430,7 +430,7 @@ export function BarraGlosas(c: Ctx) {
     <div className="@container">
       <div className="flex flex-col gap-2 @4xl:flex-row @4xl:items-center">
         <CampoBusca valor={c.f.busca} mudar={(busca) => c.set({ busca })} />
-        <div className="flex min-w-0 items-center gap-2 @xl:justify-end @4xl:ml-auto">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 @xl:flex-nowrap @xl:justify-end @4xl:ml-auto">
           {defs.map((d, i) => (
             <Filtro key={d.chave} d={d} c={c} align={i === defs.length - 1 ? "end" : "start"}>
               {botao(d)}
