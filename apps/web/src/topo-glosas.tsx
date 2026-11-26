@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -297,13 +298,12 @@ type DefFiltro = {
   rotulo: string;
   valor: string;
   emUso: boolean;
-  limpar: () => void;
   Menu: (p: { c: Ctx; fechar: () => void }) => ReactNode;
   largura: string;
 };
 
 function filtrosDe(c: Ctx): DefFiltro[] {
-  const { f, set } = c;
+  const { f } = c;
   return [
     {
       chave: "operadora",
@@ -311,7 +311,6 @@ function filtrosDe(c: Ctx): DefFiltro[] {
       rotulo: "Operadora",
       valor: f.operadora ? nomeCurto(f.operadora) : "Todas",
       emUso: Boolean(f.operadora),
-      limpar: () => set({ operadora: null }),
       Menu: MenuOperadora,
       largura: "w-60 p-0",
     },
@@ -321,7 +320,6 @@ function filtrosDe(c: Ctx): DefFiltro[] {
       rotulo: "Prazo",
       valor: f.prazo === null ? "Qualquer" : textoPrazo(f.prazo),
       emUso: f.prazo !== null,
-      limpar: () => set({ prazo: null }),
       Menu: MenuPrazo,
       largura: "w-60 p-0",
     },
@@ -331,7 +329,6 @@ function filtrosDe(c: Ctx): DefFiltro[] {
       rotulo: "Vale a partir de",
       valor: reais(f.corte),
       emUso: f.corte !== CORTE_PADRAO,
-      limpar: () => set({ corte: CORTE_PADRAO }),
       Menu: MenuCorte,
       largura: "w-80 p-1",
     },
@@ -372,18 +369,19 @@ function CampoBusca({ valor, mudar }: { valor: string; mudar: (v: string) => voi
     >
       <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <input
+        id="busca-glosas"
         type="text"
         inputMode="search"
         value={valor}
         onChange={(e) => mudar(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Escape" && valor) {
-            e.preventDefault();
-            mudar("");
-          }
+          if (e.key !== "Escape") return;
+          e.preventDefault();
+          if (valor) mudar("");
+          else e.currentTarget.blur();
         }}
-        placeholder="Buscar guia, código ou operadora"
-        aria-label="Buscar guia, código ou operadora"
+        placeholder="Buscar guia, motivo, código ou operadora"
+        aria-label="Buscar guia, motivo, código ou operadora"
         className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
       />
       {valor ? (
@@ -395,7 +393,11 @@ function CampoBusca({ valor, mudar }: { valor: string; mudar: (v: string) => voi
         >
           <X className="size-3.5" />
         </button>
-      ) : null}
+      ) : (
+        <Kbd className="hidden sm:inline-flex" aria-hidden="true">
+          /
+        </Kbd>
+      )}
     </div>
   );
 }
@@ -403,6 +405,7 @@ function CampoBusca({ valor, mudar }: { valor: string; mudar: (v: string) => voi
 /** Busca larga à esquerda; operadora, prazo e corte à direita, com combobox. */
 export function BarraGlosas(c: Ctx) {
   const defs = filtrosDe(c);
+  const emUso = defs.filter((d) => d.emUso);
   // Container queries: o layout segue a largura da barra, não da janela (a lateral e o
   // painel de revisão mudam o espaço). Estreita: só o valor ("Ipê Saúde ▾"), botões dividem a
   // linha. ≥ 36rem: "Operadora: Ipê Saúde ▾". ≥ 56rem: busca e filtros na mesma linha.
@@ -412,7 +415,7 @@ export function BarraGlosas(c: Ctx) {
       aria-label={`${d.rotulo}: ${d.valor}`}
       className={cn(
         alturaItem,
-        "min-w-0 flex-1 justify-between gap-1.5 px-2.5 font-normal @xl:flex-none",
+        "min-w-0 flex-auto justify-between gap-1.5 px-2.5 font-normal @xl:flex-none",
         d.emUso && "border-foreground/25",
       )}
     >
@@ -427,12 +430,29 @@ export function BarraGlosas(c: Ctx) {
     <div className="@container">
       <div className="flex flex-col gap-2 @4xl:flex-row @4xl:items-center">
         <CampoBusca valor={c.f.busca} mudar={(busca) => c.set({ busca })} />
-        <div className="flex min-w-0 items-center gap-2 @xl:justify-end @4xl:ml-auto">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 @xl:flex-nowrap @xl:justify-end @4xl:ml-auto">
           {defs.map((d, i) => (
             <Filtro key={d.chave} d={d} c={c} align={i === defs.length - 1 ? "end" : "start"}>
               {botao(d)}
             </Filtro>
           ))}
+          {c.itens.length !== c.ativa.length ? (
+            <output className="shrink-0 text-corpo tabular-nums text-muted-foreground">
+              {c.itens.length} de {c.ativa.length}
+            </output>
+          ) : null}
+          {emUso.length > 0 ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Limpar filtros"
+              className="h-8 shrink-0 px-2 text-muted-foreground"
+              onClick={() => c.set({ operadora: null, prazo: null, corte: CORTE_PADRAO })}
+            >
+              <X aria-hidden="true" />
+              <span className="hidden @xl:inline">Limpar</span>
+            </Button>
+          ) : null}
         </div>
       </div>
     </div>

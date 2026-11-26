@@ -49,7 +49,7 @@ import { reais } from "./lab/versoes/comuns";
 import { CORTE_PADRAO, agrupar } from "./lab/versoes/regras";
 import { Panorama, RESULTADOS } from "./lab/versoes/resultado";
 import { Tabela } from "./lab/versoes/tabela";
-import { rotuloOperadora } from "./modelo-fila";
+import { casaBusca, rotuloOperadora } from "./modelo-fila";
 import { type ResumoLoteNaFila, resumoLoteNaFila } from "./modelos";
 import { BarraGlosas, type Filtros, TopoGlosas } from "./topo-glosas";
 import { NumeroAnimado } from "./numero-animado";
@@ -59,23 +59,17 @@ import { NumeroAnimado } from "./numero-animado";
 const rotaGlosas = getRouteApi("/_app/glosas");
 const rotaRevisao = getRouteApi("/_app/glosas/$itemId");
 
-const nomeCurto = (id: string) => rotuloOperadora(id).replace(/^Operadora /, "");
-
 /** Glosas na ordem em que a faturista as percorre: a da tabela, com os filtros da URL. */
 function useOrdem() {
   const { fila } = useDados();
   const { operadora, corte = CORTE_PADRAO, busca, prazo } = rotaGlosas.useSearch();
   return useMemo(() => {
     const ativa = fila?.ativa ?? [];
-    const q = busca?.trim().toLowerCase() ?? "";
     const itens = ativa.filter(
       (i) =>
         (!operadora || i.operadoraId === operadora) &&
         (prazo === undefined || i.diasRestantes <= prazo) &&
-        (!q ||
-          i.guiaNumero.toLowerCase().includes(q) ||
-          i.codigoGlosa.toLowerCase().includes(q) ||
-          nomeCurto(i.operadoraId).toLowerCase().includes(q)),
+        casaBusca(i, busca ?? ""),
     );
     const { vale, naoCompensa } = agrupar(itens, corte);
     return {
@@ -351,6 +345,7 @@ export function TelaFila() {
       const i = ordem.find((x) => x.itemId === idCursor);
       if (i) abrir(i);
     },
+    "/": () => document.getElementById("busca-glosas")?.focus(),
   });
   useEffect(() => {
     if (!idCursor) return;
