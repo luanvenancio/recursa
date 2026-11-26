@@ -99,9 +99,9 @@ function useAbrirGlosa() {
 function Alerta({ children }: { children: ReactNode }) {
   const { carregar } = useDados();
   return (
-    <Empty role="alert" className="border-destructive/30">
+    <Empty role="alert" className="border border-destructive/30">
       <EmptyHeader>
-        <EmptyMedia tom="erro">
+        <EmptyMedia variant="icon" className="bg-destructive/10 text-destructive">
           <TriangleAlert />
         </EmptyMedia>
         <EmptyTitle>Não deu para carregar as glosas</EmptyTitle>
@@ -136,9 +136,9 @@ function Carregando({ children = "Carregando as glosas…" }: { children?: React
   const { erro } = useDados();
   if (erro) return null;
   return (
-    <Empty className="border-transparent">
+    <Empty>
       <EmptyHeader>
-        <EmptyMedia>
+        <EmptyMedia variant="icon">
           <Spinner />
         </EmptyMedia>
         <EmptyDescription>
@@ -505,9 +505,9 @@ export function TelaRevisao() {
 export function ForaDaFila() {
   return (
     <Rolagem>
-      <Empty className="mx-auto max-w-lg">
+      <Empty className="mx-auto max-w-lg border">
         <EmptyHeader>
-          <EmptyMedia>
+          <EmptyMedia variant="icon">
             <FileCheck2 />
           </EmptyMedia>
           <EmptyTitle>Essa glosa não está mais na fila</EmptyTitle>
@@ -646,9 +646,9 @@ function AvisoLote({
 
 function FilaVazia({ onImportar }: { onImportar: () => void }) {
   return (
-    <Empty>
+    <Empty className="border">
       <EmptyHeader>
-        <EmptyMedia>
+        <EmptyMedia variant="icon">
           <Inbox />
         </EmptyMedia>
         <EmptyTitle>Nenhuma glosa na fila</EmptyTitle>
@@ -669,9 +669,9 @@ function FilaVazia({ onImportar }: { onImportar: () => void }) {
 
 function SemResultado({ onLimpar }: { onLimpar: () => void }) {
   return (
-    <Empty>
+    <Empty className="border">
       <EmptyHeader>
-        <EmptyMedia>
+        <EmptyMedia variant="icon">
           <SearchX />
         </EmptyMedia>
         <EmptyTitle>Nenhuma glosa com esses filtros</EmptyTitle>

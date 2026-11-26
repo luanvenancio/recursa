@@ -367,7 +367,7 @@ function CampoBusca({ valor, mudar }: { valor: string; mudar: (v: string) => voi
     <div
       className={cn(
         alturaItem,
-        "flex min-w-0 items-center gap-2 px-2.5 transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 lg:max-w-xl lg:min-w-72 lg:flex-1",
+        "flex min-w-0 items-center gap-2 px-2.5 transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 @4xl:max-w-xl @4xl:min-w-64 @4xl:flex-1",
       )}
     >
       <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -403,33 +403,37 @@ function CampoBusca({ valor, mudar }: { valor: string; mudar: (v: string) => voi
 /** Busca larga à esquerda; operadora, prazo e corte à direita, com combobox. */
 export function BarraGlosas(c: Ctx) {
   const defs = filtrosDe(c);
-  // No celular o rótulo some ("Gama ▾"); do sm em diante, "Operadora: Gama ▾".
+  // Container queries: o layout segue a largura da barra, não da janela (a lateral e o
+  // painel de revisão mudam o espaço). Estreita: só o valor ("Ipê Saúde ▾"), botões dividem a
+  // linha. ≥ 36rem: "Operadora: Ipê Saúde ▾". ≥ 56rem: busca e filtros na mesma linha.
   const botao = (d: DefFiltro) => (
     <Button
       variant="outline"
       aria-label={`${d.rotulo}: ${d.valor}`}
       className={cn(
         alturaItem,
-        "min-w-0 flex-1 justify-between gap-1.5 px-2.5 font-normal sm:flex-none",
+        "min-w-0 flex-1 justify-between gap-1.5 px-2.5 font-normal @xl:flex-none",
         d.emUso && "border-foreground/25",
       )}
     >
       <span className="truncate">
-        <span className="hidden text-muted-foreground sm:inline">{d.rotulo}: </span>
+        <span className="hidden text-muted-foreground @xl:inline">{d.rotulo}: </span>
         <span className="font-medium tabular-nums">{d.valor}</span>
       </span>
       <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
     </Button>
   );
   return (
-    <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-      <CampoBusca valor={c.f.busca} mudar={(busca) => c.set({ busca })} />
-      <div className="flex min-w-0 items-center gap-2 sm:justify-end lg:ml-auto">
-        {defs.map((d, i) => (
-          <Filtro key={d.chave} d={d} c={c} align={i === defs.length - 1 ? "end" : "start"}>
-            {botao(d)}
-          </Filtro>
-        ))}
+    <div className="@container">
+      <div className="flex flex-col gap-2 @4xl:flex-row @4xl:items-center">
+        <CampoBusca valor={c.f.busca} mudar={(busca) => c.set({ busca })} />
+        <div className="flex min-w-0 items-center gap-2 @xl:justify-end @4xl:ml-auto">
+          {defs.map((d, i) => (
+            <Filtro key={d.chave} d={d} c={c} align={i === defs.length - 1 ? "end" : "start"}>
+              {botao(d)}
+            </Filtro>
+          ))}
+        </div>
       </div>
     </div>
   );
