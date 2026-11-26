@@ -1,12 +1,7 @@
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   Link,
@@ -30,6 +25,7 @@ import { Upload } from "./Upload";
 import type { ItemFila } from "./api";
 import { useAtalhos } from "./atalhos";
 import { useDados } from "./dados";
+import { PrimeiroUsoVariantes, comVariante } from "./lab/primeiro-uso/Variantes";
 import { PaginaRevisao } from "./lab/versoes/PaginaRevisao";
 import { reais } from "./lab/versoes/comuns";
 import { CORTE_PADRAO, JANELA_URGENTE_DIAS, agrupar } from "./lab/versoes/regras";
@@ -37,8 +33,8 @@ import { Panorama, RESULTADOS } from "./lab/versoes/resultado";
 import { Tabela } from "./lab/versoes/tabela";
 import { rotuloOperadora } from "./modelo-fila";
 import { type ResumoLoteNaFila, resumoLoteNaFila } from "./modelos";
-import { BarraGlosas, type Filtros, TopoGlosas } from "./topo-glosas";
 import { NumeroAnimado } from "./numero-animado";
+import { BarraGlosas, type Filtros, TopoGlosas } from "./topo-glosas";
 
 /** Telas do app principal (visual aprovado no lab: topo C, tabela B, revisão A, resultado A). */
 
@@ -276,7 +272,7 @@ export function Shell() {
 
 /** /glosas: o topo com o dinheiro e a fila, com filtros na URL e navegação por teclado. */
 export function TelaFila() {
-  const { dinheiro, cache, ultimaAberta, fila } = useDados();
+  const { dinheiro, cache, ultimaAberta, fila, cliente, carregar } = useDados();
   const { ativa, itens, ordem, operadora, corte, busca, vencendo } = useOrdem();
   const { importar, lote, sem } = rotaGlosas.useSearch();
   const resumoLote = lote && fila ? resumoLoteNaFila(fila, lote) : null;
@@ -352,6 +348,32 @@ export function TelaFila() {
       </Rolagem>
     );
   }
+
+  // Protótipo (/variant): a fila no primeiro uso, no lugar do topo e da tabela.
+  if (comVariante())
+    return (
+      <Rolagem>
+        <PainelImportar
+          aberto={importar ?? false}
+          onFechar={() => filtrar({ importar: undefined })}
+          onVerLote={(id) => filtrar({ importar: undefined, lote: id, sem: undefined })}
+          onAceito={(l) =>
+            filtrar({ importar: undefined, lote: l.id, sem: l.semCorrespondencia || undefined })
+          }
+        />
+        <PrimeiroUsoVariantes
+          onImportar={abrirImportar}
+          importar={{
+            cliente,
+            onAceito: async (l) => {
+              await carregar();
+              filtrar({ lote: l.id, sem: l.semCorrespondencia || undefined });
+            },
+            onVerLote: (id) => filtrar({ lote: id, sem: undefined }),
+          }}
+        />
+      </Rolagem>
+    );
 
   return (
     <Rolagem>
@@ -504,7 +526,7 @@ export function TelaPagamentos() {
   );
 }
 
-/** "Importar lote": painel lateral da fila. Lote aceito fecha o painel e marca as glosas novas. */
+/** "Importar lote": modal sobre a fila. Lote aceito fecha o painel e marca as glosas novas. */
 function PainelImportar({
   aberto,
   onFechar,
@@ -517,7 +539,6 @@ function PainelImportar({
   onVerLote: (loteId: string) => void;
 }) {
   const { cliente, carregar } = useDados();
-  const { importar } = useRouteContext({ from: "__root__" });
   const props = {
     cliente,
     onAceito: async (l: { id: string; semCorrespondencia: number }) => {
@@ -526,34 +547,17 @@ function PainelImportar({
     },
     onVerLote,
   };
-  if (importar) {
-    return (
-      <Sheet open={aberto} onOpenChange={(v) => (v ? null : onFechar())}>
-        <SheetContent
-          side="right"
-          className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
-        >
-          {aberto ? importar(props) : <SheetTitle className="sr-only">Importar lote</SheetTitle>}
-        </SheetContent>
-      </Sheet>
-    );
-  }
   return (
-    <Sheet open={aberto} onOpenChange={(v) => (v ? null : onFechar())}>
-      <SheetContent
-        side="right"
-        className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
-      >
-        <SheetHeader className="px-5 pt-5 pb-4">
-          <SheetTitle>Importar lote</SheetTitle>
-          <SheetDescription className="text-corpo">
-            XML do lote e demonstrativo da operadora.
-          </SheetDescription>
-        </SheetHeader>
-        {/* Remonta a cada abertura: o painel sempre começa vazio. */}
-        {aberto ? <Upload {...props} /> : null}
-      </SheetContent>
-    </Sheet>
+    <Dialog open={aberto} onOpenChange={(v) => (v ? null : onFechar())}>
+      <DialogContent className="flex max-h-[min(40rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+        {/* Remonta a cada abertura: o modal sempre começa vazio. */}
+        {aberto ? (
+          <Upload {...props} />
+        ) : (
+          <DialogTitle className="sr-only">Importar lote</DialogTitle>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 

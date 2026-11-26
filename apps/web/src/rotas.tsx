@@ -8,7 +8,7 @@ import {
   retainSearchParams,
   stripSearchParams,
 } from "@tanstack/react-router";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { z } from "zod";
 import type { Cliente, Fila } from "./api";
 import type { PaginaRevisao } from "./lab/versoes/PaginaRevisao";
@@ -29,8 +29,6 @@ export type ContextoRotas = {
   fila: () => Fila | null;
   /** Protótipo (/lab): painel de documentos na revisão. */
   lateral: ComponentProps<typeof PaginaRevisao>["lateral"];
-  /** Protótipo (/lab): troca o conteúdo do painel "Importar lote" (variantes em comparação). */
-  importar?: ((p: PropsImportar) => ReactNode) | undefined;
 };
 
 /** O que o conteúdo do painel "Importar lote" recebe de quem o abre. */
