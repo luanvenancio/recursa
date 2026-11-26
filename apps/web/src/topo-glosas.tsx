@@ -1,0 +1,410 @@
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Slider } from "@/components/ui/slider";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "@/lib/utils";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Clock,
+  ListFilter,
+  Search,
+  SlidersHorizontal,
+  Upload as UploadIcon,
+} from "lucide-react";
+import { type ReactNode, useState } from "react";
+import type { ItemFila } from "./api";
+import { Operadora, Valor, prazoTexto, reais } from "./lab/versoes/comuns";
+import {
+  CORTE_PADRAO,
+  JANELA_URGENTE_DIAS,
+  agrupar,
+  estimativa,
+  soma,
+  vencendo,
+} from "./lab/versoes/regras";
+import { rotuloOperadora } from "./modelo-fila";
+
+/**
+ * Topo de /glosas: cartão com o total em aberto, a estimativa de volta e a faixa de urgência;
+ * e a barra da tabela: busca, operadora, prazo e corte. Os filtros moram na URL (rotas.tsx).
+ */
+
+const nomeCurto = (id: string) => rotuloOperadora(id).replace(/^Operadora /, "");
+const indiceOperadora = (id: string) => [...id].reduce((s, c) => s + c.charCodeAt(0), 0);
+const glosas = (n: number) => `${n} ${n === 1 ? "glosa" : "glosas"}`;
+
+export type Filtros = {
+  operadora: string | null;
+  busca: string;
+  vencendo: boolean;
+  corte: number;
+};
+
+type Ctx = {
+  ativa: ItemFila[];
+  itens: ItemFila[];
+  operadoras: string[];
+  f: Filtros;
+  set: (p: Partial<Filtros>) => void;
+  abrir: (i: ItemFila) => void;
+  importar: () => void;
+};
+export type PropsTopoGlosas = Ctx;
+
+/* ───────────────────────── Topo (escolhido: cartão único, antiga B) ───────────────────────── */
+// Verde (success) = o que volta. Amarelo (warning) = prazo curto.
+
+export function TopoGlosas(c: Ctx) {
+  const { ativa, f, set, abrir, importar } = c;
+  const urgentes = ativa.filter((i) => i.diasRestantes <= JANELA_URGENTE_DIAS);
+  const v = vencendo(ativa);
+  const primeira = urgentes[0];
+  return (
+    <section className="overflow-hidden rounded-lg border">
+      <div className="flex flex-wrap items-end justify-between gap-4 px-4 pt-3 pb-4">
+        <div>
+          <h1 className="text-corpo font-medium text-muted-foreground">
+            Glosas · {glosas(ativa.length)} no prazo
+          </h1>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+            <span className="text-2xl font-semibold tracking-tight">
+              <Valor centavos={soma(ativa)} />
+              <span className="ml-1.5 text-corpo font-normal text-muted-foreground">em aberto</span>
+            </span>
+            <span className="text-lg font-semibold tracking-tight text-success-foreground">
+              <Valor centavos={estimativa(ativa)} />
+              <span className="ml-1.5 text-corpo font-normal text-muted-foreground">
+                estimados de volta
+              </span>
+            </span>
+          </p>
+        </div>
+        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={importar}>
+          <UploadIcon data-icon="inline-start" aria-hidden="true" />
+          Importar lote
+        </Button>
+      </div>
+      {v.itens > 0 ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-warning/30 bg-warning/5 px-4 py-2">
+          <Clock className="size-3.5 shrink-0 text-warning-foreground" aria-hidden="true" />
+          <p className="text-corpo">
+            <span className="font-semibold tabular-nums">{reais(v.valor)}</span> vencem em{" "}
+            {JANELA_URGENTE_DIAS} dias
+            <span className="text-muted-foreground">
+              {" "}
+              · {glosas(v.itens)}
+              {primeira ? `, a primeira ${prazoTexto(primeira.diasRestantes)}` : ""}
+            </span>
+          </p>
+          <div className="ml-auto flex items-center gap-2">
+            <Button variant="outline" size="xs" onClick={() => set({ vencendo: !f.vencendo })}>
+              {f.vencendo ? "Ver todas" : "Ver só essas"}
+            </Button>
+            {primeira ? (
+              <Button size="xs" onClick={() => abrir(primeira)}>
+                Recorrer a primeira
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/* ───────────────────────── Popups dos filtros ───────────────────────── */
+
+type OpcaoLista = { valor: string; rotulo: ReactNode; texto: string; n: number };
+
+/** Combobox: digita para filtrar, ↑ ↓ para andar, Enter escolhe. */
+function Combobox({
+  opcoes,
+  atual,
+  escolher,
+  placeholder,
+}: {
+  opcoes: OpcaoLista[];
+  atual: string;
+  escolher: (v: string) => void;
+  placeholder: string;
+}) {
+  const [q, setQ] = useState("");
+  const [foco, setFoco] = useState(0);
+  const lista = opcoes.filter((o) => o.texto.toLowerCase().includes(q.trim().toLowerCase()));
+  const tecla = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") setFoco((i) => Math.min(i + 1, lista.length - 1));
+    else if (e.key === "ArrowUp") setFoco((i) => Math.max(i - 1, 0));
+    else if (e.key === "Enter" && lista[foco]) escolher(lista[foco].valor);
+    else return;
+    e.preventDefault();
+  };
+  return (
+    <div>
+      <div className="flex items-center gap-2 border-b px-2.5">
+        <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <input
+          // biome-ignore lint/a11y/noAutofocus: combobox recém-aberto, o foco vai para a busca
+          autoFocus
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setFoco(0);
+          }}
+          onKeyDown={tecla}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          className="h-9 w-full bg-transparent text-corpo outline-none placeholder:text-muted-foreground"
+        />
+      </div>
+      <div className="max-h-64 overflow-y-auto p-1">
+        {lista.length === 0 ? (
+          <p className="px-2 py-3 text-center text-corpo text-muted-foreground">Nada encontrado</p>
+        ) : (
+          lista.map((o, i) => (
+            <button
+              type="button"
+              key={o.valor}
+              tabIndex={-1}
+              aria-pressed={o.valor === atual}
+              onMouseEnter={() => setFoco(i)}
+              onClick={() => escolher(o.valor)}
+              className={cn(
+                "flex h-8 w-full cursor-default items-center text-left gap-2 rounded-sm px-2 text-corpo",
+                i === foco && "bg-muted",
+              )}
+            >
+              <Check
+                className={cn("size-3.5 shrink-0", o.valor === atual ? "opacity-100" : "opacity-0")}
+                aria-hidden="true"
+              />
+              <span className="flex-1">{o.rotulo}</span>
+              <span className="text-xs tabular-nums text-muted-foreground">{o.n}</span>
+            </button>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MenuOperadora({ c, fechar }: { c: Ctx; fechar: () => void }) {
+  const { ativa, operadoras, f, set } = c;
+  const opcoes: OpcaoLista[] = [
+    { valor: "", rotulo: "Todas", texto: "todas", n: ativa.length },
+    ...operadoras.map((id) => ({
+      valor: id,
+      rotulo: <Operadora nome={nomeCurto(id)} indice={indiceOperadora(id)} />,
+      texto: nomeCurto(id),
+      n: ativa.filter((i) => i.operadoraId === id).length,
+    })),
+  ];
+  return (
+    <Combobox
+      opcoes={opcoes}
+      atual={f.operadora ?? ""}
+      placeholder="Buscar operadora"
+      escolher={(v) => {
+        set({ operadora: v || null });
+        fechar();
+      }}
+    />
+  );
+}
+
+function MenuPrazo({ c, fechar }: { c: Ctx; fechar: () => void }) {
+  const { ativa, f, set } = c;
+  const opcoes: OpcaoLista[] = [
+    { valor: "", rotulo: "Qualquer prazo", texto: "qualquer", n: ativa.length },
+    {
+      valor: "urgente",
+      rotulo: `Vence em até ${JANELA_URGENTE_DIAS} dias`,
+      texto: "vence",
+      n: vencendo(ativa).itens,
+    },
+  ];
+  return (
+    <Combobox
+      opcoes={opcoes}
+      atual={f.vencendo ? "urgente" : ""}
+      placeholder="Buscar prazo"
+      escolher={(v) => {
+        set({ vencendo: v === "urgente" });
+        fechar();
+      }}
+    />
+  );
+}
+
+const PRESETS = [0, 5000, 8000, 15000, 30000];
+
+/** Corte: valores prontos para um clique, régua para o ajuste fino, o efeito numa linha. */
+function MenuCorte({ c }: { c: Ctx; fechar: () => void }) {
+  const { ativa, f, set } = c;
+  const { vale } = agrupar(ativa, f.corte);
+  return (
+    <div className="space-y-3 p-2">
+      <p className="text-corpo font-medium">Vale recorrer a partir de</p>
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        size="sm"
+        value={String(f.corte)}
+        onValueChange={(v) => v && set({ corte: Number(v) })}
+        className="w-full"
+      >
+        {PRESETS.map((p) => (
+          <ToggleGroupItem key={p} value={String(p)} className="flex-1 text-xs tabular-nums">
+            {p === 0 ? "Todas" : reais(p).replace(",00", "")}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <Slider
+        value={[f.corte]}
+        min={0}
+        max={30_000}
+        step={500}
+        aria-label="Retorno esperado mínimo"
+        onValueChange={(v) => set({ corte: v[0] ?? f.corte })}
+      />
+      <p className="text-corpo text-muted-foreground">
+        <span className="font-medium tabular-nums text-foreground">{vale.length}</span> de{" "}
+        {ativa.length} glosas acima de {reais(f.corte)}
+      </p>
+    </div>
+  );
+}
+
+/* ───────────────────────── Barra da tabela ───────────────────────── */
+// Busca, filtros e corte com a mesma altura, borda, raio e tipo (13px).
+
+type DefFiltro = {
+  chave: string;
+  icone: ReactNode;
+  rotulo: string;
+  valor: string;
+  emUso: boolean;
+  limpar: () => void;
+  Menu: (p: { c: Ctx; fechar: () => void }) => ReactNode;
+  largura: string;
+};
+
+function filtrosDe(c: Ctx): DefFiltro[] {
+  const { f, set } = c;
+  return [
+    {
+      chave: "operadora",
+      icone: <ListFilter />,
+      rotulo: "Operadora",
+      valor: f.operadora ? nomeCurto(f.operadora) : "Todas",
+      emUso: Boolean(f.operadora),
+      limpar: () => set({ operadora: null }),
+      Menu: MenuOperadora,
+      largura: "w-60 p-0",
+    },
+    {
+      chave: "prazo",
+      icone: <Clock />,
+      rotulo: "Prazo",
+      valor: f.vencendo ? `Até ${JANELA_URGENTE_DIAS} dias` : "Qualquer",
+      emUso: f.vencendo,
+      limpar: () => set({ vencendo: false }),
+      Menu: MenuPrazo,
+      largura: "w-60 p-0",
+    },
+    {
+      chave: "corte",
+      icone: <SlidersHorizontal />,
+      rotulo: "Vale a partir de",
+      valor: reais(f.corte),
+      emUso: f.corte !== CORTE_PADRAO,
+      limpar: () => set({ corte: CORTE_PADRAO }),
+      Menu: MenuCorte,
+      largura: "w-80 p-1",
+    },
+  ];
+}
+
+function Filtro({
+  d,
+  c,
+  align = "start",
+  children,
+}: { d: DefFiltro; c: Ctx; align?: "start" | "end"; children: ReactNode }) {
+  const [aberto, setAberto] = useState(false);
+  const M = d.Menu;
+  return (
+    <Popover open={aberto} onOpenChange={setAberto}>
+      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <PopoverContent align={align} className={d.largura}>
+        <M c={c} fechar={() => setAberto(false)} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function Recorte({ itens, ativa }: Ctx) {
+  if (itens.length === ativa.length) return null;
+  return (
+    <span className="whitespace-nowrap text-xs text-muted-foreground" aria-live="polite">
+      <span className="font-medium tabular-nums text-foreground">{itens.length}</span> de{" "}
+      {ativa.length} · {reais(soma(itens))}
+    </span>
+  );
+}
+
+const alturaItem = "h-8 rounded-md border bg-background text-corpo shadow-xs";
+
+/** Busca larga à esquerda; operadora, prazo e corte à direita, com combobox. */
+export function BarraGlosas(c: Ctx) {
+  const defs = filtrosDe(c);
+  // No celular o rótulo some ("Gama ▾"); do sm em diante, "Operadora: Gama ▾".
+  const botao = (d: DefFiltro) => (
+    <Button
+      variant="outline"
+      aria-label={`${d.rotulo}: ${d.valor}`}
+      className={cn(
+        alturaItem,
+        "min-w-0 flex-1 justify-between gap-1.5 px-2.5 font-normal sm:flex-none",
+        d.emUso && "border-foreground/25",
+      )}
+    >
+      <span className="truncate">
+        <span className="hidden text-muted-foreground sm:inline">{d.rotulo}: </span>
+        <span className="font-medium tabular-nums">{d.valor}</span>
+      </span>
+      <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+    </Button>
+  );
+  return (
+    <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+      <div className="relative min-w-0 lg:max-w-xl lg:min-w-72 lg:flex-1">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <Input
+          type="search"
+          value={c.f.busca}
+          onChange={(e) => c.set({ busca: e.target.value })}
+          placeholder="Buscar guia, código ou operadora"
+          aria-label="Buscar guia, código ou operadora"
+          className={cn(alturaItem, "w-full pl-8 md:text-corpo")}
+        />
+      </div>
+      <div className="flex min-w-0 items-center gap-2 sm:justify-end lg:ml-auto">
+        <span className="mr-auto hidden sm:inline lg:mr-0">
+          <Recorte {...c} />
+        </span>
+        {defs.map((d, i) => (
+          <Filtro key={d.chave} d={d} c={c} align={i === defs.length - 1 ? "end" : "start"}>
+            {botao(d)}
+          </Filtro>
+        ))}
+      </div>
+    </div>
+  );
+}

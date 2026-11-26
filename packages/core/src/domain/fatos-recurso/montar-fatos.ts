@@ -1,6 +1,7 @@
 import type { Contrato, Glosa, Guia, ItemFaturado, Lote } from "../../contracts";
 import { type Result, erro, ok } from "../result";
 import type { Violacao } from "../validacao-contrato/validar";
+import { motivoDaGlosa } from "./motivos-glosa";
 
 export type TipoFonte = "fato" | "regra" | "clausula";
 
@@ -44,6 +45,7 @@ export function montarFatos(e: EntradaFatos): Result<ConjuntoFatos, ErroFatos> {
     return inconsistente("contrato de outra clínica/operadora");
   }
 
+  const motivo = motivoDaGlosa(glosa.codigoGlosa);
   const fatos: FatoCitavel[] = [
     {
       tipo: "fato",
@@ -67,6 +69,7 @@ export function montarFatos(e: EntradaFatos): Result<ConjuntoFatos, ErroFatos> {
       descricao: `Glosa ${glosa.codigoGlosa} sobre o item ${item.id}`,
       dados: {
         codigoGlosa: glosa.codigoGlosa,
+        ...(motivo ? { motivoGlosa: motivo } : {}),
         valorGlosado: glosa.valorGlosado,
         valorFaturado: item.valorFaturado,
         // A conciliação define glosado = faturado − pago; o fato traz as três pontas da conta.

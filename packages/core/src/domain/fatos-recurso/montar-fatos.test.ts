@@ -61,6 +61,15 @@ describe("montarFatos", () => {
     expect(fatos[1]?.dados).toMatchObject({ codigoProcedimento: "P1", valorFaturado: 10000 });
   });
 
+  test("A1: a glosa traz o motivo em palavras; código desconhecido não inventa texto", () => {
+    expect(montar().fatos[2]?.dados).toMatchObject({
+      motivoGlosa: "Autorização prévia não localizada",
+    });
+    const r = montarFatos({ ...entrada, glosa: { ...glosa, codigoGlosa: "9999" } });
+    if (r._tag !== "ok") throw new Error("esperava ok");
+    expect(r.valor.fatos[2]?.dados.motivoGlosa).toBeUndefined();
+  });
+
   test("A2: regras só da guia do item + prazo do lote", () => {
     const ids = montar()
       .fatos.filter((f) => f.tipo === "regra")

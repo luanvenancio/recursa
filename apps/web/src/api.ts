@@ -186,6 +186,12 @@ export function criarCliente(fetchImpl: FetchFn = (url, init) => fetch(url, init
   return {
     saude: () => chamar<{ status: string }>("/health", "GET"),
     exemplos: () => chamar<{ exemplos: ExemploLote[] }>("/demo/lotes", "GET"),
+    /** Operadoras com contrato: o painel de importar mostra o nome pelo registro ANS. */
+    operadoras: () =>
+      chamar<{ operadoras: { id: string; nome: string; registroANS: string }[] }>(
+        "/operadoras",
+        "GET",
+      ),
     fila: (corte?: number) =>
       chamar<Fila>(corte === undefined ? "/fila" : `/fila?corte=${corte}`, "GET"),
     checagens: (recursoId: string) =>

@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Kbd } from "@/components/ui/kbd";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, ChevronDown, ChevronUp, PanelRight } from "lucide-react";
@@ -52,7 +53,7 @@ function Propriedade({
   return (
     <div>
       <dt className="text-xs text-muted-foreground">{rotulo}</dt>
-      <dd className={cn("mt-0.5 text-[15px] font-medium", className)}>{children}</dd>
+      <dd className={cn("mt-0.5 text-destaque font-medium", className)}>{children}</dd>
     </div>
   );
 }
@@ -288,14 +289,14 @@ export function PaginaRevisao({
   const cabecalho = (
     <header className="space-y-4">
       <div className="space-y-1.5">
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-corpo text-muted-foreground">
           {rotuloOperadora(item.operadoraId)} · Guia {guiaCurta} · Procedimento {procedimento}
         </p>
         <h1 className="text-3xl font-semibold tracking-tight">
           <Moeda centavos={item.valorGlosado} />
           <span className="sr-only"> glosados</span>
         </h1>
-        <p className="text-[15px] text-muted-foreground">
+        <p className="text-destaque text-muted-foreground">
           Glosa {item.codigoGlosa} · {motivoDe(item.codigoGlosa)}
         </p>
       </div>
@@ -413,14 +414,14 @@ export function PaginaRevisao({
               <AvisoAnterior registro={r.anterior} />
             ) : null}
             {fase.tipo === "montando" ? (
-              <output className="block text-[13px] text-muted-foreground">
+              <output className="block text-corpo text-muted-foreground">
                 Montando o recurso…
               </output>
             ) : null}
             {fase.tipo === "erro" ? (
               <p
                 role="alert"
-                className="rounded-lg bg-destructive/10 p-3 text-[13px] text-destructive"
+                className="rounded-lg bg-destructive/10 p-3 text-corpo text-destructive"
               >
                 {fase.mensagem}
               </p>
@@ -428,7 +429,7 @@ export function PaginaRevisao({
             {r.recusa ? (
               <p
                 role="alert"
-                className="rounded-lg bg-destructive/10 p-3 text-[13px] text-destructive"
+                className="rounded-lg bg-destructive/10 p-3 text-corpo text-destructive"
               >
                 Não foi possível aprovar. {r.recusa}
               </p>
@@ -471,9 +472,9 @@ export function PaginaRevisao({
                 ? "Enviando…"
                 : `Aprovar e enviar ${formatarReais(item.valorGlosado)}`}
               {fase.tipo !== "enviando" ? (
-                <kbd className="ml-1 hidden rounded border border-primary-foreground/30 px-1 font-sans text-[11px] font-normal opacity-80 sm:inline">
+                <Kbd sobrePrimario className="ml-1 hidden sm:inline-flex">
                   {teclaMod}↵
-                </kbd>
+                </Kbd>
               ) : null}
             </Button>
           </>

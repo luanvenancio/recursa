@@ -41,7 +41,7 @@ function Feito({ item }: { item: ItemParaEnviar }) {
       {item.titulo}
     </>
   );
-  const chip = "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[13px]";
+  const chip = "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-corpo";
   return (
     <li>
       {item.aoDesfazer ? (
@@ -73,7 +73,7 @@ function Pendente({ item }: { item: ItemParaEnviar }) {
     </>
   );
   return (
-    <li className="flex items-start gap-3 px-3 py-3 text-[13px]">
+    <li className="flex items-start gap-3 px-3 py-3 text-corpo">
       {item.controle ? (
         <span className="mt-0.5 shrink-0">{item.controle}</span>
       ) : (
@@ -130,7 +130,7 @@ export function AntesDeAprovar({ itens }: { itens: ItemParaEnviar[] }) {
 export function AvisoAnterior({ registro }: { registro: RegistroPagamento }) {
   const c = contaDoEnvio(registro);
   return (
-    <output className="entra-suave flex items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-[13px] tabular-nums">
+    <output className="entra-suave flex items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-corpo tabular-nums">
       <Check className="size-4 shrink-0 text-success" aria-hidden="true" />
       {c.pago ? (
         <span>
@@ -158,7 +158,7 @@ export function Resposta({ fase }: { fase: Extract<Fase, { tipo: "respondido" }>
         {c.pago ? `A operadora pagou ${c.recuperado}` : "A operadora negou o recurso"}
       </h3>
       {c.pago ? (
-        <dl className="mt-3 space-y-1.5 text-[13px] tabular-nums">
+        <dl className="mt-3 space-y-1.5 text-corpo tabular-nums">
           <div className="flex justify-between">
             <dt>Valor recuperado</dt>
             <dd>{c.recuperado}</dd>
@@ -173,7 +173,7 @@ export function Resposta({ fase }: { fase: Extract<Fase, { tipo: "respondido" }>
           </div>
         </dl>
       ) : (
-        <p className="mt-1 text-[13px] text-muted-foreground">
+        <p className="mt-1 text-corpo text-muted-foreground">
           Nada foi pago, então não há taxa de êxito.
         </p>
       )}

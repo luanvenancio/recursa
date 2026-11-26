@@ -1,5 +1,6 @@
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { type Editor, Extension, type JSONContent, Node, mergeAttributes } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
@@ -89,7 +90,7 @@ function ChipReferencia({ node, deleteNode, editor }: NodeViewProps) {
             </Badge>
             <span className="text-xs text-muted-foreground">Fonte: {origem}</span>
           </div>
-          <p className="text-[13px]">{fato?.descricao ?? "Fonte não encontrada."}</p>
+          <p className="text-corpo">{fato?.descricao ?? "Fonte não encontrada."}</p>
           <div className="flex gap-2 pt-1">
             {opcoes.fontesComLinha.has(fonteId) ? (
               <Button size="xs" variant="outline" onClick={() => opcoes.onVerFonte(fonteId)}>
@@ -440,9 +441,7 @@ export function EditorJustificativa({
         <Button size="xs" variant="outline" onClick={inserirBarra}>
           <Link2 data-icon="inline-start" />
           Inserir fato
-          <kbd className="ml-1 rounded border px-1 font-mono text-[10px] text-muted-foreground">
-            /
-          </kbd>
+          <Kbd className="ml-1">/</Kbd>
         </Button>
         <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
         <Button
@@ -470,7 +469,7 @@ export function EditorJustificativa({
       </div>
       <div
         ref={caixaRef}
-        className="justificativa relative px-5 py-4 text-base leading-relaxed text-pretty normal-nums [&_.tiptap]:max-w-[70ch]"
+        className="justificativa relative px-5 py-4 text-destaque leading-relaxed text-pretty normal-nums [&_.tiptap]:max-w-[70ch]"
       >
         <ContextoReferencias.Provider
           value={{ fatos, fontesComLinha, onVerFonte, abrirDireto: onRealce !== undefined }}
@@ -482,7 +481,7 @@ export function EditorJustificativa({
         {menu ? (
           <div
             style={{ left: menu.x, top: menu.y, width: LARGURA_MENU }}
-            className="absolute z-50 rounded-lg border bg-popover p-1 text-[13px] leading-normal text-popover-foreground shadow-md"
+            className="absolute z-50 rounded-lg border bg-popover p-1 text-corpo leading-normal text-popover-foreground shadow-md"
           >
             {opcoes.length === 0 ? (
               <p className="px-2 py-1.5 text-muted-foreground">Nenhum fato com “{menu.consulta}”</p>
