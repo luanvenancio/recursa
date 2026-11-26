@@ -1,3 +1,4 @@
+import { nomeOperadora } from "./operadoras";
 import type { Fila, ItemFila, ResumoFila } from "./api";
 
 export type NivelUrgencia = "alta" | "media" | "baixa" | "expirado";
@@ -41,11 +42,8 @@ export function formatarReais(centavos: number): string {
   return `${sinal}R$ ${reais},${String(abs % 100).padStart(2, "0")}`;
 }
 
-/** "op-alfa" → "Operadora Alfa" (a API só expõe o id da operadora). */
-export function rotuloOperadora(id: string): string {
-  const nome = id.replace(/^op-/, "");
-  return `Operadora ${nome.charAt(0).toUpperCase()}${nome.slice(1)}`;
-}
+/** "op-alfa" → "Vértice Saúde" (nomes fictícios em operadoras.tsx). */
+export const rotuloOperadora = (id: string): string => nomeOperadora(id);
 
 const plural = (n: number) => (n === 1 ? "dia" : "dias");
 

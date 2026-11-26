@@ -1,4 +1,3 @@
-import { Badge } from "@/components/reui/badge";
 import { animate } from "motion";
 import { useEffect, useRef, useState } from "react";
 import { formatarReais } from "../../modelo-fila";
@@ -52,13 +51,20 @@ export function Moeda({ centavos }: { centavos: number }) {
  * Prazo, a mesma forma em todas as telas: só o prazo curto ganha pílula (âmbar), porque é o
  * que pede ação. Os outros ficam em texto cinza, para a cor continuar significando "olhe aqui".
  */
+/** Prazo de recurso: texto curto; ponto amarelo até 7 dias, vermelho até 2. Sem pílula. */
 export function Prazo({ dias }: { dias: number }) {
   const texto = dias === 0 ? "hoje" : `${dias} ${dias === 1 ? "dia" : "dias"}`;
   if (dias > 7) return <span className="text-muted-foreground tabular-nums">{texto}</span>;
   return (
-    <Badge variant="warning-light" radius="full">
+    <span className="inline-flex items-center gap-1.5 font-medium tabular-nums">
+      <span
+        aria-hidden="true"
+        className={
+          dias <= 2 ? "size-1.5 rounded-full bg-destructive" : "size-1.5 rounded-full bg-warning"
+        }
+      />
       {texto}
-    </Badge>
+    </span>
   );
 }
 

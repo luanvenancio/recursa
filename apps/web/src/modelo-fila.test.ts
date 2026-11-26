@@ -27,7 +27,7 @@ describe("formatação", () => {
     expect(formatarReais(5)).toBe("R$ 0,05");
     expect(formatarReais(0)).toBe("R$ 0,00");
     expect(formatarReais(100000000)).toBe("R$ 1.000.000,00");
-    expect(rotuloOperadora("op-alfa")).toBe("Operadora Alfa");
+    expect(rotuloOperadora("op-alfa")).toBe("Vértice Saúde");
     expect(rotuloOperadora("xpto")).toBe("Operadora Xpto");
   });
 });
@@ -47,7 +47,7 @@ describe("modeloFila", () => {
     expect(m.ativa.map((l) => l.itemId)).toEqual(["c", "a", "b"]);
     expect(m.ativa.map((l) => l.posicao)).toEqual([1, 2, 3]);
     expect(m.ativa[0]).toMatchObject({
-      operadora: "Operadora Alfa",
+      operadora: "Vértice Saúde",
       valor: "R$ 1.234,56",
       chance: "62%",
       guia: "G1",
