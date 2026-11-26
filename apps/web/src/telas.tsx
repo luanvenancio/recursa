@@ -354,7 +354,9 @@ export function TelaFila() {
   });
   useEffect(() => {
     if (!idCursor) return;
-    document.getElementById(`glosa-${idCursor}`)?.scrollIntoView({ block: "nearest" });
+    document
+      .querySelector(`tr[data-row-id="${CSS.escape(idCursor)}"]`)
+      ?.scrollIntoView({ block: "nearest" });
   }, [idCursor]);
 
   const filtrar = (busca: {
