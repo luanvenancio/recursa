@@ -65,12 +65,15 @@ export function TopoGlosas(c: Ctx) {
   const v = vencendo(ativa);
   const primeira = urgentes[0];
   return (
-    // Com faixa de urgência, o cartão inteiro ganha a borda amarela: a faixa é parte dele, e uma
-    // borda meio cinza, meio amarela parecia dois blocos colados.
-    <section
-      className={cn("overflow-hidden rounded-lg border", v.itens > 0 && "border-warning/40")}
-    >
-      <div className="flex flex-wrap items-end justify-between gap-4 px-4 pt-3 pb-4">
+    // A parte de cima tem a borda normal; a faixa de urgência, embaixo, tem a sua borda amarela
+    // inteira (topo, lados e base), como um bloco amarelo encaixado no cartão.
+    <section>
+      <div
+        className={cn(
+          "flex flex-wrap items-end justify-between gap-4 border px-4 pt-3 pb-4",
+          v.itens > 0 ? "rounded-t-lg border-b-0" : "rounded-lg",
+        )}
+      >
         <div>
           <h1 className="text-corpo font-medium text-muted-foreground">
             Glosas · {glosas(ativa.length)} no prazo
@@ -94,7 +97,7 @@ export function TopoGlosas(c: Ctx) {
         </Button>
       </div>
       {v.itens > 0 ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-warning/30 bg-warning/5 px-4 py-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-b-lg border border-warning/40 bg-warning/5 px-4 py-2">
           <Clock className="size-3.5 shrink-0 text-warning-foreground" aria-hidden="true" />
           <p className="text-corpo">
             <span className="font-semibold tabular-nums">{reais(v.valor)}</span> vencem em{" "}
