@@ -1,3 +1,4 @@
+import { motivoDe } from "./lab/motivos";
 import { nomeOperadora } from "./operadoras";
 import type { Fila, ItemFila, ResumoFila } from "./api";
 
@@ -112,6 +113,20 @@ export function filtrarPorOperadora(
   operadoraId: string | null,
 ): LinhaFila[] {
   return operadoraId === null ? [...linhas] : linhas.filter((l) => l.operadoraId === operadoraId);
+}
+
+const semAcento = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+/**
+ * A busca de /glosas: guia, código, motivo ou operadora, como aparecem na tabela. Sem
+ * diferença de acento nem de maiúscula ("ipe" acha "Ipê Saúde"). Busca vazia casa tudo.
+ */
+export function casaBusca(i: ItemFila, busca: string): boolean {
+  const q = semAcento(busca.trim());
+  if (!q) return true;
+  return [i.guiaNumero, i.codigoGlosa, motivoDe(i.codigoGlosa), nomeOperadora(i.operadoraId)].some(
+    (campo) => semAcento(campo).includes(q),
+  );
 }
 
 /** Modelo da tela da fila. Não reordena: a ordem é a do domínio (score). */
