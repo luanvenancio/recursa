@@ -382,8 +382,8 @@ function CampoBusca({ valor, mudar }: { valor: string; mudar: (v: string) => voi
             mudar("");
           }
         }}
-        placeholder="Buscar guia, código ou operadora"
-        aria-label="Buscar guia, código ou operadora"
+        placeholder="Buscar guia, motivo, código ou operadora"
+        aria-label="Buscar guia, motivo, código ou operadora"
         className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
       />
       {valor ? (
