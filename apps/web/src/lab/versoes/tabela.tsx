@@ -143,8 +143,8 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
         </Cab>
       ),
       cell: ({ getValue }) => <Moeda centavos={getValue()} />,
-      size: 132,
-      minSize: 120,
+      size: 140,
+      minSize: 136,
       meta: { headerTitle: "Valor glosado", cellClassName: cn(celula, direita) },
     }),
     col.accessor((i) => retornoEsperado(i), {
@@ -168,8 +168,8 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
           </span>
         </span>
       ),
-      size: 172,
-      minSize: 160,
+      size: 184,
+      minSize: 176,
       meta: { headerTitle: "Retorno esperado", cellClassName: cn(celula, direita) },
     }),
     col.accessor("diasRestantes", {
@@ -283,7 +283,7 @@ export function Tabela({
         recordCount={dados.length}
         onRowClick={(i) => onAbrir(i)}
         getRowStatus={(i) => (novos?.has(i.itemId) ? "new" : undefined)}
-        tableLayout={{ dense: true, rowBorder: true, headerBackground: true, width: "fixed" }}
+        tableLayout={{ dense: true, rowBorder: true, headerBackground: false, width: "fixed", columnsResizable: true }}
         tableClassNames={{ rowNew: "bg-info/5" }}
       >
         <DataGridContainer className="rounded-lg border bg-background">
