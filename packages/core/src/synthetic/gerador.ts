@@ -186,11 +186,16 @@ export function gerarDados(seed: number, opcoes: OpcoesGeracao = {}): DadosSinte
           texto: perfil.clausulaPrazo(prazoRecursoDias),
           fonte: perfil.fontePrazo,
         },
-        {
-          id: `${id}-recorrivel`,
-          texto: "Glosas por divergência de cobertura são passíveis de recurso.",
-          codigosGlosa: Object.keys(dist.motivos).slice(0, 2),
-        },
+        (() => {
+          // O texto nomeia os códigos que a cláusula cobre, para não prometer um motivo
+          // (ex.: "cobertura") que a glosa citada não tem.
+          const codigos = Object.keys(dist.motivos).slice(0, 2);
+          return {
+            id: `${id}-recorrivel`,
+            texto: `Glosas de código ${codigos.join(" e ")} são passíveis de recurso.`,
+            codigosGlosa: codigos,
+          };
+        })(),
       ],
       regrasRecurso: perfil.regras,
     });
