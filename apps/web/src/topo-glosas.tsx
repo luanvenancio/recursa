@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -372,15 +373,16 @@ function CampoBusca({ valor, mudar }: { valor: string; mudar: (v: string) => voi
     >
       <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <input
+        id="busca-glosas"
         type="text"
         inputMode="search"
         value={valor}
         onChange={(e) => mudar(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Escape" && valor) {
-            e.preventDefault();
-            mudar("");
-          }
+          if (e.key !== "Escape") return;
+          e.preventDefault();
+          if (valor) mudar("");
+          else e.currentTarget.blur();
         }}
         placeholder="Buscar guia, motivo, código ou operadora"
         aria-label="Buscar guia, motivo, código ou operadora"
@@ -395,7 +397,11 @@ function CampoBusca({ valor, mudar }: { valor: string; mudar: (v: string) => voi
         >
           <X className="size-3.5" />
         </button>
-      ) : null}
+      ) : (
+        <Kbd className="hidden sm:inline-flex" aria-hidden="true">
+          /
+        </Kbd>
+      )}
     </div>
   );
 }

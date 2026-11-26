@@ -345,6 +345,7 @@ export function TelaFila() {
       const i = ordem.find((x) => x.itemId === idCursor);
       if (i) abrir(i);
     },
+    "/": () => document.getElementById("busca-glosas")?.focus(),
   });
   useEffect(() => {
     if (!idCursor) return;
