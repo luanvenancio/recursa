@@ -415,6 +415,68 @@
   }
 }
 
+/* Lote importado: canvas onde src/varredura.ts desenha a faixa do glimm (paleta "prism"), por cima
+   das linhas visíveis da fila (o cabeçalho fica de fora). As glosas novas ficam em esqueleto até a crista passar (data-revelado). */
+.lote-faixa {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 10;
+  width: 100%;
+  pointer-events: none;
+}
+/* Confirmação do lote (telas.tsx, AvisoLote): sobe do pé da tela quando a varredura chega lá e
+   desce pelo mesmo caminho. Transição, não keyframes: abrir e fechar se interrompem sem saltar. */
+.pilula-lote {
+  transition: translate 400ms var(--ease-out-forte), opacity 400ms var(--ease-out-forte);
+}
+.pilula-lote[data-aberta="false"] {
+  translate: 0 calc(100% + 1rem);
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 250ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pilula-lote,
+  .pilula-lote[data-aberta="false"] {
+    translate: none;
+    transition: opacity 200ms ease;
+  }
+}
+
+/* O anel em volta do fechar da confirmação se apaga até ela sair sozinha (telas.tsx, PILULA_MS).
+   Com movimento reduzido ele continua: é informação, não enfeite, e não desloca nada. */
+.pilula-anel {
+  animation-name: pilula-anel;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes pilula-anel {
+  to {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Conferindo o lote: o modal some (sem desmontar) e a fila, com a faixa, fica à vista. */
+[data-importando] [data-slot="dialog-overlay"],
+[data-importando] [data-slot="dialog-content"] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+.fila-chegando tr[data-novo]:not([data-revelado]) > td {
+  color: transparent;
+  background: linear-gradient(var(--muted), var(--muted)) no-repeat 0.75rem 50% / 55% 0.5rem;
+}
+.fila-chegando tr[data-novo]:not([data-revelado]) > td > * {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lote-faixa {
+    display: none;
+  }
+}
+
 /*
  * "Antes de aprovar": dezenas de vezes por dia, então movimento curto e quieto, só para a
  * mudança de estado ficar legível. O selo de pronto é o único momento com um pouco mais.
@@ -445,7 +507,8 @@
   }
 }
 .aprova-opcao {
-  transition: background-color 150ms ease, border-color 150ms ease, scale 120ms var(--ease-out-forte);
+  transition: background-color 150ms ease, border-color 150ms ease, scale 120ms
+    var(--ease-out-forte);
 }
 .aprova-opcao:active {
   scale: 0.98;

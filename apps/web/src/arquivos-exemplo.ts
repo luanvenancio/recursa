@@ -1,22 +1,16 @@
-import type { ExemploLote } from "../../api";
-import { type Problema, lerLoteXml } from "../../importar";
+import type { ExemploLote } from "./api";
+import { type Problema, lerLoteXml } from "./importar";
 
 /**
- * PROTÓTIPO (/lab, variantes do "Importar lote"). Os exemplos da API viram "arquivos recebidos":
- * nome de arquivo como o portal da operadora entrega, data de recebimento e números do próprio
- * lote. Nada diz se o arquivo vai passar ou não: isso aparece só ao conferir.
+ * Os exemplos da API viram arquivos para baixar, com o nome que o portal da operadora daria.
+ * Na demo, baixa-se antes e arrasta-se para o painel, como a faturista faria com o lote real.
  */
-export type ArquivoRecebido = {
+export type ArquivoExemplo = {
   id: string;
   operadora: string;
   competencia: string | null;
   nomeLote: string;
   nomeDemonstrativo: string;
-  /** "05/11": quando o demonstrativo chegou (envio do lote + prazo típico de análise). */
-  recebido: string;
-  recebidoIso: string;
-  guias: number;
-  faturado: number;
   exemplo: ExemploLote;
 };
 
@@ -26,16 +20,10 @@ const numero = (id: string) => {
   return String(h).padStart(6, "0");
 };
 
-const somarDias = (iso: string, dias: number) => {
-  const d = new Date(`${iso}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + dias);
-  return d.toISOString().slice(0, 10);
-};
-
-export function arquivosRecebidos(
+export function arquivosExemplo(
   exemplos: readonly ExemploLote[],
   operadoras: ReadonlyMap<string, string>,
-): ArquivoRecebido[] {
+): ArquivoExemplo[] {
   return exemplos
     .map((e) => {
       const lido = lerLoteXml(e.xml);
@@ -44,23 +32,16 @@ export function arquivosRecebidos(
       const curto = op.replace(/^Operadora /, "").toUpperCase();
       const comp = lote?.competencia ?? null;
       const ym = comp?.replace("-", "") ?? "000000";
-      const envio = /<(?:\w+:)?dataRegistroTransacao>([^<]+)</.exec(e.xml)?.[1] ?? "2026-11-01";
-      const recebidoIso = somarDias(envio, 25);
-      const [, mes, dia] = recebidoIso.split("-");
       return {
         id: e.id,
         operadora: op,
         competencia: comp,
         nomeLote: `TISS_${numero(e.id)}_${curto}_${ym}.xml`,
         nomeDemonstrativo: `demonstrativo_${curto}_${ym}.json`,
-        recebido: `${dia}/${mes}`,
-        recebidoIso,
-        guias: lote?.guias.length ?? 0,
-        faturado: lote?.valorFaturado ?? 0,
         exemplo: e,
       };
     })
-    .sort((a, b) => b.recebidoIso.localeCompare(a.recebidoIso));
+    .sort((a, b) => (b.competencia ?? "").localeCompare(a.competencia ?? ""));
 }
 
 /** O mesmo problema em várias guias vira uma linha só: "Falta a indicação clínica em 3 guias". */
@@ -78,20 +59,7 @@ export function agruparPorProblema(ps: readonly Problema[]): GrupoProblema[] {
   return [...grupos.values()].sort((a, b) => a.guias.length - b.guias.length);
 }
 
-export const MESES = [
-  "jan",
-  "fev",
-  "mar",
-  "abr",
-  "mai",
-  "jun",
-  "jul",
-  "ago",
-  "set",
-  "out",
-  "nov",
-  "dez",
-];
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 export const competenciaCurta = (c: string | null) => {
   if (!c) return "";
   const [ano, mes] = c.split("-");
