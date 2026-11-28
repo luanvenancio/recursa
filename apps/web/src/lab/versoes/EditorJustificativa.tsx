@@ -436,7 +436,7 @@ export function EditorJustificativa({
       : `Nenhum fato com ${menu.consulta}`;
 
   return (
-    <div className="rounded-lg border bg-background focus-within:ring-2 focus-within:ring-ring/40">
+    <div className="rounded-lg border bg-background transition-[border-color,box-shadow] duration-150 ease-out has-[.ProseMirror-focused]:border-ring/50 has-[.ProseMirror-focused]:ring-3 has-[.ProseMirror-focused]:ring-ring/15">
       <div className="flex flex-wrap items-center gap-1 border-b px-2 py-1.5">
         <Button size="xs" variant="outline" onClick={inserirBarra}>
           <Link2 data-icon="inline-start" />
