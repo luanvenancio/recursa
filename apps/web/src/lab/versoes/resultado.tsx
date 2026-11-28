@@ -199,9 +199,24 @@ export const RESULTADOS = {
 export function Panorama({ d }: { d: Dinheiro }) {
   const partes = fatias(d);
   const itens = [
-    { rotulo: "Recuperado", centavos: d.recuperado, cor: "bg-success" },
-    { rotulo: "Ainda em jogo", centavos: d.emJogo, cor: "bg-primary" },
-    { rotulo: "Perdido", centavos: d.perdido, cor: "bg-destructive" },
+    {
+      rotulo: "Recuperado",
+      centavos: d.recuperado,
+      cor: "bg-success",
+      dica: "Pago pela operadora após recurso",
+    },
+    {
+      rotulo: "Ainda em jogo",
+      centavos: d.emJogo,
+      cor: "bg-primary",
+      dica: "Glosas ainda no prazo, sem recurso",
+    },
+    {
+      rotulo: "Perdido",
+      centavos: d.perdido,
+      cor: "bg-destructive",
+      dica: "Prazo de recurso vencido, negado ou pago a menos",
+    },
   ];
   return (
     <section aria-label="Onde está o dinheiro das glosas">
@@ -216,7 +231,7 @@ export function Panorama({ d }: { d: Dinheiro }) {
       </div>
       <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
         {itens.map((i) => (
-          <div key={i.rotulo} className="flex items-center gap-1.5">
+          <div key={i.rotulo} className="flex items-center gap-1.5" title={i.dica}>
             <span className={`size-1.5 rounded-full ${i.cor}`} aria-hidden="true" />
             <dt>{i.rotulo}</dt>
             <dd className="font-medium tabular-nums text-foreground">{reais(i.centavos)}</dd>

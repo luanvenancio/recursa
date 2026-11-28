@@ -1,30 +1,41 @@
-import { Button } from "@/components/ui/button";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+} from "@/components/reui/data-grid/data-grid";
+import { DataGridScrollArea } from "@/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { Banknote, Building2, Clock, FileText, Hash, TrendingUp } from "lucide-react";
-import type { ReactNode } from "react";
+import {
+  type ColumnDef,
+  type SortingState,
+  createColumnHelper,
+  useTable,
+} from "@tanstack/react-table";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Banknote,
+  Building2,
+  Clock,
+  FileText,
+  Hash,
+  TrendingUp,
+} from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { ItemFila } from "../../api";
-import { rotuloOperadora } from "../../modelo-fila";
+import { OperadoraRotulo, nomeOperadora } from "../../operadoras";
 import { motivoDe } from "../motivos";
-import { Chance, Moeda, Operadora, Prazo, reais } from "./comuns";
+import { Chance, Moeda, Prazo, reais } from "./comuns";
 import { agrupar, retornoEsperado, soma } from "./regras";
 
 /**
- * PROTÓTIPO (/lab/versoes). Tabela de glosas agrupada por recomendação, no estilo do Attio.
- * Cada tipo de dado tem a sua forma: identificador em coluna própria e alinhada, dinheiro
- * em colunas à direita com a vírgula alinhada, operadora com ícone, prazo curto em pílula
- * amarela (o resto em texto). Pergunta: dá para ler "vale recorrer / não
- * compensa" e o prazo em 5 segundos, sem clicar?
+ * Tabela de glosas sobre o Data Grid do ReUI (TanStack Table): cada coluna tem largura e
+ * mínimo próprios, o Motivo absorve o espaço que sobra, e todo texto corta com "…" dentro
+ * da célula em vez de invadir a vizinha. Ordem: as que valem recorrer, depois as que não
+ * compensam (abaixo do corte), separadas por um filete tracejado.
  */
 export type PropsTabela = {
   itens: ItemFila[];
@@ -43,227 +54,243 @@ export type PropsTabela = {
   onIntencao?: ((i: ItemFila) => void) | undefined;
   /** Glosas que acabaram de chegar num lote importado, para marcar a linha. */
   novos?: ReadonlySet<string> | undefined;
+  /** Ordem visível mudou (ordenação por coluna): para J/K seguir o que está na tela. */
+  onOrdem?: ((ids: string[]) => void) | undefined;
   /** O que mostrar quando não há glosas (ex.: chamada para importar o primeiro lote). */
   vazio?: ReactNode;
 };
 
-const guia = (i: ItemFila) => i.guiaNumero.split("-").at(-1);
-const nomeOperadora = (id: string) => rotuloOperadora(id).replace(/^Operadora /, "");
-const indiceOperadora = (id: string) => [...id].reduce((s, c) => s + c.charCodeAt(0), 0);
+type Linha = ItemFila & { ehVale: boolean };
+
+const guia = (i: ItemFila) => i.guiaNumero.split("-").at(-1) ?? i.guiaNumero;
 const somaRetorno = (xs: readonly ItemFila[]) => xs.reduce((s, i) => s + retornoEsperado(i), 0);
+const glosas = (n: number) => `${n} ${n === 1 ? "glosa" : "glosas"}`;
 
-const celula = "h-8 px-3 py-0 text-corpo";
-const direita = "text-right tabular-nums";
+/** Cabeçalho: ícone + rótulo; com dica, o rótulo ganha sublinhado pontilhado e tooltip. */
+type Ordenavel = {
+  getIsSorted: () => false | "asc" | "desc";
+  getToggleSortingHandler: () => ((e: unknown) => void) | undefined;
+};
 
+/**
+ * Cabeçalho: ícone + rótulo, e o próprio cabeçalho ordena (clique: crescente, decrescente,
+ * volta à ordem da fila). A seta só aparece na coluna ordenada ou ao passar o mouse.
+ */
 function Cab({
   icone: Icone,
   children,
-  className,
   dica,
-  alinhar,
+  direita,
+  column,
 }: {
   icone: typeof FileText;
-  children: ReactNode;
-  className?: string;
-  /** Explicação curta do termo, para quem não é do faturamento. */
+  children: string;
   dica?: string;
-  alinhar?: "direita";
+  direita?: boolean;
+  column: Ordenavel;
 }) {
-  const rotulo = dica ? (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="cursor-help underline decoration-dotted decoration-muted-foreground/60 underline-offset-4">
-          {children}
-        </span>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" className="max-w-56">
-        {dica}
-      </TooltipContent>
-    </Tooltip>
-  ) : (
-    children
+  const ordem = column.getIsSorted();
+  const Seta = ordem === "asc" ? ArrowUp : ordem === "desc" ? ArrowDown : ArrowUpDown;
+  const botao = (
+    <button
+      type="button"
+      onClick={column.getToggleSortingHandler()}
+      aria-label={`Ordenar por ${children}`}
+      className={cn(
+        "group/cab -mx-1.5 flex min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs font-medium outline-none transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+        ordem ? "text-foreground" : "text-muted-foreground",
+      )}
+    >
+      <Icone className="size-3.5 shrink-0" aria-hidden="true" />
+      <span
+        className={cn(
+          "truncate",
+          dica && "underline decoration-dotted decoration-muted-foreground/60 underline-offset-4",
+        )}
+      >
+        {children}
+      </span>
+      <Seta
+        aria-hidden="true"
+        className={cn(
+          "size-3 shrink-0 transition-opacity",
+          ordem ? "opacity-100" : "opacity-0 group-hover/cab:opacity-60",
+        )}
+      />
+    </button>
   );
   return (
-    <TableHead className={cn("h-8 px-3 text-xs font-medium text-muted-foreground", className)}>
-      <span className={cn("inline-flex items-center gap-1.5", alinhar && "w-full justify-end")}>
-        <Icone className="size-3.5 shrink-0" aria-hidden="true" />
-        {rotulo}
-      </span>
-    </TableHead>
+    <span className={cn("flex min-w-0 items-center", direita && "justify-end")}>
+      {dica ? (
+        <Tooltip>
+          <TooltipTrigger asChild>{botao}</TooltipTrigger>
+          <TooltipContent side="bottom" className="max-w-56">
+            {dica}
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        botao
+      )}
+    </span>
   );
 }
 
-function Cabecalho() {
-  return (
-    <TableHeader>
-      <TableRow className="hover:bg-transparent">
-        <Cab icone={Hash} className="w-16">
+/** Texto que corta com "…" e mostra o inteiro no title. */
+const Corta = ({ texto, className }: { texto: string; className?: string }) => (
+  <span className={cn("block truncate", className)} title={texto}>
+    {texto}
+  </span>
+);
+
+const col = createColumnHelper<typeof dataGridFeatures, Linha>();
+const celula = "px-3 py-0 h-8 text-corpo overflow-hidden";
+const direita = "text-right tabular-nums";
+
+// biome-ignore lint/suspicious/noExplicitAny: colunas com tipos de valor diferentes (padrão do TanStack)
+type Coluna = ColumnDef<typeof dataGridFeatures, Linha, any>;
+
+function colunas(link: PropsTabela["link"]): Coluna[] {
+  return [
+    col.accessor((i) => guia(i), {
+      id: "guia",
+      header: ({ column }) => (
+        <Cab column={column} icone={Hash}>
           Guia
         </Cab>
-        <Cab icone={FileText}>Motivo da glosa</Cab>
-        <Cab icone={Building2} className="w-28">
+      ),
+      cell: ({ row }) => {
+        const conteudo = <span className="tabular-nums">{guia(row.original)}</span>;
+        return link ? link(row.original, conteudo) : conteudo;
+      },
+      size: 84,
+      minSize: 72,
+      meta: { headerTitle: "Guia", cellClassName: celula },
+    }),
+    col.accessor((i) => motivoDe(i), {
+      id: "motivo",
+      header: ({ column }) => (
+        <Cab column={column} icone={FileText}>
+          Motivo da glosa
+        </Cab>
+      ),
+      cell: ({ getValue }) => <Corta texto={getValue()} />,
+      size: 280,
+      minSize: 180,
+      meta: { headerTitle: "Motivo da glosa", cellClassName: celula, fillWidth: true },
+    }),
+    col.accessor((i) => nomeOperadora(i.operadoraId), {
+      id: "operadora",
+      header: ({ column }) => (
+        <Cab column={column} icone={Building2}>
           Operadora
         </Cab>
+      ),
+      cell: ({ row }) => <OperadoraRotulo id={row.original.operadoraId} />,
+      size: 176,
+      minSize: 150,
+      meta: { headerTitle: "Operadora", cellClassName: celula },
+    }),
+    col.accessor("valorGlosado", {
+      id: "valor",
+      header: ({ column }) => (
         <Cab
+          column={column}
           icone={Banknote}
-          className="w-28"
-          alinhar="direita"
+          direita
           dica="Glosa é o valor que a operadora recusou pagar neste item."
         >
           Valor glosado
         </Cab>
+      ),
+      cell: ({ getValue }) => <Moeda centavos={getValue()} />,
+      size: 140,
+      minSize: 136,
+      meta: { headerTitle: "Valor glosado", cellClassName: cn(celula, direita) },
+    }),
+    col.accessor((i) => retornoEsperado(i), {
+      id: "retorno",
+      header: ({ column }) => (
         <Cab
+          column={column}
           icone={TrendingUp}
-          className="w-36"
-          alinhar="direita"
+          direita
           dica="Valor glosado × chance de recuperar. A chance vem do motivo, do histórico com a operadora e da reincidência."
         >
           Retorno esperado
         </Cab>
-        <Cab icone={Clock} className="w-20" dica="Dias que restam para recorrer, pelo contrato.">
+      ),
+      cell: ({ row, getValue }) => (
+        <span className="inline-flex items-baseline justify-end gap-2">
+          <span className={row.original.ehVale ? "font-medium" : undefined}>
+            <Moeda centavos={getValue()} />
+          </span>
+          <span className="w-8 text-left text-xs">
+            <Chance chance={row.original.chance} />
+          </span>
+        </span>
+      ),
+      size: 184,
+      minSize: 176,
+      meta: { headerTitle: "Retorno esperado", cellClassName: cn(celula, direita) },
+    }),
+    col.accessor("diasRestantes", {
+      id: "prazo",
+      header: ({ column }) => (
+        <Cab column={column} icone={Clock} dica="Dias que restam para recorrer, pelo contrato.">
           Prazo
         </Cab>
-        <TableHead className="hidden w-24 lg:table-cell" />
-      </TableRow>
-    </TableHeader>
-  );
+      ),
+      cell: ({ getValue }) => <Prazo dias={getValue()} />,
+      size: 108,
+      minSize: 104,
+      meta: { headerTitle: "Prazo", cellClassName: celula },
+    }),
+  ];
 }
 
-/** Linha de totais com os valores sob as colunas de dinheiro (como o "Add calculation"). */
-function Totais({
-  rotulo,
-  itens,
-  tom,
-}: {
-  rotulo: ReactNode;
-  itens: ItemFila[];
-  tom?: string;
-}) {
-  return (
-    <>
-      <TableCell colSpan={3} className={cn("h-8 px-3 py-0 text-xs", tom)}>
-        {rotulo}
-      </TableCell>
-      <TableCell className={cn("h-8 px-3 py-0 text-xs", direita, tom)}>
-        <Moeda centavos={soma(itens)} />
-      </TableCell>
-      <TableCell className={cn("h-8 px-3 py-0 text-xs", direita, tom)}>
-        <Moeda centavos={somaRetorno(itens)} />
-      </TableCell>
-      <TableCell colSpan={2} />
-    </>
-  );
+/**
+ * Estado por linha (cursor do teclado, aberta, não compensa, primeira abaixo do corte) vai
+ * por CSS sobre o `data-row-id` que o grid já põe em cada <tr>: o grid fica intocado.
+ */
+function estilos(
+  escopo: string,
+  d: {
+    cursorId: string | null | undefined;
+    abertoId: string | null;
+    /** Para a linha do corte (vazio quando a tabela está ordenada por coluna). */
+    naoCompensa: readonly ItemFila[];
+    /** Linhas em cinza: as que não compensam, ordenadas ou não. */
+    cinza: readonly ItemFila[];
+  },
+) {
+  const sel = (id: string) => `.${escopo} tr[data-row-id="${CSS.escape(id)}"]`;
+  // Divisores de coluna: só um traço curto no cabeçalho, ao passar o mouse (para redimensionar).
+  const alca = `.${escopo} [data-slot="data-grid-table-resize-handle"]`;
+  const regras: string[] = [
+    `${alca}::before{top:30%!important;bottom:30%!important;opacity:0;transition:opacity .15s}`,
+    `.${escopo} thead th:hover ${alca}::before,${alca}:hover::before{opacity:1}`,
+    // O grid reserva 32px à direita da última coluna; aqui a última é o Prazo, curto.
+    `.${escopo} tr>:nth-last-child(2){padding-inline-end:12px!important}`,
+    // Cabeçalho não pinta a linha inteira no hover: só o botão da coluna, no tom das linhas.
+    `.${escopo} thead tr:hover{background:transparent}`,
+  ];
+  for (const i of d.cinza) regras.push(`${sel(i.itemId)} td{color:var(--muted-foreground)}`);
+  const primeira = d.naoCompensa[0];
+  if (primeira)
+    regras.push(
+      `${sel(primeira.itemId)} td{border-top:1px solid color-mix(in oklab,var(--foreground) 18%,transparent)}`,
+    );
+  if (d.abertoId) regras.push(`${sel(d.abertoId)}{background:var(--muted)}`);
+  if (d.cursorId)
+    regras.push(
+      `${sel(d.cursorId)}{background:var(--muted)}`,
+      `${sel(d.cursorId)} td:first-child{box-shadow:inset 2px 0 0 var(--primary)}`,
+    );
+  return regras.join(" ");
 }
 
-function Rodape({ itens }: { itens: ItemFila[] }) {
-  return (
-    <TableFooter>
-      <TableRow className="hover:bg-transparent">
-        <Totais
-          tom="font-normal text-muted-foreground"
-          rotulo={
-            <>
-              <span className="font-medium tabular-nums text-foreground">{itens.length}</span>{" "}
-              glosas, soma
-            </>
-          }
-          itens={itens}
-        />
-      </TableRow>
-    </TableFooter>
-  );
-}
+const ESCOPO = "tabela-glosas";
 
-function Linha({
-  i,
-  ehVale,
-  onAbrir,
-  abertoId,
-  cursor,
-  link,
-  onIntencao,
-  novo,
-}: {
-  i: ItemFila;
-  novo: boolean;
-  ehVale: boolean;
-  onAbrir: PropsTabela["onAbrir"];
-  abertoId: string | null;
-  cursor: boolean;
-  link: PropsTabela["link"];
-  onIntencao: PropsTabela["onIntencao"];
-}) {
-  return (
-    <TableRow
-      id={`glosa-${i.itemId}`}
-      data-state={abertoId === i.itemId ? "selected" : undefined}
-      data-cursor={cursor ? "" : undefined}
-      data-novo={novo ? "" : undefined}
-      aria-current={cursor ? "true" : undefined}
-      onClick={() => onAbrir(i)}
-      onPointerEnter={onIntencao ? () => onIntencao(i) : undefined}
-      className={cn(
-        "group/linha cursor-pointer scroll-my-10",
-        "data-[novo]:bg-info/5",
-        "data-[cursor]:bg-muted data-[cursor]:shadow-[inset_2px_0_0_var(--primary)]",
-        !ehVale && "text-muted-foreground",
-      )}
-    >
-      <TableCell className={cn(celula, "tabular-nums")}>
-        {link ? link(i, guia(i)) : guia(i)}
-      </TableCell>
-      <TableCell className={cn(celula, "truncate")}>{motivoDe(i.codigoGlosa)}</TableCell>
-      <TableCell className={celula}>
-        <Operadora nome={nomeOperadora(i.operadoraId)} indice={indiceOperadora(i.operadoraId)} />
-      </TableCell>
-      <TableCell className={cn(celula, direita)}>
-        <Moeda centavos={i.valorGlosado} />
-      </TableCell>
-      <TableCell className={cn(celula, direita, ehVale && "font-medium")}>
-        <Moeda centavos={retornoEsperado(i)} />
-        <span className="ml-2 inline-block w-8 text-left text-xs">
-          <Chance chance={i.chance} />
-        </span>
-      </TableCell>
-      <TableCell className={celula}>
-        <Prazo dias={i.diasRestantes} />
-      </TableCell>
-      <TableCell className={cn(celula, "hidden text-right lg:table-cell")}>
-        <Button
-          size="xs"
-          variant={ehVale ? "outline" : "ghost"}
-          className="opacity-0 transition-opacity group-hover/linha:opacity-100 focus-visible:opacity-100"
-          onFocus={onIntencao ? () => onIntencao(i) : undefined}
-          onClick={(e) => {
-            e.stopPropagation();
-            onAbrir(i);
-          }}
-        >
-          {ehVale ? "Recorrer" : "Mesmo assim"}
-        </Button>
-      </TableCell>
-    </TableRow>
-  );
-}
-
-function Vazio() {
-  return (
-    <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-      Nenhuma glosa na fila. Envie um lote para começar.
-    </p>
-  );
-}
-
-function Moldura({ children }: { children: ReactNode }) {
-  return (
-    <ScrollArea className="rounded-lg border bg-background">
-      <Table className="min-w-[760px] table-fixed">{children}</Table>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
-  );
-}
-
-/** Lista única, com uma divisória no ponto do corte (a versão B, aprovada). */
 export function Tabela({
   itens,
   corte,
@@ -274,42 +301,117 @@ export function Tabela({
   onIntencao,
   novos,
   vazio,
+  onOrdem,
 }: PropsTabela) {
   const { vale, naoCompensa } = agrupar(itens, corte);
-  if (itens.length === 0) return vazio ?? <Vazio />;
+  const dados = useMemo<Linha[]>(
+    () => [
+      ...vale.map((i) => ({ ...i, ehVale: true })),
+      ...naoCompensa.map((i) => ({ ...i, ehVale: false })),
+    ],
+    [vale, naoCompensa],
+  );
+  const columns = useMemo(() => colunas(link), [link]);
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const table = useTable({
+    features: dataGridFeatures,
+    columns,
+    data: dados,
+    getRowId: (i) => i.itemId,
+    // A fila é uma lista só, sem páginas: a ordem é a do trabalho (J/K percorre tudo).
+    state: { sorting },
+    onSortingChange: setSorting,
+    initialState: { pagination: { pageIndex: 0, pageSize: Number.MAX_SAFE_INTEGER } },
+  });
+  const ordenado = sorting.length > 0;
+  const idsVisiveis = table
+    .getRowModel()
+    .rows.map((r) => r.id)
+    .join("|");
+  useEffect(() => {
+    onOrdem?.(idsVisiveis ? idsVisiveis.split("|") : []);
+  }, [idsVisiveis, onOrdem]);
 
-  const linha = (i: ItemFila, ehVale: boolean) => (
-    <Linha
-      key={i.itemId}
-      i={i}
-      ehVale={ehVale}
-      onAbrir={onAbrir}
-      abertoId={abertoId}
-      cursor={cursorId === i.itemId}
-      link={link}
-      onIntencao={onIntencao}
-      novo={novos?.has(i.itemId) ?? false}
-    />
+  if (itens.length === 0) return <>{vazio ?? null}</>;
+
+  const porId = new Map(dados.map((i) => [i.itemId, i]));
+  const total = (xs: readonly ItemFila[]) => (
+    <>
+      <td className="h-9 px-3 text-right text-xs tabular-nums text-muted-foreground">
+        <Moeda centavos={soma(xs)} />
+      </td>
+      <td className="h-9 px-3 text-right text-xs tabular-nums text-muted-foreground">
+        <span className="inline-flex items-baseline justify-end gap-2">
+          <Moeda centavos={somaRetorno(xs)} />
+          <span className="w-8" />
+        </span>
+      </td>
+      <td />
+    </>
   );
 
   return (
-    <Moldura>
-      <Cabecalho />
-      <TableBody>
-        {vale.map((i) => linha(i, true))}
-        {naoCompensa.length > 0 ? (
-          <TableRow className="border-y border-dashed bg-muted/50 hover:bg-muted/50">
-            <TableCell colSpan={7} className="h-8 px-3 py-0 text-xs text-muted-foreground">
-              Daqui para baixo, o retorno esperado é menor que{" "}
-              <span className="font-medium text-foreground">{reais(corte)}</span>:{" "}
-              {naoCompensa.length} {naoCompensa.length === 1 ? "glosa" : "glosas"},{" "}
-              {reais(soma(naoCompensa))} glosados no total.
-            </TableCell>
-          </TableRow>
-        ) : null}
-        {naoCompensa.map((i) => linha(i, false))}
-      </TableBody>
-      <Rodape itens={itens} />
-    </Moldura>
+    <div
+      className={ESCOPO}
+      onPointerOver={
+        onIntencao
+          ? (e) => {
+              const id = (e.target as HTMLElement)
+                .closest("tr[data-row-id]")
+                ?.getAttribute("data-row-id");
+              const i = id ? porId.get(id) : undefined;
+              if (i) onIntencao(i);
+            }
+          : undefined
+      }
+    >
+      <style>
+        {estilos(ESCOPO, {
+          cursorId,
+          abertoId,
+          naoCompensa: ordenado ? [] : naoCompensa,
+          cinza: naoCompensa,
+        })}
+      </style>
+      <DataGrid
+        table={table}
+        recordCount={dados.length}
+        onRowClick={(i) => onAbrir(i)}
+        getRowStatus={(i) => (novos?.has(i.itemId) ? "new" : undefined)}
+        tableLayout={{
+          dense: true,
+          rowBorder: true,
+          headerBackground: false,
+          width: "fixed",
+          columnsResizable: true,
+        }}
+        tableClassNames={{ rowNew: "bg-info/5" }}
+      >
+        <DataGridContainer className="rounded-lg border bg-background">
+          <DataGridScrollArea>
+            <DataGridTable
+              footerContent={
+                <tr className="bg-muted/30">
+                  <td colSpan={3} className="h-9 px-3 text-xs text-muted-foreground">
+                    <span className="font-medium tabular-nums text-foreground">
+                      {glosas(itens.length)}
+                    </span>
+                    {naoCompensa.length > 0 ? (
+                      <>
+                        {" "}
+                        · {vale.length} valem recorrer · {naoCompensa.length} abaixo de{" "}
+                        {reais(corte)}
+                        {ordenado ? "" : " (abaixo da linha)"}
+                      </>
+                    ) : null}
+                  </td>
+                  {total(itens)}
+                </tr>
+              }
+            />
+          </DataGridScrollArea>
+        </DataGridContainer>
+      </DataGrid>
+    </div>
   );
 }

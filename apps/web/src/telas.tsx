@@ -1,3 +1,12 @@
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -16,9 +25,14 @@ import {
   Banknote,
   Check,
   ChevronsUpDown,
+  FileCheck2,
+  Inbox,
   Menu,
   Receipt,
   RotateCcw,
+  RotateCw,
+  SearchX,
+  TriangleAlert,
   Upload as UploadIcon,
   X,
 } from "lucide-react";
@@ -30,10 +44,10 @@ import { useDados } from "./dados";
 import { PrimeiroUsoVariantes, comVariante } from "./lab/primeiro-uso/Variantes";
 import { PaginaRevisao } from "./lab/versoes/PaginaRevisao";
 import { reais } from "./lab/versoes/comuns";
-import { CORTE_PADRAO, JANELA_URGENTE_DIAS, agrupar } from "./lab/versoes/regras";
+import { CORTE_PADRAO, agrupar } from "./lab/versoes/regras";
 import { Panorama, RESULTADOS } from "./lab/versoes/resultado";
 import { Tabela } from "./lab/versoes/tabela";
-import { rotuloOperadora } from "./modelo-fila";
+import { casaBusca, rotuloOperadora } from "./modelo-fila";
 import { type ResumoLoteNaFila, resumoLoteNaFila } from "./modelos";
 import { NumeroAnimado } from "./numero-animado";
 import { BarraGlosas, type Filtros, TopoGlosas } from "./topo-glosas";
@@ -44,24 +58,18 @@ import { useVarredura } from "./varredura";
 const rotaGlosas = getRouteApi("/_app/glosas");
 const rotaRevisao = getRouteApi("/_app/glosas/$itemId");
 
-const nomeCurto = (id: string) => rotuloOperadora(id).replace(/^Operadora /, "");
-
 /** Glosas na ordem em que a faturista as percorre: a da tabela, com os filtros da URL. */
 function useOrdem() {
   const { fila } = useDados();
-  const { operadora, corte = CORTE_PADRAO, busca, vencendo, lote, novas } = rotaGlosas.useSearch();
+  const { operadora, corte = CORTE_PADRAO, busca, prazo, lote, novas } = rotaGlosas.useSearch();
   return useMemo(() => {
     const ativa = fila?.ativa ?? [];
-    const q = busca?.trim().toLowerCase() ?? "";
     const itens = ativa.filter(
       (i) =>
         (!novas || !lote || i.loteId === lote) &&
         (!operadora || i.operadoraId === operadora) &&
-        (!vencendo || i.diasRestantes <= JANELA_URGENTE_DIAS) &&
-        (!q ||
-          i.guiaNumero.toLowerCase().includes(q) ||
-          i.codigoGlosa.toLowerCase().includes(q) ||
-          nomeCurto(i.operadoraId).toLowerCase().includes(q)),
+        (prazo === undefined || i.diasRestantes <= prazo) &&
+        casaBusca(i, busca ?? ""),
     );
     const { vale, naoCompensa } = agrupar(itens, corte);
     return {
@@ -71,9 +79,9 @@ function useOrdem() {
       operadora,
       corte,
       busca: busca ?? "",
-      vencendo: vencendo ?? false,
+      prazo: prazo ?? null,
     };
-  }, [fila, operadora, corte, busca, vencendo, lote, novas]);
+  }, [fila, operadora, corte, busca, prazo, lote, novas]);
 }
 
 /** Abre uma glosa. Os filtros vão junto (retainSearchParams em rotas.tsx). */
@@ -83,10 +91,23 @@ function useAbrirGlosa() {
 }
 
 function Alerta({ children }: { children: ReactNode }) {
+  const { carregar } = useDados();
   return (
-    <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-corpo text-destructive">
-      {children}
-    </p>
+    <Empty role="alert" className="border border-destructive/30">
+      <EmptyHeader>
+        <EmptyMedia variant="icon" className="bg-destructive/10 text-destructive">
+          <TriangleAlert />
+        </EmptyMedia>
+        <EmptyTitle>Não deu para carregar as glosas</EmptyTitle>
+        <EmptyDescription>{children}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button variant="outline" size="sm" onClick={() => void carregar()}>
+          <RotateCw data-icon="inline-start" aria-hidden="true" />
+          Tentar de novo
+        </Button>
+      </EmptyContent>
+    </Empty>
   );
 }
 
@@ -108,7 +129,18 @@ function Rolagem({ children }: { children: ReactNode }) {
 function Carregando({ children = "Carregando as glosas…" }: { children?: ReactNode }) {
   const { erro } = useDados();
   if (erro) return null;
-  return <output className="block text-corpo text-muted-foreground">{children}</output>;
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Spinner />
+        </EmptyMedia>
+        <EmptyDescription>
+          <output>{children}</output>
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
 }
 
 function Item({
@@ -277,7 +309,15 @@ export function Shell() {
 /** /glosas: o topo com o dinheiro e a fila, com filtros na URL e navegação por teclado. */
 export function TelaFila() {
   const { dinheiro, cache, ultimaAberta, fila, cliente, carregar } = useDados();
-  const { ativa, itens, ordem, operadora, corte, busca, vencendo } = useOrdem();
+  const { ativa, itens, ordem: ordemFila, operadora, corte, busca, prazo } = useOrdem();
+  // Com a tabela ordenada por coluna, J/K seguem a ordem da tela, não a da fila.
+  const [idsTela, setIdsTela] = useState<string[] | null>(null);
+  const ordem = useMemo(() => {
+    if (!idsTela || idsTela.length !== ordemFila.length) return ordemFila;
+    const porId = new Map(ordemFila.map((i) => [i.itemId, i]));
+    const r = idsTela.flatMap((id) => porId.get(id) ?? []);
+    return r.length === ordemFila.length ? r : ordemFila;
+  }, [idsTela, ordemFila]);
   const { importar, lote, sem, novas } = rotaGlosas.useSearch();
   const resumoLote = lote && fila ? resumoLoteNaFila(fila, lote) : null;
   // Lote aceito nesta visita: só ele ganha o efeito de chegada (recarregar a página não repete).
@@ -333,17 +373,20 @@ export function TelaFila() {
       const i = ordem.find((x) => x.itemId === idCursor);
       if (i) abrir(i);
     },
+    "/": () => document.getElementById("busca-glosas")?.focus(),
   });
   useEffect(() => {
     if (!idCursor) return;
-    document.getElementById(`glosa-${idCursor}`)?.scrollIntoView({ block: "nearest" });
+    document
+      .querySelector(`tr[data-row-id="${CSS.escape(idCursor)}"]`)
+      ?.scrollIntoView({ block: "nearest" });
   }, [idCursor]);
 
   const filtrar = (busca: {
     operadora?: string | undefined;
     corte?: number | undefined;
     busca?: string | undefined;
-    vencendo?: boolean | undefined;
+    prazo?: number | undefined;
     importar?: boolean | undefined;
     lote?: string | undefined;
     novas?: boolean | undefined;
@@ -354,13 +397,13 @@ export function TelaFila() {
     ativa,
     itens,
     operadoras,
-    f: { operadora: operadora ?? null, corte, busca, vencendo },
+    f: { operadora: operadora ?? null, corte, busca, prazo },
     set: (p: Partial<Filtros>) =>
       filtrar({
         ...("operadora" in p ? { operadora: p.operadora ?? undefined } : {}),
         ...("corte" in p ? { corte: p.corte } : {}),
         ...("busca" in p ? { busca: p.busca || undefined } : {}),
-        ...("vencendo" in p ? { vencendo: p.vencendo || undefined } : {}),
+        ...("prazo" in p ? { prazo: p.prazo ?? undefined } : {}),
       }),
     abrir,
     importar: abrirImportar,
@@ -448,22 +491,16 @@ export function TelaFila() {
               </Link>
             )}
             novos={novos}
+            onOrdem={setIdsTela}
             vazio={
               ativa.length === 0 ? (
                 <FilaVazia onImportar={abrirImportar} />
               ) : (
-                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center">
-                  <p className="text-sm font-medium">Nenhuma glosa com esses filtros</p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      filtrar({ operadora: undefined, busca: undefined, vencendo: undefined })
-                    }
-                  >
-                    Limpar filtros
-                  </Button>
-                </div>
+                <SemResultado
+                  onLimpar={() =>
+                    filtrar({ operadora: undefined, busca: undefined, prazo: undefined })
+                  }
+                />
               )
             }
           />
@@ -541,15 +578,22 @@ export function TelaRevisao() {
 export function ForaDaFila() {
   return (
     <Rolagem>
-      <div className="mx-auto max-w-md space-y-3 py-16 text-center">
-        <p className="text-destaque font-medium">Essa glosa não está mais na fila</p>
-        <p className="text-corpo text-muted-foreground">
-          O recurso dela já foi enviado ou o prazo de recurso acabou.
-        </p>
-        <Button variant="outline" asChild>
-          <Link to="/glosas">Voltar às glosas</Link>
-        </Button>
-      </div>
+      <Empty className="mx-auto max-w-lg border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <FileCheck2 />
+          </EmptyMedia>
+          <EmptyTitle>Essa glosa não está mais na fila</EmptyTitle>
+          <EmptyDescription>
+            O recurso dela já foi enviado ou o prazo de recurso acabou.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/glosas">Voltar às glosas</Link>
+          </Button>
+        </EmptyContent>
+      </Empty>
     </Rolagem>
   );
 }
@@ -739,16 +783,42 @@ function AvisoLote({
 
 function FilaVazia({ onImportar }: { onImportar: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center">
-      <p className="text-sm font-medium">Nenhuma glosa na fila</p>
-      <p className="max-w-sm text-corpo text-muted-foreground">
-        Importe um lote faturado com o demonstrativo da operadora. As glosas aparecem aqui,
-        ordenadas pelo que vale recorrer.
-      </p>
-      <Button size="sm" className="mt-2" onClick={onImportar}>
-        <UploadIcon data-icon="inline-start" aria-hidden="true" />
-        Importar lote
-      </Button>
-    </div>
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Inbox />
+        </EmptyMedia>
+        <EmptyTitle>Nenhuma glosa na fila</EmptyTitle>
+        <EmptyDescription>
+          Importe o lote faturado e o demonstrativo da operadora. As glosas aparecem aqui, na ordem
+          em que vale recorrer.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button size="sm" onClick={onImportar}>
+          <UploadIcon data-icon="inline-start" aria-hidden="true" />
+          Importar lote
+        </Button>
+      </EmptyContent>
+    </Empty>
+  );
+}
+
+function SemResultado({ onLimpar }: { onLimpar: () => void }) {
+  return (
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <SearchX />
+        </EmptyMedia>
+        <EmptyTitle>Nenhuma glosa com esses filtros</EmptyTitle>
+        <EmptyDescription>Mude a busca ou o prazo, ou volte a ver a fila inteira.</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button variant="outline" size="sm" onClick={onLimpar}>
+          Limpar filtros
+        </Button>
+      </EmptyContent>
+    </Empty>
   );
 }

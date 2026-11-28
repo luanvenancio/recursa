@@ -1,3 +1,5 @@
+import { motivoDe } from "./lab/motivos";
+import { nomeOperadora } from "./operadoras";
 import type { Fila, ItemFila, ResumoFila } from "./api";
 
 export type NivelUrgencia = "alta" | "media" | "baixa" | "expirado";
@@ -41,11 +43,8 @@ export function formatarReais(centavos: number): string {
   return `${sinal}R$ ${reais},${String(abs % 100).padStart(2, "0")}`;
 }
 
-/** "op-alfa" → "Operadora Alfa" (a API só expõe o id da operadora). */
-export function rotuloOperadora(id: string): string {
-  const nome = id.replace(/^op-/, "");
-  return `Operadora ${nome.charAt(0).toUpperCase()}${nome.slice(1)}`;
-}
+/** "op-alfa" → "Vértice Saúde" (nomes fictícios em operadoras.tsx). */
+export const rotuloOperadora = (id: string): string => nomeOperadora(id);
 
 const plural = (n: number) => (n === 1 ? "dia" : "dias");
 
@@ -114,6 +113,24 @@ export function filtrarPorOperadora(
   operadoraId: string | null,
 ): LinhaFila[] {
   return operadoraId === null ? [...linhas] : linhas.filter((l) => l.operadoraId === operadoraId);
+}
+
+const semAcento = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
+/**
+ * A busca de /glosas: guia, código, motivo ou operadora, como aparecem na tabela. Sem
+ * diferença de acento nem de maiúscula ("ipe" acha "Ipê Saúde"). Busca vazia casa tudo.
+ */
+export function casaBusca(i: ItemFila, busca: string): boolean {
+  const q = semAcento(busca.trim());
+  if (!q) return true;
+  return [i.guiaNumero, i.codigoGlosa, motivoDe(i), nomeOperadora(i.operadoraId)].some(
+    (campo) => semAcento(campo).includes(q),
+  );
 }
 
 /** Modelo da tela da fila. Não reordena: a ordem é a do domínio (score). */
