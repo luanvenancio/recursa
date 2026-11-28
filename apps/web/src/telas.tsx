@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -7,6 +6,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Sheet,
@@ -15,7 +16,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Spinner } from "@/components/ui/spinner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   Link,
@@ -29,8 +29,6 @@ import {
   Banknote,
   ChevronsUpDown,
   FileCheck2,
-  FolderOpen,
-  Gauge,
   Inbox,
   Menu,
   Receipt,
@@ -53,8 +51,8 @@ import { Panorama, RESULTADOS } from "./lab/versoes/resultado";
 import { Tabela } from "./lab/versoes/tabela";
 import { casaBusca, rotuloOperadora } from "./modelo-fila";
 import { type ResumoLoteNaFila, resumoLoteNaFila } from "./modelos";
-import { NumeroAnimado } from "./numero-animado";
 import { BarraGlosas, type Filtros, TopoGlosas } from "./topo-glosas";
+import { NumeroAnimado } from "./numero-animado";
 
 /** Telas do app principal (visual aprovado no lab: topo C, tabela B, revisão A, resultado A). */
 
@@ -113,7 +111,7 @@ function Alerta({ children }: { children: ReactNode }) {
   );
 }
 
-export function Rolagem({ children }: { children: ReactNode }) {
+function Rolagem({ children }: { children: ReactNode }) {
   const { erro } = useDados();
   return (
     <ScrollArea
@@ -155,7 +153,7 @@ function Item({
   icone: ReactNode;
   children: ReactNode;
   ativo: boolean;
-  to: "/glosas" | "/pagamentos" | "/lotes" | "/qualidade";
+  to: "/glosas" | "/pagamentos";
   onClick: () => void;
 }) {
   return (
@@ -187,9 +185,6 @@ export function Shell() {
   const naRevisao = Boolean(casa({ to: "/glosas/$itemId" }));
   const nasGlosas = Boolean(casa({ to: "/glosas", fuzzy: true }));
   const emPagamentos = Boolean(casa({ to: "/pagamentos" }));
-  const emLotes = Boolean(casa({ to: "/lotes" }));
-  const emQualidade = Boolean(casa({ to: "/qualidade" }));
-  const { paginas } = useRouteContext({ from: "__root__" });
 
   const fecharMenu = () => setMenuAberto(false);
 
@@ -226,26 +221,6 @@ export function Shell() {
           >
             Pagamentos
           </Item>
-          {paginas ? (
-            <>
-              <Item
-                ativo={emLotes}
-                to="/lotes"
-                onClick={fecharMenu}
-                icone={<FolderOpen className="size-4" aria-hidden="true" />}
-              >
-                Lotes
-              </Item>
-              <Item
-                ativo={emQualidade}
-                to="/qualidade"
-                onClick={fecharMenu}
-                icone={<Gauge className="size-4" aria-hidden="true" />}
-              >
-                Qualidade
-              </Item>
-            </>
-          ) : null}
         </ul>
       </nav>
       {dinheiro ? (
@@ -302,20 +277,10 @@ export function Shell() {
               </Button>
               {emPagamentos ? (
                 <Banknote className="size-4 text-muted-foreground" aria-hidden="true" />
-              ) : emLotes ? (
-                <FolderOpen className="size-4 text-muted-foreground" aria-hidden="true" />
-              ) : emQualidade ? (
-                <Gauge className="size-4 text-muted-foreground" aria-hidden="true" />
               ) : (
                 <Receipt className="size-4 text-muted-foreground" aria-hidden="true" />
               )}
-              {emPagamentos
-                ? "Pagamentos"
-                : emLotes
-                  ? "Lotes"
-                  : emQualidade
-                    ? "Qualidade"
-                    : "Glosas"}
+              {emPagamentos ? "Pagamentos" : "Glosas"}
               {naRevisao ? (
                 <span className="font-normal text-muted-foreground">/ Revisão</span>
               ) : null}
@@ -584,7 +549,7 @@ export function TelaPagamentos() {
 }
 
 /** "Importar lote": painel lateral da fila. Lote aceito fecha o painel e marca as glosas novas. */
-export function PainelImportar({
+function PainelImportar({
   aberto,
   onFechar,
   onAceito,

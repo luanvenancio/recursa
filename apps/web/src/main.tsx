@@ -12,28 +12,17 @@ const Versoes = lazy(() => import("./lab/versoes/Versoes").then((m) => ({ defaul
 const LabImportar = lazy(() =>
   import("./lab/importar/Variantes").then((m) => ({ default: m.LabImportar })),
 );
-// /lab/telas: o app inteiro com as telas Lotes e Qualidade em variantes (src/lab/telas).
-const LabTelas = lazy(() => import("./lab/telas/Telas").then((m) => ({ default: m.LabTelas })));
 const caminho = window.location.pathname.replace(/\/+$/, "");
 const noLabImportar = caminho === "/lab/importar" || caminho.startsWith("/lab/importar/");
 const nasVersoes = caminho === "/lab/versoes";
-const noLabTelas = caminho === "/lab/telas" || caminho.startsWith("/lab/telas/");
-const noLab =
-  !nasVersoes &&
-  !noLabTelas &&
-  !noLabImportar &&
-  (caminho === "/lab" || caminho.startsWith("/lab/"));
+const noLab = !nasVersoes && !noLabImportar && (caminho === "/lab" || caminho.startsWith("/lab/"));
 
 const root = document.getElementById("root");
 if (!root) throw new Error("elemento #root não encontrado");
 
 createRoot(root).render(
   <StrictMode>
-    {noLabTelas ? (
-      <Suspense fallback={null}>
-        <LabTelas />
-      </Suspense>
-    ) : noLabImportar ? (
+    {noLabImportar ? (
       <Suspense fallback={null}>
         <LabImportar />
       </Suspense>
