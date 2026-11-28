@@ -414,3 +414,102 @@
     translate: none;
   }
 }
+
+/*
+ * "Antes de aprovar": dezenas de vezes por dia, então movimento curto e quieto, só para a
+ * mudança de estado ficar legível. O selo de pronto é o único momento com um pouco mais.
+ */
+.aprova-check {
+  transition: opacity 160ms var(--ease-out-forte), scale 160ms var(--ease-out-forte);
+}
+@starting-style {
+  .aprova-check {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+.aprova-cartao,
+.aprova-resumo,
+.aprova-final {
+  transition: opacity 200ms var(--ease-out-forte), translate 200ms var(--ease-out-forte);
+}
+@starting-style {
+  .aprova-cartao,
+  .aprova-final {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  .aprova-resumo {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+.aprova-opcao {
+  transition: background-color 150ms ease, border-color 150ms ease, scale 120ms var(--ease-out-forte);
+}
+.aprova-opcao:active {
+  scale: 0.98;
+}
+/* Desfazer só no hover/foco da linha; em tela de toque fica sempre visível. */
+@media (hover: hover) and (pointer: fine) {
+  .aprova-desfazer {
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  .group:hover .aprova-desfazer,
+  .aprova-desfazer:focus-visible {
+    opacity: 1;
+  }
+}
+/* Selo de pronto: entra com leve overshoot, o check se desenha e uma onda sai uma vez. */
+.aprova-selo {
+  animation: aprova-selo 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.aprova-selo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-emerald-600) 45%, transparent);
+  animation: aprova-onda 700ms 120ms var(--ease-out-forte) both;
+}
+.aprova-traco {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+  animation: aprova-traco 260ms 160ms var(--ease-out-forte) forwards;
+}
+@keyframes aprova-selo {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+@keyframes aprova-onda {
+  to {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+@keyframes aprova-traco {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aprova-check,
+  .aprova-cartao,
+  .aprova-resumo,
+  .aprova-final,
+  .aprova-opcao {
+    scale: none;
+    translate: none;
+    transition: opacity 150ms ease;
+  }
+  .aprova-selo,
+  .aprova-selo::after {
+    animation: none;
+  }
+  .aprova-traco {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

@@ -47,8 +47,8 @@ const PARTES: Record<Chave, { titulo: string; pergunta: string; nomes: Record<Le
     nomes: { a: RESULTADOS.a.nome, b: RESULTADOS.b.nome, c: RESULTADOS.c.nome },
   },
 };
-
 const LETRAS: Letra[] = ["a", "b", "c"];
+
 const CHAVES = Object.keys(PARTES) as Chave[];
 
 function lerEscolha(chave: Chave): Letra {
@@ -223,7 +223,8 @@ export function Versoes() {
   const ordem = [...valem, ...naoCompensa];
   const nomeCurto = (id: string) => rotuloOperadora(id).replace(/^Operadora /, "");
 
-  const res = RESULTADOS[escolha.resultado];
+  const res =
+    RESULTADOS[escolha.resultado];
   const Resultado = res.Comp;
   const propsResultado = d ? { d, pagamentos, valoresIniciais: valoresIniciais.current } : null;
 
