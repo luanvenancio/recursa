@@ -38,7 +38,7 @@ export function afirmacoes(item: ItemFila, fatos: readonly Fato[]) {
       origem: "Demonstrativo",
       texto: `A operadora glosou ${formatarReais(item.valorGlosado)}${
         procedimento ? ` do procedimento ${procedimento}` : ""
-      } com o código ${item.codigoGlosa}: ${motivoDe(item.codigoGlosa).toLowerCase()}.`,
+      } com o código ${item.codigoGlosa}: ${motivoDe(item).toLowerCase()}.`,
     });
   }
   const guia = fatos.find((f) => f.id.startsWith("fato:guia:"));
@@ -128,7 +128,7 @@ export function Gaveta({
                   {rotuloOperadora(item.operadoraId)}
                 </Dialog.Title>
                 <p className="mt-1 text-sm text-suave">
-                  {motivoDe(item.codigoGlosa)}, código {item.codigoGlosa}. O prazo para recorrer{" "}
+                  {motivoDe(item)}, código {item.codigoGlosa}. O prazo para recorrer{" "}
                   {prazo(item.diasRestantes)}.
                 </p>
                 <p className="mt-1 text-sm text-suave">

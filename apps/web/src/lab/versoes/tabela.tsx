@@ -212,7 +212,7 @@ function Linha({
       <TableCell className={cn(celula, "tabular-nums")}>
         {link ? link(i, guia(i)) : guia(i)}
       </TableCell>
-      <TableCell className={cn(celula, "truncate")}>{motivoDe(i.codigoGlosa)}</TableCell>
+      <TableCell className={cn(celula, "truncate")}>{motivoDe(i)}</TableCell>
       <TableCell className={celula}>
         <Operadora nome={nomeOperadora(i.operadoraId)} indice={indiceOperadora(i.operadoraId)} />
       </TableCell>
