@@ -13,6 +13,7 @@ import type { Aberto } from "../../recursos-cache";
 import { motivoDe } from "../motivos";
 import { Conferencia } from "./Conferencia";
 import { EditorJustificativa } from "./EditorJustificativa";
+import { type LetraAprovar, partesAprovar } from "./aprovar-variantes";
 import { Chance, Moeda, Prazo } from "./comuns";
 import {
   type FatoCitavel,
@@ -33,7 +34,7 @@ import {
   provasDe,
   retornoEsperado,
 } from "./regras";
-import { AntesDeAprovar, AvisoAnterior, type ItemParaEnviar, Resposta } from "./revisao";
+import { AvisoAnterior, type ItemParaEnviar, Resposta } from "./revisao";
 import { useRevisao } from "./useRevisao";
 
 /**
@@ -81,7 +82,10 @@ export function PaginaRevisao({
   pronto: recursoPronto,
   aoEnviar,
   onPreparar,
+  aprovar = "a",
 }: {
+  /** Protótipo (/lab/versoes): versão da parte de aprovação. */
+  aprovar?: LetraAprovar | undefined;
   item: ItemFila;
   cliente: Cliente;
   /** Glosas na ordem da tabela. */
@@ -342,9 +346,18 @@ export function PaginaRevisao({
     </section>
   );
 
+  const textoTaxa = (
+    <p className="min-w-0 flex-1 basis-48 text-xs tabular-nums text-muted-foreground">
+      {pronto ? "" : `${bloqueios} ${bloqueios === 1 ? "pendente" : "pendentes"} · `}
+      Se for pago, taxa de êxito de {percentual(item.taxaExito)}, só sobre o valor pago.
+    </p>
+  );
+  const partes = partesAprovar(aprovar, itens, textoTaxa);
+
   const corpo = (
     <div className="mx-auto max-w-3xl space-y-8 px-6 py-8 tabular-nums">
       {cabecalho}
+      {partes.topo}
       <Conferencia
         perguntas={perguntas}
         ativa={ativa}
@@ -352,7 +365,7 @@ export function PaginaRevisao({
         {...(lateral ? { realce, onRealce: setRealce } : {})}
       />
       {justificativa}
-      <AntesDeAprovar itens={itens} />
+      {partes.fim}
     </div>
   );
 
@@ -459,10 +472,7 @@ export function PaginaRevisao({
       <footer className="shrink-0 bg-background flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-5 py-3">
         {recurso && r.aguardando ? (
           <>
-            <p className="min-w-0 flex-1 basis-48 text-xs tabular-nums text-muted-foreground">
-              {pronto ? "" : `${bloqueios} ${bloqueios === 1 ? "pendente" : "pendentes"} · `}
-              Se for pago, taxa de êxito de {percentual(item.taxaExito)}, só sobre o valor pago.
-            </p>
+            {partes.rodape}
             <Button
               aria-keyshortcuts="Control+Enter Meta+Enter"
               disabled={fase.tipo === "enviando" || !pronto}
