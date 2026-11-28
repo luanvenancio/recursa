@@ -31,11 +31,7 @@ export type ContextoRotas = {
   lateral: ComponentProps<typeof PaginaRevisao>["lateral"];
   /** Protótipo (/lab): troca o conteúdo do painel "Importar lote" (variantes em comparação). */
   importar?: ((p: PropsImportar) => ReactNode) | undefined;
-  /** Protótipo (/lab/telas): telas Lotes e Qualidade (variantes em comparação). */
-  paginas?: PaginasLab | undefined;
 };
-
-export type PaginasLab = { lotes: () => ReactNode; qualidade: () => ReactNode };
 
 /** O que o conteúdo do painel "Importar lote" recebe de quem o abre. */
 export type PropsImportar = {
@@ -124,33 +120,8 @@ const upload = createRoute({
   },
 });
 
-/** Só existem no protótipo (/lab/telas); fora dele voltam para a fila. */
-const lotes = createRoute({
-  getParentRoute: () => app,
-  path: "lotes",
-  beforeLoad: ({ context }) => {
-    if (!context.paginas) throw redirect({ to: "/glosas", replace: true });
-  },
-  component: () => lotes.useRouteContext().paginas?.lotes() ?? null,
-});
-const qualidade = createRoute({
-  getParentRoute: () => app,
-  path: "qualidade",
-  beforeLoad: ({ context }) => {
-    if (!context.paginas) throw redirect({ to: "/glosas", replace: true });
-  },
-  component: () => qualidade.useRouteContext().paginas?.qualidade() ?? null,
-});
-
 const arvore = raiz.addChildren([
-  app.addChildren([
-    inicio,
-    glosas.addChildren([fila, revisao]),
-    pagamentos,
-    lotes,
-    qualidade,
-    upload,
-  ]),
+  app.addChildren([inicio, glosas.addChildren([fila, revisao]), pagamentos, upload]),
 ]);
 
 export function criarRouter(contexto: ContextoRotas, basepath = "/") {
