@@ -2,7 +2,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { type ComponentProps, type ReactNode, useRef, useState } from "react";
 import { ProvedorDados, useDados } from "./dados";
 import type { PaginaRevisao } from "./lab/versoes/PaginaRevisao";
-import { type PropsImportar, criarRouter } from "./rotas";
+import { type PaginasLab, type PropsImportar, criarRouter } from "./rotas";
 
 type Lateral = ComponentProps<typeof PaginaRevisao>["lateral"];
 type Importar = ((p: PropsImportar) => ReactNode) | undefined;
@@ -10,13 +10,14 @@ type Importar = ((p: PropsImportar) => ReactNode) | undefined;
 function Rotas({
   lateral,
   importar,
+  paginas,
   basepath,
-}: { lateral: Lateral; importar: Importar; basepath: string }) {
+}: { lateral: Lateral; importar: Importar; paginas: PaginasLab | undefined; basepath: string }) {
   const { cache, fila } = useDados();
   const filaAtual = useRef(fila);
   filaAtual.current = fila;
   const [router] = useState(() =>
-    criarRouter({ cache, lateral, importar, fila: () => filaAtual.current }, basepath),
+    criarRouter({ cache, lateral, importar, paginas, fila: () => filaAtual.current }, basepath),
   );
   // Sem invalidar ao mudar a fila: a glosa recém-enviada sai da fila, mas a resposta dela
   // continua na tela. O loader confere a fila só ao navegar.
@@ -30,11 +31,12 @@ function Rotas({
 export function App({
   lateral,
   importar,
+  paginas,
   basepath = "/",
-}: { lateral?: Lateral; importar?: Importar; basepath?: string } = {}) {
+}: { lateral?: Lateral; importar?: Importar; paginas?: PaginasLab | undefined; basepath?: string } = {}) {
   return (
     <ProvedorDados>
-      <Rotas lateral={lateral} importar={importar} basepath={basepath} />
+      <Rotas lateral={lateral} importar={importar} paginas={paginas} basepath={basepath} />
     </ProvedorDados>
   );
 }
