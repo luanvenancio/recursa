@@ -36,6 +36,8 @@ export type PropsImportar = {
   cliente: Cliente;
   onAceito: (lote: { id: string; semCorrespondencia: number }) => void | Promise<void>;
   onVerLote: (loteId: string) => void;
+  /** Avisa enquanto o lote está sendo conferido (e até a fila recarregar, se for aceito). */
+  onConferindo?: ((sim: boolean) => void) | undefined;
 };
 
 const raiz = createRootRouteWithContext<ContextoRotas>()({
@@ -64,6 +66,8 @@ export const buscaGlosas = z.object({
   importar: z.coerce.boolean().optional().catch(undefined),
   /** Lote recém-importado: aviso com o que ele trouxe e linhas marcadas na tabela. */
   lote: z.string().min(1).optional().catch(undefined),
+  /** Só as glosas do lote recém-importado (`lote`). */
+  novas: z.coerce.boolean().optional().catch(undefined),
   /** Linhas do demonstrativo desse lote sem guia correspondente. */
   sem: z.coerce.number().int().min(0).optional().catch(undefined),
 });

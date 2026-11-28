@@ -7,7 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ArrowRight, Check, Copy, Download, RotateCcw } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   type ArquivoExemplo,
   agruparPorProblema,
@@ -279,6 +279,11 @@ function BotaoImportar({
 export function Upload({ embutido, ...props }: PropsImportar & { embutido?: boolean }) {
   const imp = useImportar(props);
   const { estado } = imp;
+  const { onConferindo } = props;
+  const conferindo = estado.fase.tipo === "conferindo" || estado.fase.tipo === "aceito";
+  useEffect(() => {
+    onConferindo?.(conferindo);
+  }, [conferindo, onConferindo]);
   const input = useRef<HTMLInputElement>(null);
   const [arrastando, setArrastando] = useState(false);
   const abrir = () => input.current?.click();
