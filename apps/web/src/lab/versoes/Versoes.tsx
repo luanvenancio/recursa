@@ -22,7 +22,6 @@ import { rotuloOperadora } from "../../modelo-fila";
 import { mensagemDeErro } from "../../modelos";
 import { calcularDinheiro } from "../dinheiro";
 import { PaginaRevisao } from "./PaginaRevisao";
-import { NOMES_APROVAR } from "./aprovar-variantes";
 import { reais } from "./comuns";
 import { CORTE_PADRAO, agrupar } from "./regras";
 import { Panorama, RESULTADOS } from "./resultado";
@@ -37,32 +36,24 @@ import { Topo } from "./topo";
  */
 const cliente = criarCliente();
 
-type Chave = "resultado" | "aprovar";
-type Letra = "a" | "b" | "c" | "d" | "e";
+type Chave = "resultado";
+type Letra = "a" | "b" | "c";
 
 const PARTES: Record<Chave, { titulo: string; pergunta: string; nomes: Record<Letra, string> }> = {
   resultado: {
     titulo: "Resultado",
     pergunta:
       "Quem aprova a compra entende em 5 segundos quanto voltou, quanto custou e quanto fica?",
-    nomes: { a: RESULTADOS.a.nome, b: RESULTADOS.b.nome, c: RESULTADOS.c.nome, d: "", e: "" },
-  },
-  aprovar: {
-    titulo: "Aprovar",
-    pergunta: "Na 30ª glosa do dia, bato o olho e sei se posso aprovar e o que falta?",
-    nomes: NOMES_APROVAR,
+    nomes: { a: RESULTADOS.a.nome, b: RESULTADOS.b.nome, c: RESULTADOS.c.nome },
   },
 };
-const LETRAS_DE: Record<Chave, Letra[]> = {
-  resultado: ["a", "b", "c"],
-  aprovar: ["a", "b", "c", "d", "e"],
-};
+const LETRAS: Letra[] = ["a", "b", "c"];
 
 const CHAVES = Object.keys(PARTES) as Chave[];
 
 function lerEscolha(chave: Chave): Letra {
   const v = new URLSearchParams(window.location.search).get(chave);
-  return v === "b" || v === "c" || ((v === "d" || v === "e") && chave === "aprovar") ? v : "a";
+  return v === "b" || v === "c" ? v : "a";
 }
 
 /** Pagamentos de exemplo para avaliar "Resultado" sem precisar enviar recursos. */
@@ -130,7 +121,6 @@ type Vista = "glosas" | "pagamentos" | "revisao";
 export function Versoes() {
   const [escolha, setEscolha] = useState<Record<Chave, Letra>>(() => ({
     resultado: lerEscolha("resultado"),
-    aprovar: lerEscolha("aprovar"),
   }));
   const [fila, setFila] = useState<Fila | null>(null);
   const [pagamentosReais, setPagamentosReais] = useState<PagamentoDetalhado[]>([]);
@@ -164,8 +154,7 @@ export function Versoes() {
   const escolher = (chave: Chave, letra: Letra) => {
     setEscolha((e) => ({ ...e, [chave]: letra }));
     gravarNaUrl(chave, letra);
-    if (chave === "resultado") escolherVista("pagamentos");
-    else if (!aberto && ordem[0]) abrir(ordem[0]);
+    escolherVista("pagamentos");
   };
 
   /** Abre uma glosa na página de revisão. */
@@ -235,7 +224,7 @@ export function Versoes() {
   const nomeCurto = (id: string) => rotuloOperadora(id).replace(/^Operadora /, "");
 
   const res =
-    RESULTADOS[escolha.resultado === "d" || escolha.resultado === "e" ? "a" : escolha.resultado];
+    RESULTADOS[escolha.resultado];
   const Resultado = res.Comp;
   const propsResultado = d ? { d, pagamentos, valoresIniciais: valoresIniciais.current } : null;
 
@@ -313,7 +302,6 @@ export function Versoes() {
               onAbrir={abrir}
               onVoltar={fecharRevisao}
               onRespondido={() => void carregar()}
-              aprovar={escolha.aprovar}
             />
           ) : (
             <div className="flex-1 overflow-y-auto">
@@ -429,7 +417,7 @@ export function Versoes() {
                 value={escolha[chave]}
                 onValueChange={(v) => v && escolher(chave, v as Letra)}
               >
-                {LETRAS_DE[chave].map((l) => (
+                {LETRAS.map((l) => (
                   <ToggleGroupItem
                     key={l}
                     value={l}

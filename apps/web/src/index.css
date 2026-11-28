@@ -397,8 +397,8 @@
 }
 
 /*
- * PROTÓTIPO (/lab/versoes, ?aprovar=): etapas antes de aprovar. Dezenas de vezes por dia:
- * movimento curto e quieto, só para tornar a mudança de estado legível.
+ * "Antes de aprovar": dezenas de vezes por dia, então movimento curto e quieto, só para a
+ * mudança de estado ficar legível. O selo de pronto é o único momento com um pouco mais.
  */
 .aprova-check {
   transition: opacity 160ms var(--ease-out-forte), scale 160ms var(--ease-out-forte);
@@ -409,30 +409,14 @@
     scale: 0.6;
   }
 }
-.aprova-trilho,
-.aprova-separador {
-  transition: transform 220ms var(--ease-out-forte), background-color 220ms var(--ease-out-forte);
-}
-.aprova-no,
-.aprova-passo {
-  transition: opacity 180ms var(--ease-out-forte), border-color 180ms ease, background-color 180ms
-    ease;
-}
-.aprova-expande {
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition: grid-template-rows 200ms var(--ease-out-forte), opacity 160ms var(--ease-out-forte);
-}
-.aprova-expande[data-aberto] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
 .aprova-cartao,
-.aprova-resumo {
+.aprova-resumo,
+.aprova-final {
   transition: opacity 200ms var(--ease-out-forte), translate 200ms var(--ease-out-forte);
 }
 @starting-style {
-  .aprova-cartao {
+  .aprova-cartao,
+  .aprova-final {
     opacity: 0;
     translate: 0 6px;
   }
@@ -441,32 +425,12 @@
     translate: 0 -4px;
   }
 }
-.aprova-linha {
-  transition: background-color 180ms ease;
+.aprova-opcao {
+  transition: background-color 150ms ease, border-color 150ms ease, scale 120ms var(--ease-out-forte);
 }
-.aprova-press {
-  transition: scale 120ms var(--ease-out-forte), background-color 120ms ease;
+.aprova-opcao:active {
+  scale: 0.98;
 }
-.aprova-press:active {
-  scale: 0.97;
-}
-@media (prefers-reduced-motion: reduce) {
-  .aprova-check,
-  .aprova-cartao,
-  .aprova-resumo {
-    scale: none;
-    translate: none;
-    transition: opacity 150ms ease;
-  }
-  .aprova-trilho,
-  .aprova-separador {
-    transition: none;
-  }
-  .aprova-expande {
-    transition: opacity 150ms ease;
-  }
-}
-
 /* Desfazer só no hover/foco da linha; em tela de toque fica sempre visível. */
 @media (hover: hover) and (pointer: fine) {
   .aprova-desfazer {
@@ -478,17 +442,7 @@
     opacity: 1;
   }
 }
-
-/* Fechamento: o selo entra com leve overshoot e o check se desenha. Uma vez por glosa. */
-.aprova-final {
-  transition: opacity 220ms var(--ease-out-forte), translate 220ms var(--ease-out-forte);
-}
-@starting-style {
-  .aprova-final {
-    opacity: 0;
-    translate: 0 6px;
-  }
-}
+/* Selo de pronto: entra com leve overshoot, o check se desenha e uma onda sai uma vez. */
 .aprova-selo {
   animation: aprova-selo 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
@@ -521,13 +475,15 @@
     stroke-dashoffset: 0;
   }
 }
-.aprova-opcao {
-  transition: background-color 150ms ease, border-color 150ms ease, scale 120ms
-    var(--ease-out-forte);
-}
 @media (prefers-reduced-motion: reduce) {
-  .aprova-final {
+  .aprova-check,
+  .aprova-cartao,
+  .aprova-resumo,
+  .aprova-final,
+  .aprova-opcao {
+    scale: none;
     translate: none;
+    transition: opacity 150ms ease;
   }
   .aprova-selo,
   .aprova-selo::after {
@@ -536,14 +492,5 @@
   .aprova-traco {
     animation: none;
     stroke-dashoffset: 0;
-  }
-}
-
-.aprova-ponto {
-  transition: width 200ms var(--ease-out-forte), background-color 200ms ease;
-}
-@media (prefers-reduced-motion: reduce) {
-  .aprova-ponto {
-    transition: background-color 150ms ease;
   }
 }
