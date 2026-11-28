@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   Empty,
   EmptyContent,
@@ -6,17 +8,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Spinner } from "@/components/ui/spinner";
-import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import {
   Link,
   Outlet,
@@ -27,6 +23,7 @@ import {
 } from "@tanstack/react-router";
 import {
   Banknote,
+  Check,
   ChevronsUpDown,
   FileCheck2,
   Inbox,
@@ -44,6 +41,7 @@ import { Upload } from "./Upload";
 import type { ItemFila } from "./api";
 import { useAtalhos } from "./atalhos";
 import { useDados } from "./dados";
+import { PrimeiroUsoVariantes, comVariante } from "./lab/primeiro-uso/Variantes";
 import { PaginaRevisao } from "./lab/versoes/PaginaRevisao";
 import { reais } from "./lab/versoes/comuns";
 import { CORTE_PADRAO, agrupar } from "./lab/versoes/regras";
@@ -51,8 +49,9 @@ import { Panorama, RESULTADOS } from "./lab/versoes/resultado";
 import { Tabela } from "./lab/versoes/tabela";
 import { casaBusca, rotuloOperadora } from "./modelo-fila";
 import { type ResumoLoteNaFila, resumoLoteNaFila } from "./modelos";
-import { BarraGlosas, type Filtros, TopoGlosas } from "./topo-glosas";
 import { NumeroAnimado } from "./numero-animado";
+import { BarraGlosas, type Filtros, TopoGlosas } from "./topo-glosas";
+import { useVarredura } from "./varredura";
 
 /** Telas do app principal (visual aprovado no lab: topo C, tabela B, revisão A, resultado A). */
 
@@ -62,11 +61,12 @@ const rotaRevisao = getRouteApi("/_app/glosas/$itemId");
 /** Glosas na ordem em que a faturista as percorre: a da tabela, com os filtros da URL. */
 function useOrdem() {
   const { fila } = useDados();
-  const { operadora, corte = CORTE_PADRAO, busca, prazo } = rotaGlosas.useSearch();
+  const { operadora, corte = CORTE_PADRAO, busca, prazo, lote, novas } = rotaGlosas.useSearch();
   return useMemo(() => {
     const ativa = fila?.ativa ?? [];
     const itens = ativa.filter(
       (i) =>
+        (!novas || !lote || i.loteId === lote) &&
         (!operadora || i.operadoraId === operadora) &&
         (prazo === undefined || i.diasRestantes <= prazo) &&
         casaBusca(i, busca ?? ""),
@@ -81,7 +81,7 @@ function useOrdem() {
       busca: busca ?? "",
       prazo: prazo ?? null,
     };
-  }, [fila, operadora, corte, busca, prazo]);
+  }, [fila, operadora, corte, busca, prazo, lote, novas]);
 }
 
 /** Abre uma glosa. Os filtros vão junto (retainSearchParams em rotas.tsx). */
@@ -308,7 +308,7 @@ export function Shell() {
 
 /** /glosas: o topo com o dinheiro e a fila, com filtros na URL e navegação por teclado. */
 export function TelaFila() {
-  const { dinheiro, cache, ultimaAberta, fila } = useDados();
+  const { dinheiro, cache, ultimaAberta, fila, cliente, carregar } = useDados();
   const { ativa, itens, ordem: ordemFila, operadora, corte, busca, prazo } = useOrdem();
   // Com a tabela ordenada por coluna, J/K seguem a ordem da tela, não a da fila.
   const [idsTela, setIdsTela] = useState<string[] | null>(null);
@@ -318,8 +318,28 @@ export function TelaFila() {
     const r = idsTela.flatMap((id) => porId.get(id) ?? []);
     return r.length === ordemFila.length ? r : ordemFila;
   }, [idsTela, ordemFila]);
-  const { importar, lote, sem } = rotaGlosas.useSearch();
+  const { importar, lote, sem, novas } = rotaGlosas.useSearch();
   const resumoLote = lote && fila ? resumoLoteNaFila(fila, lote) : null;
+  // Lote aceito nesta visita: só ele ganha o efeito de chegada (recarregar a página não repete).
+  const [chegou, setChegou] = useState<string | null>(null);
+  // Enquanto o lote é conferido, o modal some e a faixa já espia na tabela.
+  const [importando, setImportando] = useState(false);
+  const chegando = Boolean(lote && chegou === lote);
+  const varrendo = importando || chegando;
+  // A espera só termina quando a fila já marca o lote como chegando: a varredura não reinicia.
+  useEffect(() => {
+    if (chegando) setImportando(false);
+  }, [chegando]);
+  const caixaFila = useRef<HTMLDivElement>(null);
+  const faixaLote = useRef<HTMLCanvasElement>(null);
+  // A confirmação entra quando a crista da varredura chega ao pé da tela, onde ela fica.
+  const [cristaNoPe, setCristaNoPe] = useState(false);
+  useEffect(() => {
+    if (importando) setCristaNoPe(false);
+  }, [importando]);
+  useVarredura(caixaFila, faixaLote, importando, chegando ? chegou : null, () =>
+    setCristaNoPe(true),
+  );
   const novos = useMemo(
     () => new Set(lote ? ativa.filter((i) => i.loteId === lote).map((i) => i.itemId) : []),
     [ativa, lote],
@@ -369,6 +389,7 @@ export function TelaFila() {
     prazo?: number | undefined;
     importar?: boolean | undefined;
     lote?: string | undefined;
+    novas?: boolean | undefined;
     sem?: number | undefined;
   }) => void navigate({ search: (s) => ({ ...s, ...busca }), replace: true });
   const abrirImportar = () => filtrar({ importar: true });
@@ -396,62 +417,108 @@ export function TelaFila() {
     );
   }
 
+  // Protótipo (/variant): a fila no primeiro uso, no lugar do topo e da tabela.
+  if (comVariante())
+    return (
+      <Rolagem>
+        <PainelImportar
+          aberto={importar ?? false}
+          onFechar={() => filtrar({ importar: undefined })}
+          onVerLote={(id) => filtrar({ importar: undefined, lote: id, sem: undefined })}
+          onAceito={(l) =>
+            filtrar({ importar: undefined, lote: l.id, sem: l.semCorrespondencia || undefined })
+          }
+        />
+        <PrimeiroUsoVariantes
+          onImportar={abrirImportar}
+          importar={{
+            cliente,
+            onAceito: async (l) => {
+              await carregar();
+              filtrar({ lote: l.id, sem: l.semCorrespondencia || undefined });
+            },
+            onVerLote: (id) => filtrar({ lote: id, sem: undefined }),
+          }}
+        />
+      </Rolagem>
+    );
+
   return (
     <Rolagem>
       <PainelImportar
         aberto={importar ?? false}
         onFechar={() => filtrar({ importar: undefined })}
         onVerLote={(id) => filtrar({ importar: undefined, lote: id, sem: undefined })}
-        onAceito={(l) =>
-          filtrar({ importar: undefined, lote: l.id, sem: l.semCorrespondencia || undefined })
-        }
+        onConferindo={setImportando}
+        onAceito={(l) => {
+          setChegou(l.id);
+          filtrar({
+            importar: undefined,
+            lote: l.id,
+            novas: undefined,
+            sem: l.semCorrespondencia || undefined,
+          });
+        }}
       />
 
       <TopoGlosas {...ctxTopo} />
 
-      {resumoLote ? (
-        <AvisoLote
-          resumo={resumoLote}
-          semCorrespondencia={sem ?? 0}
-          onDispensar={() => filtrar({ lote: undefined, sem: undefined })}
-        />
-      ) : null}
-
       <section aria-label="Glosas para recorrer" className="space-y-3">
         <BarraGlosas {...ctxTopo} />
 
-        <Tabela
-          itens={itens}
-          corte={corte}
-          onAbrir={abrir}
-          abertoId={null}
-          cursorId={idCursor}
-          link={(i, conteudo) => (
-            <Link
-              to="/glosas/$itemId"
-              params={{ itemId: i.itemId }}
-              className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-              // A linha inteira também abre; o link é para outra aba e para o leitor de tela.
-              onClick={(e) => e.stopPropagation()}
-            >
-              {conteudo}
-            </Link>
-          )}
-          novos={novos}
-          onOrdem={setIdsTela}
-          vazio={
-            ativa.length === 0 ? (
-              <FilaVazia onImportar={abrirImportar} />
-            ) : (
-              <SemResultado
-                onLimpar={() =>
-                  filtrar({ operadora: undefined, busca: undefined, prazo: undefined })
-                }
-              />
-            )
-          }
-        />
+        {/* Lote recém-importado: um brilho passa pela tabela e as glosas novas entram uma a uma. */}
+        <div
+          ref={caixaFila}
+          className={cn("relative", varrendo && "fila-chegando overflow-hidden rounded-lg")}
+        >
+          {varrendo ? <canvas ref={faixaLote} className="lote-faixa" /> : null}
+
+          <Tabela
+            itens={itens}
+            corte={corte}
+            onAbrir={abrir}
+            abertoId={null}
+            cursorId={idCursor}
+            link={(i, conteudo) => (
+              <Link
+                to="/glosas/$itemId"
+                params={{ itemId: i.itemId }}
+                className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                // A linha inteira também abre; o link é para outra aba e para o leitor de tela.
+                onClick={(e) => e.stopPropagation()}
+              >
+                {conteudo}
+              </Link>
+            )}
+            novos={novos}
+            onOrdem={setIdsTela}
+            vazio={
+              ativa.length === 0 ? (
+                <FilaVazia onImportar={abrirImportar} />
+              ) : (
+                <SemResultado
+                  onLimpar={() =>
+                    filtrar({ operadora: undefined, busca: undefined, prazo: undefined })
+                  }
+                />
+              )
+            }
+          />
+        </div>
       </section>
+
+      {/* Confirmação do lote: flutua no pé da tela, sem empurrar a tabela durante a varredura. */}
+      {resumoLote && (!varrendo || cristaNoPe) ? (
+        <div className="pointer-events-none sticky bottom-4 z-20 flex justify-center">
+          <AvisoLote
+            key={lote}
+            resumo={resumoLote}
+            semCorrespondencia={sem ?? 0}
+            soNovas={novas ?? false}
+            onSoNovas={(sim) => filtrar({ novas: sim || undefined })}
+          />
+        </div>
+      ) : null}
     </Rolagem>
   );
 }
@@ -548,104 +615,168 @@ export function TelaPagamentos() {
   );
 }
 
-/** "Importar lote": painel lateral da fila. Lote aceito fecha o painel e marca as glosas novas. */
+/** "Importar lote": modal sobre a fila. Lote aceito fecha o painel e marca as glosas novas. */
 function PainelImportar({
   aberto,
   onFechar,
   onAceito,
   onVerLote,
+  onConferindo,
 }: {
   aberto: boolean;
   onFechar: () => void;
   onAceito: (lote: { id: string; semCorrespondencia: number }) => void;
   onVerLote: (loteId: string) => void;
+  onConferindo?: (sim: boolean) => void;
 }) {
   const { cliente, carregar } = useDados();
-  const { importar } = useRouteContext({ from: "__root__" });
+  // Conferindo: o modal fica montado, mas transparente, para a fila aparecer (data-importando).
+  useEffect(() => {
+    if (!aberto) delete document.documentElement.dataset.importando;
+  }, [aberto]);
+  useEffect(
+    () => () => {
+      delete document.documentElement.dataset.importando;
+    },
+    [],
+  );
+  const avisar = onConferindo
+    ? (sim: boolean) => {
+        if (sim) document.documentElement.dataset.importando = "";
+        else delete document.documentElement.dataset.importando;
+        // Aceito, quem fecha a espera é a fila (quando marca o lote); recusado, fecha aqui.
+        if (sim) onConferindo(true);
+        else if (aberto) onConferindo(false);
+      }
+    : undefined;
   const props = {
     cliente,
+    onConferindo: avisar,
     onAceito: async (l: { id: string; semCorrespondencia: number }) => {
       await carregar();
       onAceito(l);
     },
     onVerLote,
   };
-  if (importar) {
-    return (
-      <Sheet open={aberto} onOpenChange={(v) => (v ? null : onFechar())}>
-        <SheetContent
-          side="right"
-          className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
-        >
-          {aberto ? importar(props) : <SheetTitle className="sr-only">Importar lote</SheetTitle>}
-        </SheetContent>
-      </Sheet>
-    );
-  }
   return (
-    <Sheet open={aberto} onOpenChange={(v) => (v ? null : onFechar())}>
-      <SheetContent
-        side="right"
-        className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
-      >
-        <SheetHeader className="px-5 pt-5 pb-4">
-          <SheetTitle>Importar lote</SheetTitle>
-          <SheetDescription className="text-corpo">
-            XML do lote e demonstrativo da operadora.
-          </SheetDescription>
-        </SheetHeader>
-        {/* Remonta a cada abertura: o painel sempre começa vazio. */}
-        {aberto ? <Upload {...props} /> : null}
-      </SheetContent>
-    </Sheet>
+    <Dialog open={aberto} onOpenChange={(v) => (v ? null : onFechar())}>
+      <DialogContent className="flex max-h-[min(40rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+        {/* Remonta a cada abertura: o modal sempre começa vazio. */}
+        {aberto ? (
+          <Upload {...props} />
+        ) : (
+          <DialogTitle className="sr-only">Importar lote</DialogTitle>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
+/** Quanto a confirmação fica na tela antes de sair sozinha (pausa com o mouse ou o foco nela). */
+const PILULA_MS = 5000;
+
+/**
+ * Confirmação do lote importado: deu certo, quantas glosas entraram e "Ver elas". Entra subindo
+ * do pé da tela quando a varredura chega lá e sai pelo mesmo caminho depois de PILULA_MS; o anel
+ * em volta do fechar mostra esse tempo. Com "Ver elas" ligado ela fica, porque é o caminho de
+ * volta para a fila toda.
+ */
 function AvisoLote({
   resumo,
   semCorrespondencia: n,
-  onDispensar,
+  soNovas,
+  onSoNovas,
 }: {
   resumo: ResumoLoteNaFila;
   semCorrespondencia: number;
-  onDispensar: () => void;
+  soNovas: boolean;
+  onSoNovas: (sim: boolean) => void;
 }) {
+  const [aberta, setAberta] = useState(false);
+  const [segura, setSegura] = useState(false);
+  // Monta fechada e abre no quadro seguinte, para a transição de entrada acontecer.
+  useEffect(() => {
+    const q = requestAnimationFrame(() => setAberta(true));
+    return () => cancelAnimationFrame(q);
+  }, []);
+  useEffect(() => {
+    if (!aberta || segura || soNovas) return;
+    const t = setTimeout(() => setAberta(false), PILULA_MS);
+    return () => clearTimeout(t);
+  }, [aberta, segura, soNovas]);
+
+  const operadora = resumo.operadoraId ? ` da ${rotuloOperadora(resumo.operadoraId)}` : "";
+  const glosas =
+    resumo.glosas === 0
+      ? "nenhuma glosa nova"
+      : `${resumo.glosas} ${resumo.glosas === 1 ? "glosa nova" : "glosas novas"}`;
+  const fechar = () => setAberta(false);
   return (
-    <output className="flex items-start gap-3 rounded-lg border border-info/30 bg-info/5 p-4">
-      <div className="min-w-0 flex-1 text-corpo">
-        <p className="font-medium">
-          Lote importado
-          {resumo.operadoraId ? ` da ${rotuloOperadora(resumo.operadoraId)}` : ""}:{" "}
-          {resumo.glosas === 0
-            ? "nenhuma glosa nova para recorrer"
-            : `${resumo.glosas} ${resumo.glosas === 1 ? "glosa nova" : "glosas novas"} na fila`}
-        </p>
-        <p className="mt-0.5 text-muted-foreground">
-          {resumo.glosas > 0 ? (
-            <>
-              {reais(resumo.valorGlosado)} glosados,{" "}
-              <span className="font-medium text-foreground">
-                {reais(resumo.retornoEsperado)} de retorno esperado
-              </span>
-              . {resumo.valem} de {resumo.glosas} valem recorrer. As novas estão marcadas na tabela.
-            </>
-          ) : null}
-          {resumo.vencidas.itens > 0
-            ? ` ${resumo.vencidas.itens} ${resumo.vencidas.itens === 1 ? "glosa chegou" : "glosas chegaram"} com o prazo de recurso já vencido (${reais(resumo.vencidas.valor)} perdidos).`
-            : ""}
-          {n > 0
-            ? ` ${n} ${n === 1 ? "linha" : "linhas"} do demonstrativo não ${n === 1 ? "bate" : "batem"} com nenhuma guia: confira com a operadora.`
-            : ""}
-        </p>
-      </div>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label="Dispensar aviso do lote"
-        onClick={onDispensar}
+    <output
+      data-aberta={aberta}
+      inert={!aberta}
+      onPointerEnter={() => setSegura(true)}
+      onPointerLeave={() => setSegura(false)}
+      onFocus={() => setSegura(true)}
+      onBlur={() => setSegura(false)}
+      className="pilula-lote pointer-events-auto flex min-h-11 items-center gap-3 rounded-full bg-foreground py-1.5 pr-2 pl-4 text-corpo text-background shadow-lg"
+    >
+      <Check aria-hidden="true" className="size-4 shrink-0 opacity-80" />
+      <p>
+        Lote{operadora} importado
+        <span className="opacity-70"> · {glosas}</span>
+        {n > 0 ? (
+          <span className="opacity-70">
+            {" "}
+            · {n} {n === 1 ? "linha" : "linhas"} do demonstrativo sem guia
+          </span>
+        ) : null}
+      </p>
+      {resumo.glosas > 0 ? (
+        <button
+          type="button"
+          onClick={() => onSoNovas(!soNovas)}
+          className="shrink-0 rounded-full bg-background px-3 py-1 font-medium text-foreground outline-none hover:bg-background/90 focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {soNovas ? "Ver todas" : "Ver elas"}
+        </button>
+      ) : null}
+      <button
+        type="button"
+        aria-label="Fechar confirmação do lote"
+        onClick={fechar}
+        className="relative grid size-7 shrink-0 place-items-center rounded-full text-background/80 outline-none hover:text-background focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <X aria-hidden="true" />
-      </Button>
+        {soNovas ? null : (
+          // O tempo até sair: o anel se apaga em PILULA_MS e para junto com o relógio.
+          <svg aria-hidden="true" viewBox="0 0 28 28" className="absolute inset-0 -rotate-90">
+            <circle
+              cx="14"
+              cy="14"
+              r="12.5"
+              fill="none"
+              strokeWidth="1.5"
+              className="stroke-background/15"
+            />
+            <circle
+              cx="14"
+              cy="14"
+              r="12.5"
+              fill="none"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              pathLength={1}
+              strokeDasharray="1"
+              className="pilula-anel stroke-background/70"
+              style={{
+                animationDuration: `${PILULA_MS}ms`,
+                animationPlayState: aberta && !segura ? "running" : "paused",
+              }}
+            />
+          </svg>
+        )}
+        <X aria-hidden="true" className="size-3.5" />
+      </button>
     </output>
   );
 }
