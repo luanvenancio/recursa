@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Kbd } from "@/components/ui/kbd";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
@@ -13,7 +12,6 @@ import type { Aberto } from "../../recursos-cache";
 import { motivoDe } from "../motivos";
 import { Conferencia } from "./Conferencia";
 import { EditorJustificativa } from "./EditorJustificativa";
-import { type LetraAprovar, partesAprovar } from "./aprovar-variantes";
 import { Chance, Moeda, Prazo } from "./comuns";
 import {
   type FatoCitavel,
@@ -34,7 +32,7 @@ import {
   provasDe,
   retornoEsperado,
 } from "./regras";
-import { AvisoAnterior, type ItemParaEnviar, Resposta } from "./revisao";
+import { AntesDeAprovar, AvisoAnterior, type ItemParaEnviar, Resposta } from "./revisao";
 import { useRevisao } from "./useRevisao";
 
 /**
@@ -82,10 +80,7 @@ export function PaginaRevisao({
   pronto: recursoPronto,
   aoEnviar,
   onPreparar,
-  aprovar = "a",
 }: {
-  /** Protótipo (/lab/versoes): versão da parte de aprovação. */
-  aprovar?: LetraAprovar | undefined;
   item: ItemFila;
   cliente: Cliente;
   /** Glosas na ordem da tabela. */
@@ -241,14 +236,7 @@ export function PaginaRevisao({
       estado: provasOk ? "ok" : "pendente",
       titulo: provasOk ? "Provas em mãos" : "Confirmo que tenho as provas em mãos",
       detalhe: provas.join(" · "),
-      controleId: "provas-em-maos",
-      controle: (
-        <Checkbox
-          id="provas-em-maos"
-          checked={provasOk}
-          onCheckedChange={(v) => setProvasOk(v === true)}
-        />
-      ),
+      aoConfirmar: () => setProvasOk(true),
       aoDesfazer: () => setProvasOk(false),
     },
   ];
@@ -352,12 +340,10 @@ export function PaginaRevisao({
       Se for pago, taxa de êxito de {percentual(item.taxaExito)}, só sobre o valor pago.
     </p>
   );
-  const partes = partesAprovar(aprovar, itens, textoTaxa);
 
   const corpo = (
     <div className="mx-auto max-w-3xl space-y-8 px-6 py-8 tabular-nums">
       {cabecalho}
-      {partes.topo}
       <Conferencia
         perguntas={perguntas}
         ativa={ativa}
@@ -365,7 +351,7 @@ export function PaginaRevisao({
         {...(lateral ? { realce, onRealce: setRealce } : {})}
       />
       {justificativa}
-      {partes.fim}
+      <AntesDeAprovar itens={itens} />
     </div>
   );
 
@@ -472,7 +458,7 @@ export function PaginaRevisao({
       <footer className="shrink-0 bg-background flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-5 py-3">
         {recurso && r.aguardando ? (
           <>
-            {partes.rodape}
+            {textoTaxa}
             <Button
               aria-keyshortcuts="Control+Enter Meta+Enter"
               disabled={fase.tipo === "enviando" || !pronto}
