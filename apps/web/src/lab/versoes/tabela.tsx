@@ -166,7 +166,7 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
       minSize: 72,
       meta: { headerTitle: "Guia", cellClassName: celula },
     }),
-    col.accessor((i) => motivoDe(i.codigoGlosa), {
+    col.accessor((i) => motivoDe(i), {
       id: "motivo",
       header: ({ column }) => (
         <Cab column={column} icone={FileText}>
