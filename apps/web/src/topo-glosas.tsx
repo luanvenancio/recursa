@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -13,10 +13,11 @@ import {
   Search,
   SlidersHorizontal,
   Upload as UploadIcon,
+  X,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { ItemFila } from "./api";
-import { Operadora, Valor, prazoTexto, reais } from "./lab/versoes/comuns";
+import { Valor, prazoTexto, reais } from "./lab/versoes/comuns";
 import {
   CORTE_PADRAO,
   JANELA_URGENTE_DIAS,
@@ -26,6 +27,7 @@ import {
   vencendo,
 } from "./lab/versoes/regras";
 import { rotuloOperadora } from "./modelo-fila";
+import { OperadoraRotulo } from "./operadoras";
 
 /**
  * Topo de /glosas: cartão com o total em aberto, a estimativa de volta e a faixa de urgência;
@@ -33,13 +35,13 @@ import { rotuloOperadora } from "./modelo-fila";
  */
 
 const nomeCurto = (id: string) => rotuloOperadora(id).replace(/^Operadora /, "");
-const indiceOperadora = (id: string) => [...id].reduce((s, c) => s + c.charCodeAt(0), 0);
 const glosas = (n: number) => `${n} ${n === 1 ? "glosa" : "glosas"}`;
 
 export type Filtros = {
   operadora: string | null;
   busca: string;
-  vencendo: boolean;
+  /** Só as que vencem em até N dias; null = qualquer prazo. */
+  prazo: number | null;
   corte: number;
 };
 
@@ -63,8 +65,15 @@ export function TopoGlosas(c: Ctx) {
   const v = vencendo(ativa);
   const primeira = urgentes[0];
   return (
-    <section className="overflow-hidden rounded-lg border">
-      <div className="flex flex-wrap items-end justify-between gap-4 px-4 pt-3 pb-4">
+    // A parte de cima tem a borda normal; a faixa de urgência, embaixo, tem a sua borda amarela
+    // inteira (topo, lados e base), como um bloco amarelo encaixado no cartão.
+    <section>
+      <div
+        className={cn(
+          "flex flex-wrap items-end justify-between gap-4 border px-4 pt-3 pb-4",
+          v.itens > 0 ? "rounded-t-lg border-b-0" : "rounded-lg",
+        )}
+      >
         <div>
           <h1 className="text-corpo font-medium text-muted-foreground">
             Glosas · {glosas(ativa.length)} no prazo
@@ -88,7 +97,7 @@ export function TopoGlosas(c: Ctx) {
         </Button>
       </div>
       {v.itens > 0 ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-warning/30 bg-warning/5 px-4 py-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-b-lg border border-warning/40 bg-warning/5 px-4 py-2">
           <Clock className="size-3.5 shrink-0 text-warning-foreground" aria-hidden="true" />
           <p className="text-corpo">
             <span className="font-semibold tabular-nums">{reais(v.valor)}</span> vencem em{" "}
@@ -100,8 +109,14 @@ export function TopoGlosas(c: Ctx) {
             </span>
           </p>
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="outline" size="xs" onClick={() => set({ vencendo: !f.vencendo })}>
-              {f.vencendo ? "Ver todas" : "Ver só essas"}
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                set({ prazo: f.prazo === JANELA_URGENTE_DIAS ? null : JANELA_URGENTE_DIAS })
+              }
+            >
+              {f.prazo === JANELA_URGENTE_DIAS ? "Ver todas" : "Ver só essas"}
             </Button>
             {primeira ? (
               <Button size="xs" onClick={() => abrir(primeira)}>
@@ -197,7 +212,7 @@ function MenuOperadora({ c, fechar }: { c: Ctx; fechar: () => void }) {
     { valor: "", rotulo: "Todas", texto: "todas", n: ativa.length },
     ...operadoras.map((id) => ({
       valor: id,
-      rotulo: <Operadora nome={nomeCurto(id)} indice={indiceOperadora(id)} />,
+      rotulo: <OperadoraRotulo id={id} />,
       texto: nomeCurto(id),
       n: ativa.filter((i) => i.operadoraId === id).length,
     })),
@@ -215,24 +230,27 @@ function MenuOperadora({ c, fechar }: { c: Ctx; fechar: () => void }) {
   );
 }
 
+const PRAZOS = [0, 3, 7, 15, 30];
+const textoPrazo = (d: number) => (d === 0 ? "Vence hoje" : `Até ${d} dias`);
+
 function MenuPrazo({ c, fechar }: { c: Ctx; fechar: () => void }) {
   const { ativa, f, set } = c;
   const opcoes: OpcaoLista[] = [
     { valor: "", rotulo: "Qualquer prazo", texto: "qualquer", n: ativa.length },
-    {
-      valor: "urgente",
-      rotulo: `Vence em até ${JANELA_URGENTE_DIAS} dias`,
-      texto: "vence",
-      n: vencendo(ativa).itens,
-    },
+    ...PRAZOS.map((d) => ({
+      valor: String(d),
+      rotulo: textoPrazo(d),
+      texto: `${textoPrazo(d)} ${d}`,
+      n: ativa.filter((i) => i.diasRestantes <= d).length,
+    })),
   ];
   return (
     <Combobox
       opcoes={opcoes}
-      atual={f.vencendo ? "urgente" : ""}
+      atual={f.prazo === null ? "" : String(f.prazo)}
       placeholder="Buscar prazo"
       escolher={(v) => {
-        set({ vencendo: v === "urgente" });
+        set({ prazo: v === "" ? null : Number(v) });
         fechar();
       }}
     />
@@ -287,13 +305,12 @@ type DefFiltro = {
   rotulo: string;
   valor: string;
   emUso: boolean;
-  limpar: () => void;
   Menu: (p: { c: Ctx; fechar: () => void }) => ReactNode;
   largura: string;
 };
 
 function filtrosDe(c: Ctx): DefFiltro[] {
-  const { f, set } = c;
+  const { f } = c;
   return [
     {
       chave: "operadora",
@@ -301,7 +318,6 @@ function filtrosDe(c: Ctx): DefFiltro[] {
       rotulo: "Operadora",
       valor: f.operadora ? nomeCurto(f.operadora) : "Todas",
       emUso: Boolean(f.operadora),
-      limpar: () => set({ operadora: null }),
       Menu: MenuOperadora,
       largura: "w-60 p-0",
     },
@@ -309,9 +325,8 @@ function filtrosDe(c: Ctx): DefFiltro[] {
       chave: "prazo",
       icone: <Clock />,
       rotulo: "Prazo",
-      valor: f.vencendo ? `Até ${JANELA_URGENTE_DIAS} dias` : "Qualquer",
-      emUso: f.vencendo,
-      limpar: () => set({ vencendo: false }),
+      valor: f.prazo === null ? "Qualquer" : textoPrazo(f.prazo),
+      emUso: f.prazo !== null,
       Menu: MenuPrazo,
       largura: "w-60 p-0",
     },
@@ -321,7 +336,6 @@ function filtrosDe(c: Ctx): DefFiltro[] {
       rotulo: "Vale a partir de",
       valor: reais(f.corte),
       emUso: f.corte !== CORTE_PADRAO,
-      limpar: () => set({ corte: CORTE_PADRAO }),
       Menu: MenuCorte,
       largura: "w-80 p-1",
     },
@@ -346,64 +360,107 @@ function Filtro({
   );
 }
 
-function Recorte({ itens, ativa }: Ctx) {
-  if (itens.length === ativa.length) return null;
+const alturaItem = "h-8 rounded-md border bg-background text-corpo shadow-xs";
+
+/**
+ * Busca no formato do input de pesquisa do ReUI: lupa dentro do campo à esquerda, botão de
+ * limpar à direita quando há texto, Esc limpa. O campo é um grupo (o foco contorna o todo).
+ */
+function CampoBusca({ valor, mudar }: { valor: string; mudar: (v: string) => void }) {
   return (
-    <span className="whitespace-nowrap text-xs text-muted-foreground" aria-live="polite">
-      <span className="font-medium tabular-nums text-foreground">{itens.length}</span> de{" "}
-      {ativa.length} · {reais(soma(itens))}
-    </span>
+    <div
+      className={cn(
+        alturaItem,
+        "flex min-w-0 items-center gap-2 px-2.5 transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 @4xl:max-w-xl @4xl:min-w-64 @4xl:flex-1",
+      )}
+    >
+      <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <input
+        id="busca-glosas"
+        type="text"
+        inputMode="search"
+        value={valor}
+        onChange={(e) => mudar(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          e.preventDefault();
+          if (valor) mudar("");
+          else e.currentTarget.blur();
+        }}
+        placeholder="Buscar guia, motivo, código ou operadora"
+        aria-label="Buscar guia, motivo, código ou operadora"
+        className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+      />
+      {valor ? (
+        <button
+          type="button"
+          aria-label="Limpar busca"
+          onClick={() => mudar("")}
+          className="-mr-1 flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X className="size-3.5" />
+        </button>
+      ) : (
+        <Kbd className="hidden sm:inline-flex" aria-hidden="true">
+          /
+        </Kbd>
+      )}
+    </div>
   );
 }
-
-const alturaItem = "h-8 rounded-md border bg-background text-corpo shadow-xs";
 
 /** Busca larga à esquerda; operadora, prazo e corte à direita, com combobox. */
 export function BarraGlosas(c: Ctx) {
   const defs = filtrosDe(c);
-  // No celular o rótulo some ("Gama ▾"); do sm em diante, "Operadora: Gama ▾".
+  const emUso = defs.filter((d) => d.emUso);
+  // Container queries: o layout segue a largura da barra, não da janela (a lateral e o
+  // painel de revisão mudam o espaço). Estreita: só o valor ("Ipê Saúde ▾"), botões dividem a
+  // linha. ≥ 36rem: "Operadora: Ipê Saúde ▾". ≥ 56rem: busca e filtros na mesma linha.
   const botao = (d: DefFiltro) => (
     <Button
       variant="outline"
       aria-label={`${d.rotulo}: ${d.valor}`}
       className={cn(
         alturaItem,
-        "min-w-0 flex-1 justify-between gap-1.5 px-2.5 font-normal sm:flex-none",
+        "min-w-0 flex-auto justify-between gap-1.5 px-2.5 font-normal @xl:flex-none",
         d.emUso && "border-foreground/25",
       )}
     >
       <span className="truncate">
-        <span className="hidden text-muted-foreground sm:inline">{d.rotulo}: </span>
+        <span className="hidden text-muted-foreground @xl:inline">{d.rotulo}: </span>
         <span className="font-medium tabular-nums">{d.valor}</span>
       </span>
       <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
     </Button>
   );
   return (
-    <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-      <div className="relative min-w-0 lg:max-w-xl lg:min-w-72 lg:flex-1">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <Input
-          type="search"
-          value={c.f.busca}
-          onChange={(e) => c.set({ busca: e.target.value })}
-          placeholder="Buscar guia, código ou operadora"
-          aria-label="Buscar guia, código ou operadora"
-          className={cn(alturaItem, "w-full pl-8 md:text-corpo")}
-        />
-      </div>
-      <div className="flex min-w-0 items-center gap-2 sm:justify-end lg:ml-auto">
-        <span className="mr-auto hidden sm:inline lg:mr-0">
-          <Recorte {...c} />
-        </span>
-        {defs.map((d, i) => (
-          <Filtro key={d.chave} d={d} c={c} align={i === defs.length - 1 ? "end" : "start"}>
-            {botao(d)}
-          </Filtro>
-        ))}
+    <div className="@container">
+      <div className="flex flex-col gap-2 @4xl:flex-row @4xl:items-center">
+        <CampoBusca valor={c.f.busca} mudar={(busca) => c.set({ busca })} />
+        <div className="flex min-w-0 flex-wrap items-center gap-2 @xl:flex-nowrap @xl:justify-end @4xl:ml-auto">
+          {defs.map((d, i) => (
+            <Filtro key={d.chave} d={d} c={c} align={i === defs.length - 1 ? "end" : "start"}>
+              {botao(d)}
+            </Filtro>
+          ))}
+          {c.itens.length !== c.ativa.length ? (
+            <output className="shrink-0 text-corpo tabular-nums text-muted-foreground">
+              {c.itens.length} de {c.ativa.length}
+            </output>
+          ) : null}
+          {emUso.length > 0 ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Limpar filtros"
+              className="h-8 shrink-0 px-2 text-muted-foreground"
+              onClick={() => c.set({ operadora: null, prazo: null, corte: CORTE_PADRAO })}
+            >
+              <X aria-hidden="true" />
+              <span className="hidden @xl:inline">Limpar</span>
+            </Button>
+          ) : null}
+        </div>
       </div>
     </div>
   );

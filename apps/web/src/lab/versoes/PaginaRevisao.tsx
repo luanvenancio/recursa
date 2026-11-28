@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Kbd } from "@/components/ui/kbd";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
@@ -237,14 +236,7 @@ export function PaginaRevisao({
       estado: provasOk ? "ok" : "pendente",
       titulo: provasOk ? "Provas em mãos" : "Confirmo que tenho as provas em mãos",
       detalhe: provas.join(" · "),
-      controleId: "provas-em-maos",
-      controle: (
-        <Checkbox
-          id="provas-em-maos"
-          checked={provasOk}
-          onCheckedChange={(v) => setProvasOk(v === true)}
-        />
-      ),
+      aoConfirmar: () => setProvasOk(true),
       aoDesfazer: () => setProvasOk(false),
     },
   ];
@@ -297,7 +289,7 @@ export function PaginaRevisao({
           <span className="sr-only"> glosados</span>
         </h1>
         <p className="text-destaque text-muted-foreground">
-          Glosa {item.codigoGlosa} · {motivoDe(item.codigoGlosa)}
+          Glosa {item.codigoGlosa} · {motivoDe(item)}
         </p>
       </div>
       <dl className="flex flex-wrap gap-x-10 gap-y-3">
@@ -340,6 +332,13 @@ export function PaginaRevisao({
         />
       ) : null}
     </section>
+  );
+
+  const textoTaxa = (
+    <p className="min-w-0 flex-1 basis-48 text-xs tabular-nums text-muted-foreground">
+      {pronto ? "" : `${bloqueios} ${bloqueios === 1 ? "pendente" : "pendentes"} · `}
+      Se for pago, taxa de êxito de {percentual(item.taxaExito)}, só sobre o valor pago.
+    </p>
   );
 
   const corpo = (
@@ -459,10 +458,7 @@ export function PaginaRevisao({
       <footer className="shrink-0 bg-background flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-5 py-3">
         {recurso && r.aguardando ? (
           <>
-            <p className="min-w-0 flex-1 basis-48 text-xs tabular-nums text-muted-foreground">
-              {pronto ? "" : `${bloqueios} ${bloqueios === 1 ? "pendente" : "pendentes"} · `}
-              Se for pago, taxa de êxito de {percentual(item.taxaExito)}, só sobre o valor pago.
-            </p>
+            {textoTaxa}
             <Button
               aria-keyshortcuts="Control+Enter Meta+Enter"
               disabled={fase.tipo === "enviando" || !pronto}

@@ -209,21 +209,22 @@
    Regras:
    1. Duas intensidades: realce (mouse, sem animação) e marca (o trecho ativo, que varre da
       esquerda como uma caneta).
-   2. A cor é a de "selecionado" da plataforma (o item ativo da barra lateral), não uma cor
-      nova. Para o texto secundário não sumir sobre ela, ele escurece dentro da marca.
+   2. A cor é a de "selecionado" da plataforma (o item ativo da barra lateral), clareada
+      (marca 65%, realce 35%) para não pesar sobre texto; não é uma cor nova. Para o texto secundário não sumir sobre ela, ele escurece dentro da marca.
    3. A marca preenche o elemento inteiro e herda o raio dele. Dentro de um card com
       overflow-hidden, o próprio card recorta os cantos: nunca sobra quina.
    4. Três suportes, um sinal: bloco (pseudo-elemento), linha de tabela (células) e texto
       corrido (fundo que acompanha a quebra de linha).
-   5. Trocar é imediato: a nova marca varre em 240ms, a anterior some em 120ms. Âmbar fica só
+   5. Trocar é imediato: a nova marca varre em 240ms, a anterior some em 120ms. Pelo
+      teclado (↑↓) ou clicando no próprio trecho, aparece sem varrer. Âmbar fica só
       para o que está errado. */
 :root,
 .dark {
   /* Os mesmos tokens do item ativo e do hover da barra lateral: uma cor só para "selecionado". */
-  --cit-realce: color-mix(in oklab, var(--sidebar-accent) 60%, transparent);
-  --cit-marca: var(--sidebar-accent);
+  --cit-realce: color-mix(in oklab, var(--sidebar-accent) 35%, transparent);
+  --cit-marca: color-mix(in oklab, var(--sidebar-accent) 65%, transparent);
   --cit-texto-secundario: color-mix(in oklab, var(--foreground) 72%, transparent);
-  --cit-curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --cit-curva: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @layer components {
@@ -243,7 +244,6 @@
     opacity: 0;
     transition: opacity 120ms ease-out;
   }
-  .citavel:hover:not(tr):not(.citavel-texto)::after,
   .citavel[data-realce]:not(tr):not(.citavel-texto)::after {
     opacity: 1;
   }
@@ -265,7 +265,6 @@
     border-start-end-radius: 6px;
     border-end-end-radius: 6px;
   }
-  tr.citavel:hover > td,
   tr.citavel[data-realce] > td {
     background-color: var(--cit-realce);
   }
@@ -284,13 +283,33 @@
     background-size: 0% 100%;
     transition: background-color 120ms ease-out, background-size 120ms ease-out;
   }
-  .citavel-texto:hover,
   .citavel-texto[data-realce] {
     background-color: var(--cit-realce);
   }
   .citavel-texto[data-ativo] {
     background-size: 100% 100%;
     transition: background-size 240ms var(--cit-curva);
+  }
+
+  /* Hover só com mouse de verdade: no toque o :hover gruda depois do toque. */
+  @media (hover: hover) and (pointer: fine) {
+    .citavel:hover:not(tr):not(.citavel-texto)::after {
+      opacity: 1;
+    }
+    tr.citavel:hover > td,
+    .citavel-texto:hover {
+      background-color: var(--cit-realce);
+    }
+  }
+
+  /* ↑↓ (teclado, repetido) ou clique no próprio trecho: a marca aparece sem varrer. A
+     varredura fica para quando a marca vem de outro lugar (texto, conferência) e guia o olho. */
+  :root[data-cit-nav] .citavel[data-ativo]::after,
+  :root[data-cit-nav] tr.citavel[data-ativo] > td {
+    animation: none;
+  }
+  :root[data-cit-nav] .citavel-texto[data-ativo] {
+    transition: none;
   }
 
   /* Dentro da marca, o texto secundário escurece um pouco para continuar legível. */
@@ -409,9 +428,7 @@
 /* Confirmação do lote (telas.tsx, AvisoLote): sobe do pé da tela quando a varredura chega lá e
    desce pelo mesmo caminho. Transição, não keyframes: abrir e fechar se interrompem sem saltar. */
 .pilula-lote {
-  transition:
-    translate 400ms var(--ease-out-forte),
-    opacity 400ms var(--ease-out-forte);
+  transition: translate 400ms var(--ease-out-forte), opacity 400ms var(--ease-out-forte);
 }
 .pilula-lote[data-aberta="false"] {
   translate: 0 calc(100% + 1rem);
@@ -457,5 +474,105 @@
 @media (prefers-reduced-motion: reduce) {
   .lote-faixa {
     display: none;
+  }
+}
+
+/*
+ * "Antes de aprovar": dezenas de vezes por dia, então movimento curto e quieto, só para a
+ * mudança de estado ficar legível. O selo de pronto é o único momento com um pouco mais.
+ */
+.aprova-check {
+  transition: opacity 160ms var(--ease-out-forte), scale 160ms var(--ease-out-forte);
+}
+@starting-style {
+  .aprova-check {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+.aprova-cartao,
+.aprova-resumo,
+.aprova-final {
+  transition: opacity 200ms var(--ease-out-forte), translate 200ms var(--ease-out-forte);
+}
+@starting-style {
+  .aprova-cartao,
+  .aprova-final {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  .aprova-resumo {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+.aprova-opcao {
+  transition: background-color 150ms ease, border-color 150ms ease, scale 120ms
+    var(--ease-out-forte);
+}
+.aprova-opcao:active {
+  scale: 0.98;
+}
+/* Desfazer só no hover/foco da linha; em tela de toque fica sempre visível. */
+@media (hover: hover) and (pointer: fine) {
+  .aprova-desfazer {
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  .group:hover .aprova-desfazer,
+  .aprova-desfazer:focus-visible {
+    opacity: 1;
+  }
+}
+/* Selo de pronto: entra com leve overshoot, o check se desenha e uma onda sai uma vez. */
+.aprova-selo {
+  animation: aprova-selo 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.aprova-selo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-emerald-600) 45%, transparent);
+  animation: aprova-onda 700ms 120ms var(--ease-out-forte) both;
+}
+.aprova-traco {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+  animation: aprova-traco 260ms 160ms var(--ease-out-forte) forwards;
+}
+@keyframes aprova-selo {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+@keyframes aprova-onda {
+  to {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+@keyframes aprova-traco {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aprova-check,
+  .aprova-cartao,
+  .aprova-resumo,
+  .aprova-final,
+  .aprova-opcao {
+    scale: none;
+    translate: none;
+    transition: opacity 150ms ease;
+  }
+  .aprova-selo,
+  .aprova-selo::after {
+    animation: none;
+  }
+  .aprova-traco {
+    animation: none;
+    stroke-dashoffset: 0;
   }
 }

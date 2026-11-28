@@ -59,9 +59,10 @@ export const buscaGlosas = z.object({
   operadora: z.string().min(1).optional().catch(undefined),
   corte: z.coerce.number().int().min(0).max(1_000_000).optional().catch(undefined),
   /** Busca por guia, código da glosa ou operadora. */
-  busca: z.string().min(1).max(100).optional().catch(undefined),
-  /** Só as glosas que vencem na janela urgente. */
-  vencendo: z.coerce.boolean().optional().catch(undefined),
+  // `?busca=1801` chega como número (a URL é lida como JSON): volta a ser texto.
+  busca: z.coerce.string().min(1).max(100).optional().catch(undefined),
+  /** Só as glosas que vencem em até N dias. */
+  prazo: z.coerce.number().int().min(0).max(365).optional().catch(undefined),
   /** Painel "Importar lote" aberto. Importar é uma ação dentro de Glosas, não um lugar. */
   importar: z.coerce.boolean().optional().catch(undefined),
   /** Lote recém-importado: aviso com o que ele trouxe e linhas marcadas na tabela. */
@@ -79,7 +80,7 @@ const glosas = createRoute({
   search: {
     middlewares: [
       // Filtros acompanham a faturista entre a fila e a revisão sem cada link repassá-los.
-      retainSearchParams(["operadora", "corte", "busca", "vencendo"]),
+      retainSearchParams(["operadora", "corte", "busca", "prazo"]),
       // O corte padrão não suja a URL.
       stripSearchParams({ corte: CORTE_PADRAO }),
     ],

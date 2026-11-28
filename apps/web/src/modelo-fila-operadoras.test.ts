@@ -35,8 +35,8 @@ describe("resumoPorOperadora", () => {
   test("A1: conta itens e soma o valor glosado por operadora, na ordem em que aparecem na fila", () => {
     const r = resumoPorOperadora(modeloFila(fila).ativa);
     expect(r).toEqual([
-      { id: "op-gama", rotulo: "Operadora Gama", itens: 3, valor: "R$ 150,51" },
-      { id: "op-beta", rotulo: "Operadora Beta", itens: 1, valor: "R$ 200,00" },
+      { id: "op-gama", rotulo: "Ipê Saúde", itens: 3, valor: "R$ 150,51" },
+      { id: "op-beta", rotulo: "Maré Assistência", itens: 1, valor: "R$ 200,00" },
     ]);
   });
 

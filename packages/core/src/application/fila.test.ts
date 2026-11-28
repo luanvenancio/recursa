@@ -47,6 +47,13 @@ describe("montarFilaRecurso", () => {
     expect(await fila(env)).toEqual(a);
   });
 
+  test("cada item traz o motivo da glosa da tabela do domínio", async () => {
+    const a = await fila(await ambiente());
+    const item = a.ativa.find((i) => i.codigoGlosa === "1801");
+    expect(item?.motivoGlosa).toBe("Autorização prévia não localizada");
+    for (const i of [...a.ativa, ...a.expirados]) expect(i.motivoGlosa).toBeString();
+  });
+
   test("A3: passado o prazo, os itens expiram", async () => {
     const env = await ambiente();
     const antes = await fila(env);
