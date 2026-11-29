@@ -289,18 +289,35 @@ export function Shell() {
                 <span className="font-normal text-muted-foreground">/ Revisão</span>
               ) : null}
             </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground"
-              onClick={() => {
-                void reiniciar().then(() => navigate({ to: "/glosas" }));
-              }}
-              disabled={reiniciando}
-            >
-              <RotateCcw data-icon="inline-start" />
-              {reiniciando ? "Reiniciando…" : "Reiniciar demo"}
-            </Button>
+            <span className="flex items-center gap-1">
+              {/* Importar é uma ação da fila: na revisão não cabe; com a fila vazia, o próprio
+                  vazio já oferece. */}
+              {nasGlosas && !naRevisao && fila && fila.ativa.length > 0 ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted-foreground"
+                  onClick={() =>
+                    void navigate({ to: "/glosas", search: (s) => ({ ...s, importar: true }) })
+                  }
+                >
+                  <UploadIcon data-icon="inline-start" aria-hidden="true" />
+                  Importar lote
+                </Button>
+              ) : null}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground"
+                onClick={() => {
+                  void reiniciar().then(() => navigate({ to: "/glosas" }));
+                }}
+                disabled={reiniciando}
+              >
+                <RotateCcw data-icon="inline-start" />
+                {reiniciando ? "Reiniciando…" : "Reiniciar demo"}
+              </Button>
+            </span>
           </header>
 
           <Outlet />

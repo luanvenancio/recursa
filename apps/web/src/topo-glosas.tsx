@@ -1,20 +1,19 @@
-import { Button } from "@/components/ui/button";
+import { IconTile } from "@/components/reui/icon-tile";
 import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
-import { ArrowRight, Clock, Search, Upload as UploadIcon, X } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { ChevronRight, Clock, Search, X } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import type { ItemFila } from "./api";
 import { motivoDe } from "./lab/motivos";
-import { Valor, prazoTexto, reais } from "./lab/versoes/comuns";
-import { JANELA_URGENTE_DIAS, estimativa, soma, vencendo } from "./lab/versoes/regras";
+import { reais } from "./lab/versoes/comuns";
+import { JANELA_URGENTE_DIAS, urgentes } from "./lab/versoes/regras";
 import { LogoOperadora, OperadoraRotulo, nomeOperadora } from "./operadoras";
 
 /**
- * Topo de /glosas: cartão com o total em aberto, a estimativa de volta e a faixa de urgência;
+ * Topo de /glosas: a linha de urgência (glosas que valem e vencem logo), que some quando não há;
  * e a busca da tabela, onde moram texto e filtros. Os filtros moram na URL (rotas.tsx).
  */
-
-const glosas = (n: number) => `${n} ${n === 1 ? "glosa" : "glosas"}`;
 
 export type Filtros = {
   operadora: string | null;
@@ -42,78 +41,51 @@ type Ctx = {
 };
 export type PropsTopoGlosas = Ctx;
 
-/* ───────────────────────── Topo (escolhido: cartão único, antiga B) ───────────────────────── */
-// Verde (success) = o que volta. Amarelo (warning) = prazo curto.
+/* ───────────────────────── Topo: a urgência, e só quando há ───────────────────────── */
+// O topo responde "tem alguma glosa que não pode esperar a ordem normal?". A tabela segue o
+// score, que não olha o prazo; os totais moram no rodapé dela. Sem urgência, o topo some.
+
+const quando = (d: number) => (d === 0 ? "hoje" : `em ${d} ${d === 1 ? "dia" : "dias"}`);
 
 export function TopoGlosas(c: Ctx) {
-  const { ativa, f, set, abrir, importar } = c;
-  const urgentes = ativa.filter((i) => i.diasRestantes <= JANELA_URGENTE_DIAS);
-  const v = vencendo(ativa);
-  const primeira = urgentes[0];
+  const u = urgentes(c.ativa, c.f.corte);
+  const navigate = useNavigate();
   return (
-    // A parte de cima tem a borda normal; a faixa de urgência, embaixo, tem a sua borda amarela
-    // inteira (topo, lados e base), como um bloco amarelo encaixado no cartão.
-    <section>
-      <div
-        className={cn(
-          "flex flex-wrap items-end justify-between gap-4 border px-4 pt-3 pb-4",
-          v.itens > 0 ? "rounded-t-lg border-b-0" : "rounded-lg",
-        )}
-      >
-        <div>
-          <h1 className="text-corpo font-medium text-muted-foreground">
-            Glosas · {glosas(ativa.length)} no prazo
-          </h1>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-5 gap-y-1">
-            <span className="text-2xl font-semibold tracking-tight">
-              <Valor centavos={soma(ativa)} />
-              <span className="ml-1.5 text-corpo font-normal text-muted-foreground">em aberto</span>
-            </span>
-            <span className="text-lg font-semibold tracking-tight text-success-foreground">
-              <Valor centavos={estimativa(ativa)} />
-              <span className="ml-1.5 text-corpo font-normal text-muted-foreground">
-                estimados de volta
-              </span>
-            </span>
-          </p>
-        </div>
-        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={importar}>
-          <UploadIcon data-icon="inline-start" aria-hidden="true" />
-          Importar lote
-        </Button>
-      </div>
-      {v.itens > 0 ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-b-lg border border-warning/40 bg-warning/5 px-4 py-2">
-          <Clock className="size-3.5 shrink-0 text-warning-foreground" aria-hidden="true" />
-          <p className="text-corpo">
-            <span className="font-semibold tabular-nums">{reais(v.valor)}</span> vencem em{" "}
+    <>
+      <h1 className="sr-only">Glosas</h1>
+      {u ? (
+        // A linha inteira é o verbo: liga o filtro de prazo e abre a primeira, então a revisão
+        // segue nas urgentes ("1 de N") em vez de voltar à fila toda.
+        <button
+          type="button"
+          onClick={() =>
+            void navigate({
+              to: "/glosas/$itemId",
+              params: { itemId: u.primeira.itemId },
+              search: (s) => ({ ...s, prazo: JANELA_URGENTE_DIAS }),
+            })
+          }
+          className="group flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <IconTile size="xs" variant="elevated">
+            <Clock aria-hidden="true" />
+          </IconTile>
+          {/* O valor é o que se lê primeiro; o prazo da mais próxima é o detalhe, em cinza. */}
+          <span className="min-w-0 flex-1 text-corpo">
+            <span className="font-semibold tabular-nums">{reais(u.valor)}</span> vencem em até{" "}
             {JANELA_URGENTE_DIAS} dias
-            <span className="text-muted-foreground">
-              {" "}
-              · {glosas(v.itens)}
-              {primeira ? `, a primeira ${prazoTexto(primeira.diasRestantes)}` : ""}
-            </span>
-          </p>
-          <div className="ml-auto flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="xs"
-              onClick={() =>
-                set({ prazo: f.prazo === JANELA_URGENTE_DIAS ? null : JANELA_URGENTE_DIAS })
-              }
-            >
-              {f.prazo === JANELA_URGENTE_DIAS ? "Ver todas" : "Ver só essas"}
-            </Button>
-            {primeira ? (
-              <Button size="xs" onClick={() => abrir(primeira)}>
-                Recorrer a primeira
-                <ArrowRight data-icon="inline-end" />
-              </Button>
-            ) : null}
-          </div>
-        </div>
+            <span className="text-muted-foreground">, a mais próxima {quando(u.dias)}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-corpo font-medium">
+            Recorrer as urgentes
+            <ChevronRight
+              className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+          </span>
+        </button>
       ) : null}
-    </section>
+    </>
   );
 }
 
