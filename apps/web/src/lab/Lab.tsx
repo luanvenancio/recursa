@@ -50,7 +50,7 @@ function Linha({ item, onAbrir }: { item: ItemFila; onAbrir: (i: ItemFila) => vo
         {formatarReais(item.valorGlosado)}
       </p>
       <div>
-        <p className="text-sm font-medium text-tinta">{motivoDe(item.codigoGlosa)}</p>
+        <p className="text-sm font-medium text-tinta">{motivoDe(item)}</p>
         <p className="text-xs text-suave">
           {rotuloOperadora(item.operadoraId)}, guia {item.guiaNumero.split("-").at(-1)}
         </p>

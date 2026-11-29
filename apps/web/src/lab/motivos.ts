@@ -1,12 +1,5 @@
-/**
- * PROTÓTIPO (/lab). Descrição em palavras dos códigos de glosa usados nos dados sintéticos.
- * SINTÉTICO: não reflete a tabela oficial da ANS. Na versão real, essa tabela vem do domínio.
- */
-const MOTIVOS: Readonly<Record<string, string>> = {
-  "1801": "Autorização prévia não localizada",
-  "1705": "Quantidade acima da contratada",
-  "1301": "Documentação incompleta",
-  "1001": "Beneficiário fora da cobertura na data",
-};
+import type { ItemFila } from "../api";
 
-export const motivoDe = (codigo: string) => MOTIVOS[codigo] ?? `Motivo ${codigo}`;
+/** Motivo da glosa em palavras, como a API manda (tabela do domínio); sem texto inventado. */
+export const motivoDe = (item: Pick<ItemFila, "codigoGlosa" | "motivoGlosa">) =>
+  item.motivoGlosa ?? `Motivo ${item.codigoGlosa}`;

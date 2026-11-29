@@ -289,7 +289,7 @@ export function PaginaRevisao({
           <span className="sr-only"> glosados</span>
         </h1>
         <p className="text-destaque text-muted-foreground">
-          Glosa {item.codigoGlosa} · {motivoDe(item.codigoGlosa)}
+          Glosa {item.codigoGlosa} · {motivoDe(item)}
         </p>
       </div>
       <dl className="flex flex-wrap gap-x-10 gap-y-3">
