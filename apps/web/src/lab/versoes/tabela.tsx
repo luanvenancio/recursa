@@ -35,7 +35,8 @@ import { agrupar, retornoEsperado, soma } from "./regras";
  * Tabela de glosas sobre o Data Grid do ReUI (TanStack Table): cada coluna tem largura e
  * mínimo próprios, o Motivo absorve o espaço que sobra, e todo texto corta com "…" dentro
  * da célula em vez de invadir a vizinha. Ordem: as que valem recorrer, depois as que não
- * compensam (abaixo do corte), separadas por um filete tracejado.
+ * compensam (abaixo do corte), separadas por uma faixa que diz o corte. Ordenada por coluna,
+ * a faixa sai e o rodapé diz quantas estão abaixo do corte.
  */
 export type PropsTabela = {
   itens: ItemFila[];
@@ -60,7 +61,9 @@ export type PropsTabela = {
   vazio?: ReactNode;
 };
 
-type Linha = ItemFila & { ehVale: boolean };
+/** `separador`: a faixa do corte, uma linha que não é glosa (sem clique, sem hover). */
+type Linha = ItemFila & { ehVale: boolean; separador?: string };
+const ID_CORTE = "__corte";
 
 const guia = (i: ItemFila) => i.guiaNumero.split("-").at(-1) ?? i.guiaNumero;
 const somaRetorno = (xs: readonly ItemFila[]) => xs.reduce((s, i) => s + retornoEsperado(i), 0);
@@ -159,6 +162,8 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
         </Cab>
       ),
       cell: ({ row }) => {
+        if (row.original.separador !== undefined)
+          return <span className="faixa-corte">{row.original.separador}</span>;
         const conteudo = <span className="tabular-nums">{guia(row.original)}</span>;
         return link ? link(row.original, conteudo) : conteudo;
       },
@@ -173,7 +178,8 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
           Motivo da glosa
         </Cab>
       ),
-      cell: ({ getValue }) => <Corta texto={getValue()} />,
+      cell: ({ row, getValue }) =>
+        row.original.separador !== undefined ? null : <Corta texto={getValue()} />,
       size: 280,
       minSize: 180,
       meta: { headerTitle: "Motivo da glosa", cellClassName: celula, fillWidth: true },
@@ -185,7 +191,10 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
           Operadora
         </Cab>
       ),
-      cell: ({ row }) => <OperadoraRotulo id={row.original.operadoraId} />,
+      cell: ({ row }) =>
+        row.original.separador !== undefined ? null : (
+          <OperadoraRotulo id={row.original.operadoraId} />
+        ),
       size: 176,
       minSize: 150,
       meta: { headerTitle: "Operadora", cellClassName: celula },
@@ -202,7 +211,8 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
           Valor glosado
         </Cab>
       ),
-      cell: ({ getValue }) => <Moeda centavos={getValue()} />,
+      cell: ({ row, getValue }) =>
+        row.original.separador !== undefined ? null : <Moeda centavos={getValue()} />,
       size: 140,
       minSize: 136,
       meta: { headerTitle: "Valor glosado", cellClassName: cn(celula, direita) },
@@ -219,16 +229,17 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
           Retorno esperado
         </Cab>
       ),
-      cell: ({ row, getValue }) => (
-        <span className="inline-flex items-baseline justify-end gap-2">
-          <span className={row.original.ehVale ? "font-medium" : undefined}>
-            <Moeda centavos={getValue()} />
+      cell: ({ row, getValue }) =>
+        row.original.separador !== undefined ? null : (
+          <span className="inline-flex items-baseline justify-end gap-2">
+            <span className={row.original.ehVale ? "font-medium" : undefined}>
+              <Moeda centavos={getValue()} />
+            </span>
+            <span className="w-8 text-left text-xs">
+              <Chance chance={row.original.chance} />
+            </span>
           </span>
-          <span className="w-8 text-left text-xs">
-            <Chance chance={row.original.chance} />
-          </span>
-        </span>
-      ),
+        ),
       size: 184,
       minSize: 176,
       meta: { headerTitle: "Retorno esperado", cellClassName: cn(celula, direita) },
@@ -240,7 +251,8 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
           Prazo
         </Cab>
       ),
-      cell: ({ getValue }) => <Prazo dias={getValue()} />,
+      cell: ({ row, getValue }) =>
+        row.original.separador !== undefined ? null : <Prazo dias={getValue()} />,
       size: 108,
       minSize: 104,
       meta: { headerTitle: "Prazo", cellClassName: celula },
@@ -257,10 +269,10 @@ function estilos(
   d: {
     cursorId: string | null | undefined;
     abertoId: string | null;
-    /** Para a linha do corte (vazio quando a tabela está ordenada por coluna). */
-    naoCompensa: readonly ItemFila[];
     /** Linhas em cinza: as que não compensam, ordenadas ou não. */
     cinza: readonly ItemFila[];
+    /** A faixa do corte está na tabela (não está quando ordenada por coluna). */
+    faixa: boolean;
   },
 ) {
   const sel = (id: string) => `.${escopo} tr[data-row-id="${CSS.escape(id)}"]`;
@@ -275,10 +287,13 @@ function estilos(
     `.${escopo} thead tr:hover{background:transparent}`,
   ];
   for (const i of d.cinza) regras.push(`${sel(i.itemId)} td{color:var(--muted-foreground)}`);
-  const primeira = d.naoCompensa[0];
-  if (primeira)
+  // A faixa do corte: não reage ao mouse; o texto atravessa as colunas vazias.
+  if (d.faixa)
     regras.push(
-      `${sel(primeira.itemId)} td{border-top:1px solid color-mix(in oklab,var(--foreground) 18%,transparent)}`,
+      `${sel(ID_CORTE)}{pointer-events:none;background:color-mix(in oklab,var(--muted) 55%,transparent)!important}`,
+      `${sel(ID_CORTE)} td{height:28px!important}`,
+      `${sel(ID_CORTE)} td:first-child{overflow:visible!important;white-space:nowrap}`,
+      `.${escopo} .faixa-corte{font-size:12px;font-weight:500;color:var(--muted-foreground)}`,
     );
   if (d.abertoId) regras.push(`${sel(d.abertoId)}{background:var(--muted)}`);
   if (d.cursorId)
@@ -304,15 +319,22 @@ export function Tabela({
   onOrdem,
 }: PropsTabela) {
   const { vale, naoCompensa } = agrupar(itens, corte);
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const ordenado = sorting.length > 0;
+  const primeiraAbaixo = naoCompensa[0];
+  const comFaixa = Boolean(primeiraAbaixo && vale.length > 0 && !ordenado);
+  const rotuloCorte = `Não compensa recorrer · retorno esperado abaixo de ${reais(corte)}`;
   const dados = useMemo<Linha[]>(
     () => [
       ...vale.map((i) => ({ ...i, ehVale: true })),
+      ...(comFaixa && primeiraAbaixo
+        ? [{ ...primeiraAbaixo, itemId: ID_CORTE, ehVale: false, separador: rotuloCorte }]
+        : []),
       ...naoCompensa.map((i) => ({ ...i, ehVale: false })),
     ],
-    [vale, naoCompensa],
+    [vale, naoCompensa, comFaixa, primeiraAbaixo, rotuloCorte],
   );
   const columns = useMemo(() => colunas(link), [link]);
-  const [sorting, setSorting] = useState<SortingState>([]);
   const table = useTable({
     features: dataGridFeatures,
     columns,
@@ -323,10 +345,10 @@ export function Tabela({
     onSortingChange: setSorting,
     initialState: { pagination: { pageIndex: 0, pageSize: Number.MAX_SAFE_INTEGER } },
   });
-  const ordenado = sorting.length > 0;
   const idsVisiveis = table
     .getRowModel()
     .rows.map((r) => r.id)
+    .filter((id) => id !== ID_CORTE)
     .join("|");
   useEffect(() => {
     onOrdem?.(idsVisiveis ? idsVisiveis.split("|") : []);
@@ -369,14 +391,16 @@ export function Tabela({
         {estilos(ESCOPO, {
           cursorId,
           abertoId,
-          naoCompensa: ordenado ? [] : naoCompensa,
           cinza: naoCompensa,
+          faixa: comFaixa,
         })}
       </style>
       <DataGrid
         table={table}
         recordCount={dados.length}
-        onRowClick={(i) => onAbrir(i)}
+        onRowClick={(i) => {
+          if (i.separador === undefined) onAbrir(i);
+        }}
         getRowStatus={(i) => (novos?.has(i.itemId) ? "new" : undefined)}
         tableLayout={{
           dense: true,
@@ -396,12 +420,11 @@ export function Tabela({
                     <span className="font-medium tabular-nums text-foreground">
                       {glosas(itens.length)}
                     </span>
-                    {naoCompensa.length > 0 ? (
+                    {/* Sem a faixa (ordenada, ou todas abaixo), o rodapé explica o cinza. */}
+                    {naoCompensa.length > 0 && !comFaixa ? (
                       <>
                         {" "}
-                        · {vale.length} valem recorrer · {naoCompensa.length} abaixo de{" "}
-                        {reais(corte)}
-                        {ordenado ? "" : " (abaixo da linha)"}
+                        · {naoCompensa.length} abaixo de {reais(corte)}
                       </>
                     ) : null}
                   </td>

@@ -6,20 +6,18 @@ import {
   notFound,
   redirect,
   retainSearchParams,
-  stripSearchParams,
 } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import { z } from "zod";
 import type { Cliente, Fila } from "./api";
 import type { PaginaRevisao } from "./lab/versoes/PaginaRevisao";
-import { CORTE_PADRAO } from "./lab/versoes/regras";
 import type { CacheRecursos } from "./recursos-cache";
 import { ForaDaFila, Shell, TelaFila, TelaPagamentos, TelaRevisao } from "./telas";
 import { tiposDaTransicao } from "./transicao";
 
 /**
  * Rotas do app. O que identifica uma coisa vai no caminho (`/glosas/:itemId`); o que só
- * ajusta a visão vai na busca (`?operadora=...&corte=...`), validado aqui. Os filtros moram
+ * ajusta a visão vai na busca (`?operadora=...&prazo=...`), validado aqui. Os filtros moram
  * em `/glosas` e valem para a revisão também: a ordem da fila (e o "3 de 12") é a mesma,
  * e um link copiado abre exatamente a mesma visão.
  */
@@ -57,8 +55,7 @@ const inicio = createRoute({
 /** Valores fora do esperado viram "sem filtro", em vez de quebrar a tela. */
 export const buscaGlosas = z.object({
   operadora: z.string().min(1).optional().catch(undefined),
-  corte: z.coerce.number().int().min(0).max(1_000_000).optional().catch(undefined),
-  /** Busca por guia, código da glosa ou operadora. */
+  /** Busca por guia, motivo, código da glosa ou operadora. */
   // `?busca=1801` chega como número (a URL é lida como JSON): volta a ser texto.
   busca: z.coerce.string().min(1).max(100).optional().catch(undefined),
   /** Só as glosas que vencem em até N dias. */
@@ -71,6 +68,8 @@ export const buscaGlosas = z.object({
   novas: z.coerce.boolean().optional().catch(undefined),
   /** Linhas do demonstrativo desse lote sem guia correspondente. */
   sem: z.coerce.number().int().min(0).optional().catch(undefined),
+  /** Só as glosas deste código de motivo (`?motivo=1801`). */
+  motivo: z.coerce.string().min(1).max(10).optional().catch(undefined),
 });
 
 const glosas = createRoute({
@@ -80,9 +79,7 @@ const glosas = createRoute({
   search: {
     middlewares: [
       // Filtros acompanham a faturista entre a fila e a revisão sem cada link repassá-los.
-      retainSearchParams(["operadora", "corte", "busca", "prazo"]),
-      // O corte padrão não suja a URL.
-      stripSearchParams({ corte: CORTE_PADRAO }),
+      retainSearchParams(["operadora", "busca", "prazo", "motivo"]),
     ],
   },
 });

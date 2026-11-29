@@ -50,7 +50,7 @@ import { Tabela } from "./lab/versoes/tabela";
 import { casaBusca, rotuloOperadora } from "./modelo-fila";
 import { type ResumoLoteNaFila, resumoLoteNaFila } from "./modelos";
 import { NumeroAnimado } from "./numero-animado";
-import { BarraGlosas, type Filtros, TopoGlosas } from "./topo-glosas";
+import { BuscaGlosas, type Filtros, TopoGlosas } from "./topo-glosas";
 import { useVarredura } from "./varredura";
 
 /** Telas do app principal (visual aprovado no lab: topo C, tabela B, revisão A, resultado A). */
@@ -61,13 +61,16 @@ const rotaRevisao = getRouteApi("/_app/glosas/$itemId");
 /** Glosas na ordem em que a faturista as percorre: a da tabela, com os filtros da URL. */
 function useOrdem() {
   const { fila } = useDados();
-  const { operadora, corte = CORTE_PADRAO, busca, prazo, lote, novas } = rotaGlosas.useSearch();
+  const { operadora, busca, prazo, lote, novas, motivo } = rotaGlosas.useSearch();
+  // O corte é regra da clínica, não filtro da tela: fixo.
+  const corte = CORTE_PADRAO;
   return useMemo(() => {
     const ativa = fila?.ativa ?? [];
     const itens = ativa.filter(
       (i) =>
         (!novas || !lote || i.loteId === lote) &&
         (!operadora || i.operadoraId === operadora) &&
+        (!motivo || i.codigoGlosa === motivo) &&
         (prazo === undefined || i.diasRestantes <= prazo) &&
         casaBusca(i, busca ?? ""),
     );
@@ -80,8 +83,9 @@ function useOrdem() {
       corte,
       busca: busca ?? "",
       prazo: prazo ?? null,
+      motivo: motivo ?? null,
     };
-  }, [fila, operadora, corte, busca, prazo, lote, novas]);
+  }, [fila, operadora, corte, busca, prazo, lote, novas, motivo]);
 }
 
 /** Abre uma glosa. Os filtros vão junto (retainSearchParams em rotas.tsx). */
@@ -309,7 +313,7 @@ export function Shell() {
 /** /glosas: o topo com o dinheiro e a fila, com filtros na URL e navegação por teclado. */
 export function TelaFila() {
   const { dinheiro, cache, ultimaAberta, fila, cliente, carregar } = useDados();
-  const { ativa, itens, ordem: ordemFila, operadora, corte, busca, prazo } = useOrdem();
+  const { ativa, itens, ordem: ordemFila, operadora, corte, busca, prazo, motivo } = useOrdem();
   // Com a tabela ordenada por coluna, J/K seguem a ordem da tela, não a da fila.
   const [idsTela, setIdsTela] = useState<string[] | null>(null);
   const ordem = useMemo(() => {
@@ -384,26 +388,28 @@ export function TelaFila() {
 
   const filtrar = (busca: {
     operadora?: string | undefined;
-    corte?: number | undefined;
     busca?: string | undefined;
     prazo?: number | undefined;
     importar?: boolean | undefined;
     lote?: string | undefined;
     novas?: boolean | undefined;
     sem?: number | undefined;
+    motivo?: string | undefined;
   }) => void navigate({ search: (s) => ({ ...s, ...busca }), replace: true });
   const abrirImportar = () => filtrar({ importar: true });
   const ctxTopo = {
     ativa,
     itens,
     operadoras,
-    f: { operadora: operadora ?? null, corte, busca, prazo },
+    lote: lote ?? null,
+    f: { operadora: operadora ?? null, busca, prazo, motivo, novas: novas ?? false, corte },
     set: (p: Partial<Filtros>) =>
       filtrar({
         ...("operadora" in p ? { operadora: p.operadora ?? undefined } : {}),
-        ...("corte" in p ? { corte: p.corte } : {}),
         ...("busca" in p ? { busca: p.busca || undefined } : {}),
         ...("prazo" in p ? { prazo: p.prazo ?? undefined } : {}),
+        ...("motivo" in p ? { motivo: p.motivo ?? undefined } : {}),
+        ...("novas" in p ? { novas: p.novas || undefined } : {}),
       }),
     abrir,
     importar: abrirImportar,
@@ -464,7 +470,7 @@ export function TelaFila() {
       <TopoGlosas {...ctxTopo} />
 
       <section aria-label="Glosas para recorrer" className="space-y-3">
-        <BarraGlosas {...ctxTopo} />
+        <BuscaGlosas {...ctxTopo} />
 
         {/* Lote recém-importado: um brilho passa pela tabela e as glosas novas entram uma a uma. */}
         <div
@@ -498,7 +504,13 @@ export function TelaFila() {
               ) : (
                 <SemResultado
                   onLimpar={() =>
-                    filtrar({ operadora: undefined, busca: undefined, prazo: undefined })
+                    filtrar({
+                      operadora: undefined,
+                      busca: undefined,
+                      prazo: undefined,
+                      motivo: undefined,
+                      novas: undefined,
+                    })
                   }
                 />
               )
@@ -812,7 +824,9 @@ function SemResultado({ onLimpar }: { onLimpar: () => void }) {
           <SearchX />
         </EmptyMedia>
         <EmptyTitle>Nenhuma glosa com esses filtros</EmptyTitle>
-        <EmptyDescription>Mude a busca ou o prazo, ou volte a ver a fila inteira.</EmptyDescription>
+        <EmptyDescription>
+          Mude a busca ou os filtros, ou volte a ver a fila inteira.
+        </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button variant="outline" size="sm" onClick={onLimpar}>
