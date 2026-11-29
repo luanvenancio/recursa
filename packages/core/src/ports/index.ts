@@ -46,6 +46,11 @@ export type RegistroTaxaExito = {
   /** Taxa do contrato clínica-operadora usada no cálculo. */
   taxaExito: number;
   taxaRegistrada: Centavos;
+  /**
+   * Dia (AAAA-MM-DD) em que a operadora pagou. A operadora simulada decide no envio, então é
+   * o dia do envio (Clock). Opcional: registros anteriores a este campo não têm data.
+   */
+  pagoEm?: string;
 };
 
 export interface PaymentPort {
