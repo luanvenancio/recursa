@@ -315,22 +315,31 @@ const COLUNAS: ColumnDef<typeof dataGridFeatures, Linha, any>[] = [
     minSize: 104,
     meta: { headerTitle: "Guia", cellClassName: celula },
   }),
-  col.accessor((l) => (l.tipo === "mov" && l.codigoGlosa ? motivoDe(l.codigoGlosa) : ""), {
-    id: "motivo",
-    header: ({ column }) => (
-      <Cab column={column} icone={FileText}>
-        Motivo da glosa
-      </Cab>
-    ),
-    cell: ({ getValue }) => (
-      <span className="block truncate" title={getValue()}>
-        {getValue()}
-      </span>
-    ),
-    size: 280,
-    minSize: 180,
-    meta: { headerTitle: "Motivo da glosa", cellClassName: celula, fillWidth: true },
-  }),
+  col.accessor(
+    (l) =>
+      l.tipo === "mov" && l.codigoGlosa
+        ? motivoDe({
+            codigoGlosa: l.codigoGlosa,
+            ...(l.motivoGlosa ? { motivoGlosa: l.motivoGlosa } : {}),
+          })
+        : "",
+    {
+      id: "motivo",
+      header: ({ column }) => (
+        <Cab column={column} icone={FileText}>
+          Motivo da glosa
+        </Cab>
+      ),
+      cell: ({ getValue }) => (
+        <span className="block truncate" title={getValue()}>
+          {getValue()}
+        </span>
+      ),
+      size: 280,
+      minSize: 180,
+      meta: { headerTitle: "Motivo da glosa", cellClassName: celula, fillWidth: true },
+    },
+  ),
   col.accessor((l) => (l.tipo === "mov" ? l.pagoEm : ""), {
     id: "pagoEm",
     header: ({ column }) => (
