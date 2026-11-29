@@ -1,6 +1,7 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { PainelDocumento } from "./lab/documento/LabDocumento";
 import "./index.css";
 
 // /lab: app atual + painel do documento na revisão (src/lab/documento), protótipo descartável.
@@ -26,7 +27,7 @@ createRoot(root).render(
         <Lab />
       </Suspense>
     ) : (
-      <App />
+      <App lateral={(a) => <PainelDocumento {...a} />} />
     )}
   </StrictMode>,
 );
