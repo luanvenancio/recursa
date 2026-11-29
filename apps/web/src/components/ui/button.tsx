@@ -8,7 +8,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        // Sólido com brilho no topo e sombra da própria cor; aperta um pouco ao clicar.
+        default:
+          "bg-[linear-gradient(180deg,color-mix(in_oklch,var(--primary)_92%,white)_0%,var(--primary)_100%)] bg-clip-border text-primary-foreground shadow-[inset_0_1px_0_0_rgb(255_255_255/0.18),0_1px_2px_0_color-mix(in_oklch,var(--primary)_30%,transparent)] hover:brightness-105",
         outline:
           "border-border bg-background shadow-xs hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:

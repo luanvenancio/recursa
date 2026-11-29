@@ -7,7 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ArrowRight, Check, Copy, Download, RotateCcw } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
   type ArquivoExemplo,
   agruparPorProblema,
@@ -276,11 +276,45 @@ function BotaoImportar({
 
 // ---------------------------------------------------------------- painel
 
+const MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** Arquivos soltos na fila antes do modal abrir: o painel pega ao montar. */
+let pendentes: File[] = [];
+export function entregarArquivos(arquivos: FileList | File[]) {
+  pendentes = [...arquivos];
+}
+
+/** Arquivo colado (Ctrl+V / ⌘V) de fora de um campo de texto. */
+function useColar(receber: (f: File[]) => void) {
+  useEffect(() => {
+    const colar = (e: ClipboardEvent) => {
+      const alvo = e.target as HTMLElement | null;
+      if (alvo?.closest("input, textarea, [contenteditable='true']")) return;
+      const arquivos = [...(e.clipboardData?.files ?? [])];
+      if (arquivos.length === 0) return;
+      e.preventDefault();
+      receber(arquivos);
+    };
+    window.addEventListener("paste", colar);
+    return () => window.removeEventListener("paste", colar);
+  }, [receber]);
+}
+
 /** Conteúdo do painel "Importar lote": o painel inteiro aceita arquivo solto. */
 /** `embutido`: fora do modal (primeiro uso, na própria página), sem o título do diálogo. */
 export function Upload({ embutido, ...props }: PropsImportar & { embutido?: boolean }) {
   const imp = useImportar(props);
   const { estado } = imp;
+  const receberRef = useRef(imp.receber);
+  receberRef.current = imp.receber;
+  const receberArquivos = useCallback((f: File[]) => void receberRef.current(f), []);
+  useColar(receberArquivos);
+  useEffect(() => {
+    if (pendentes.length === 0) return;
+    const f = pendentes;
+    pendentes = [];
+    receberArquivos(f);
+  }, [receberArquivos]);
   const { onConferindo } = props;
   const conferindo = estado.fase.tipo === "conferindo" || estado.fase.tipo === "aceito";
   useEffect(() => {
@@ -342,6 +376,9 @@ export function Upload({ embutido, ...props }: PropsImportar & { embutido?: bool
       />
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-5">
         <LinhasArquivos imp={imp} onEscolher={abrir} arrastando={arrastando} />
+        <p className="hidden text-xs text-muted-foreground sm:block">
+          Arraste os arquivos para cá ou cole com {MAC ? "⌘V" : "Ctrl+V"}.
+        </p>
         {estado.invalido ? (
           <p role="alert" className="text-xs text-destructive">
             {estado.invalido.nome}: {estado.invalido.mensagem}

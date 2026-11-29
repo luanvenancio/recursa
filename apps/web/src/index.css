@@ -103,7 +103,8 @@
   --card-foreground: oklch(0.21 0.012 255);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.21 0.012 255);
-  --primary: oklch(0.22 0.012 255);
+  /* Azul forte (o da Maré Assistência, #1d4ed8) */
+  --primary: oklch(0.488 0.217 264);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.968 0.004 255);
   --secondary-foreground: oklch(0.205 0 0);
@@ -147,8 +148,8 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --primary: oklch(0.546 0.215 263);
+  --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -574,5 +575,34 @@
 @media (prefers-reduced-motion: reduce) {
   .lote-faixa {
     display: none;
+  }
+}
+
+/*
+ * Toast "Recurso enviado" (plans/005): o Sonner leva o cartão (400ms); o distintivo do check só
+ * cresce do canto do logo depois que o cartão assentou, e o traço se desenha por último. Sem
+ * onda: num distintivo de 16px ela vazava por cima do logo e do texto.
+ */
+.toast-selo {
+  animation: toast-selo 320ms 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.toast-traco {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+  animation: aprova-traco 200ms 420ms var(--ease-out-forte) forwards;
+}
+@keyframes toast-selo {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-selo {
+    animation: none;
+  }
+  .toast-traco {
+    animation: none;
+    stroke-dashoffset: 0;
   }
 }
