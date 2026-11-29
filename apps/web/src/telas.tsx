@@ -1,3 +1,4 @@
+import { IconTile } from "@/components/reui/icon-tile";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -25,7 +26,9 @@ import {
   Banknote,
   Check,
   ChevronsUpDown,
+  Copy,
   FileCheck2,
+  FileX,
   Inbox,
   Menu,
   Receipt,
@@ -44,6 +47,7 @@ import { useDados } from "./dados";
 import { PaginaPagamentos } from "./extrato-pagamentos";
 import { PrimeiroUsoVariantes, comVariante } from "./lab/primeiro-uso/Variantes";
 import { PaginaRevisao } from "./lab/versoes/PaginaRevisao";
+import { ID_TOPO_REVISAO } from "./lab/versoes/cabecalho-revisao";
 import { reais } from "./lab/versoes/comuns";
 import { CORTE_PADRAO, agrupar } from "./lab/versoes/regras";
 import { Tabela } from "./lab/versoes/tabela";
@@ -279,16 +283,21 @@ export function Shell() {
               >
                 <Menu />
               </Button>
-              {emPagamentos ? (
-                <Banknote className="size-4 text-muted-foreground" aria-hidden="true" />
-              ) : (
-                <Receipt className="size-4 text-muted-foreground" aria-hidden="true" />
+              {naRevisao ? null : (
+                <>
+                  {emPagamentos ? (
+                    <Banknote className="size-4 text-muted-foreground" aria-hidden="true" />
+                  ) : (
+                    <Receipt className="size-4 text-muted-foreground" aria-hidden="true" />
+                  )}
+                  {emPagamentos ? "Pagamentos" : "Glosas"}
+                </>
               )}
-              {emPagamentos ? "Pagamentos" : "Glosas"}
-              {naRevisao ? (
-                <span className="font-normal text-muted-foreground">/ Revisão</span>
-              ) : null}
             </span>
+            {/* Na revisão, o topo é a barra dela (voltar, documentos, ↑↓): uma barra só. */}
+            {naRevisao ? (
+              <div id={ID_TOPO_REVISAO} className="flex min-w-0 flex-1 items-center" />
+            ) : null}
             <span className="flex items-center gap-1">
               {/* Importar é uma ação da fila: na revisão não cabe; com a fila vazia, o próprio
                   vazio já oferece. */}
@@ -340,6 +349,8 @@ export function TelaFila() {
     return r.length === ordemFila.length ? r : ordemFila;
   }, [idsTela, ordemFila]);
   const { importar, lote, sem, novas } = rotaGlosas.useSearch();
+  // Lote recusado nesta visita: se o painel fechar sem a correção, a fila lembra dele.
+  const [recusado, setRecusado] = useState<{ arquivo: string; motivo: string } | null>(null);
   const resumoLote = lote && fila ? resumoLoteNaFila(fila, lote) : null;
   // Lote aceito nesta visita: só ele ganha o efeito de chegada (recarregar a página não repete).
   const [chegou, setChegou] = useState<string | null>(null);
@@ -473,7 +484,9 @@ export function TelaFila() {
         onFechar={() => filtrar({ importar: undefined })}
         onVerLote={(id) => filtrar({ importar: undefined, lote: id, sem: undefined })}
         onConferindo={setImportando}
+        onRejeitado={setRecusado}
         onAceito={(l) => {
+          setRecusado(null);
           setChegou(l.id);
           filtrar({
             importar: undefined,
@@ -488,6 +501,32 @@ export function TelaFila() {
 
       <section aria-label="Glosas para recorrer" className="space-y-3">
         <BuscaGlosas {...ctxTopo} />
+
+        {/* O que ficou para trás de uma importação: some quando resolvido ou dispensado. */}
+        {recusado && !importar ? (
+          <Pendencia
+            icone={<FileX aria-hidden="true" />}
+            frase={`${recusado.arquivo} foi recusado: ${recusado.motivo.toLowerCase()}.`}
+            verbo={{
+              rotulo: "Importar corrigido",
+              icone: <UploadIcon aria-hidden="true" />,
+              agir: abrirImportar,
+            }}
+            onDispensar={() => setRecusado(null)}
+          />
+        ) : null}
+        {lote && sem && resumoLote && !varrendo ? (
+          <Pendencia
+            icone={<SearchX aria-hidden="true" />}
+            frase={`${sem} ${sem === 1 ? "linha" : "linhas"} do demonstrativo${resumoLote.operadoraId ? ` da ${rotuloOperadora(resumoLote.operadoraId)}` : ""} não ${sem === 1 ? "bate" : "batem"} com nenhuma guia. Podem ser glosas fora da fila.`}
+            verbo={{
+              rotulo: "Cobrar",
+              icone: <Copy aria-hidden="true" />,
+              copiar: `No demonstrativo do lote ${lote}, ${sem} ${sem === 1 ? "linha não corresponde" : "linhas não correspondem"} a nenhuma guia que enviamos. Podem conferir e nos informar as guias certas? Obrigado.`,
+            }}
+            onDispensar={() => filtrar({ sem: undefined })}
+          />
+        ) : null}
 
         {/* Lote recém-importado: um brilho passa pela tabela e as glosas novas entram uma a uma. */}
         <div
@@ -638,12 +677,14 @@ function PainelImportar({
   onAceito,
   onVerLote,
   onConferindo,
+  onRejeitado,
 }: {
   aberto: boolean;
   onFechar: () => void;
   onAceito: (lote: { id: string; semCorrespondencia: number }) => void;
   onVerLote: (loteId: string) => void;
   onConferindo?: (sim: boolean) => void;
+  onRejeitado?: (r: { arquivo: string; motivo: string }) => void;
 }) {
   const { cliente, carregar } = useDados();
   // Conferindo: o modal fica montado, mas transparente, para a fila aparecer (data-importando).
@@ -668,6 +709,7 @@ function PainelImportar({
   const props = {
     cliente,
     onConferindo: avisar,
+    onRejeitado,
     onAceito: async (l: { id: string; semCorrespondencia: number }) => {
       await carregar();
       onAceito(l);
@@ -794,6 +836,47 @@ function AvisoLote({
         <X aria-hidden="true" className="size-3.5" />
       </button>
     </output>
+  );
+}
+
+/**
+ * Pendência de uma importação: uma frase, um verbo e dispensar. Verbo com `agir` faz a ação
+ * (ex.: abrir o Importar); com `copiar`, copia a mensagem para a operadora (Cobrar).
+ */
+function Pendencia({
+  icone,
+  frase,
+  verbo,
+  onDispensar,
+}: {
+  icone: ReactNode;
+  frase: string;
+  verbo: { rotulo: string; icone: ReactNode; agir?: () => void; copiar?: string };
+  onDispensar: () => void;
+}) {
+  const [copiada, setCopiada] = useState(false);
+  return (
+    <div className="flex items-center gap-3 rounded-lg border px-3 py-2">
+      <IconTile size="xs">{icone}</IconTile>
+      <p className="min-w-0 flex-1 text-corpo">{frase}</p>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          verbo.agir?.();
+          if (verbo.copiar) {
+            void navigator.clipboard?.writeText(verbo.copiar);
+            setCopiada(true);
+          }
+        }}
+      >
+        {copiada ? <Check aria-hidden="true" /> : verbo.icone}
+        {copiada ? "Mensagem copiada" : verbo.rotulo}
+      </Button>
+      <Button size="icon-xs" variant="ghost" aria-label="Dispensar" onClick={onDispensar}>
+        <X aria-hidden="true" />
+      </Button>
+    </div>
   );
 }
 

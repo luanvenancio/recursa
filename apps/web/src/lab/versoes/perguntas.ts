@@ -9,11 +9,11 @@ import { contaDoItem } from "./documentos";
 export type Marca = "ok" | "atencao";
 
 export type Pergunta = {
-  id: "pago" | "guia" | "clausula" | "prazo";
+  id: "pago" | "guia" | "clausula";
   pergunta: string;
   resposta: string;
   marca: Marca | "neutro";
-  /** O que sustenta a resposta, em uma frase. */
+  /** O que sustenta a resposta, em uma frase; vazia quando a resposta e a fonte bastam. */
   evidencia: string;
   /** A resposta como afirmação completa, para o resumo. */
   frase: string;
@@ -28,7 +28,7 @@ type Fato = {
 };
 
 export type EntradaConferencia = {
-  item: Pick<ItemFila, "guiaNumero" | "valorGlosado" | "codigoGlosa" | "diasRestantes">;
+  item: Pick<ItemFila, "guiaNumero" | "valorGlosado" | "codigoGlosa">;
   fatos: readonly Fato[];
   formatar: (centavos: number) => string;
 };
@@ -56,10 +56,8 @@ export function divergenciaSimulada(guiaNumero: string): Fato {
   };
 }
 
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
-
 function ler(e: EntradaConferencia) {
-  const { fatos, item } = e;
+  const { fatos } = e;
   const regras = fatos.filter((f) => f.tipo === "regra");
   return {
     glosa: fatos.find((f) => f.id.startsWith("fato:glosa:")),
@@ -70,7 +68,6 @@ function ler(e: EntradaConferencia) {
     atraso: regras.find((f) => f.id.startsWith("regra:prazo_envio:")),
     primeiraRegra: regras[0],
     doCodigo: fatos.find((f) => f.tipo === "clausula" && f.dados?.abrangencia === "codigo"),
-    dias: item.diasRestantes,
   };
 }
 
@@ -79,15 +76,14 @@ export function perguntasDe(e: EntradaConferencia): Pergunta[] {
   const { formatar: f, item } = e;
   const glosado = l.conta?.glosado ?? item.valorGlosado;
 
-  const pct =
-    l.conta && l.conta.faturado > 0 ? Math.round((glosado / l.conta.faturado) * 100) : null;
   const pago: Pergunta = l.conta
     ? {
         id: "pago",
         pergunta: "Quanto a operadora pagou?",
         resposta: `${f(l.conta.pago)} de ${f(l.conta.faturado)}`,
         marca: "neutro",
-        evidencia: `Glosou ${f(glosado)}${pct === null ? "" : ` (${pct}% do apresentado)`}.`,
+        // O valor glosado é o título da revisão: não se repete aqui.
+        evidencia: "",
         frase: `A operadora pagou ${f(l.conta.pago)} de ${f(l.conta.faturado)}.`,
         ...(l.glosa ? { fonteId: l.glosa.id } : {}),
       }
@@ -130,7 +126,7 @@ export function perguntasDe(e: EntradaConferencia): Pergunta[] {
   const clausula: Pergunta = l.doCodigo
     ? {
         id: "clausula",
-        pergunta: `O contrato prevê recurso para a glosa ${item.codigoGlosa}?`,
+        pergunta: "O contrato prevê recurso para esta glosa?",
         resposta: "Sim",
         marca: "ok",
         evidencia: l.doCodigo.descricao,
@@ -139,28 +135,13 @@ export function perguntasDe(e: EntradaConferencia): Pergunta[] {
       }
     : {
         id: "clausula",
-        pergunta: `O contrato prevê recurso para a glosa ${item.codigoGlosa}?`,
+        pergunta: "O contrato prevê recurso para esta glosa?",
         resposta: "Não cita o código",
         marca: "atencao",
         evidencia: `Nenhuma cláusula do contrato nomeia a glosa ${item.codigoGlosa}.`,
         frase: `O contrato não cita a glosa ${item.codigoGlosa}.`,
       };
 
-  const dias = l.dias;
-  const prazo: Pergunta = {
-    id: "prazo",
-    pergunta: "Ainda dá tempo de recorrer?",
-    resposta: dias < 0 ? "Não" : dias === 0 ? "Sim, hoje" : `Sim, ${plural(dias, "dia", "dias")}`,
-    marca: dias <= 7 ? "atencao" : "ok",
-    evidencia:
-      dias < 0 ? "O prazo de recurso do contrato já passou." : "Prazo de recurso do contrato.",
-    frase:
-      dias < 0
-        ? "O prazo de recurso já passou."
-        : dias === 0
-          ? "O prazo de recurso vence hoje."
-          : `Faltam ${plural(dias, "dia", "dias")} para recorrer.`,
-  };
-
-  return [pago, guia, clausula, prazo];
+  // O prazo não é pergunta: está no cabeçalho da revisão, e glosa vencida nem chega aqui.
+  return [pago, guia, clausula];
 }

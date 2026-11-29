@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { criarLlmFake } from "../adapters/fake/llm/llm-fake";
 import { criarRepositoriosFake } from "../adapters/fake/repositorios-fake";
+import type { LlmPort } from "../ports";
 import { injetarErros } from "../synthetic/erros";
 import { gerarDados } from "../synthetic/gerador";
-import type { LlmPort } from "../ports";
 import { conciliarLote, gerarRecurso } from "./index";
 
 const dados = gerarDados(42);

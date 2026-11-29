@@ -82,15 +82,17 @@ function Percurso({ rejeicao }: { rejeicao: Rejeicao }) {
   );
 }
 
+export const TITULO_REJEICAO: Record<Rejeicao["motivo"], string> = {
+  xsd: "O XML não segue o padrão TISS 4.03.00",
+  contrato: "O lote não cumpre o contrato da operadora",
+  ilegivel: "Não foi possível ler o XML",
+};
+
 function Rejeitado({ rejeicao, arquivo }: { rejeicao: Rejeicao; arquivo: string }) {
   const [copiado, setCopiado] = useState(false);
   const [tecnico, setTecnico] = useState(false);
   const grupos = agruparPorProblema(rejeicao.problemas);
-  const titulo = {
-    xsd: "O XML não segue o padrão TISS 4.03.00",
-    contrato: "O lote não cumpre o contrato da operadora",
-    ilegivel: "Não foi possível ler o XML",
-  }[rejeicao.motivo];
+  const titulo = TITULO_REJEICAO[rejeicao.motivo];
   const texto = relatorio(arquivo, rejeicao);
 
   async function copiar() {
@@ -284,6 +286,12 @@ export function Upload({ embutido, ...props }: PropsImportar & { embutido?: bool
   useEffect(() => {
     onConferindo?.(conferindo);
   }, [conferindo, onConferindo]);
+  const { onRejeitado } = props;
+  const rejeicao = estado.fase.tipo === "rejeitado" ? estado.fase.rejeicao : null;
+  const arquivo = estado.xml?.nome ?? "lote";
+  useEffect(() => {
+    if (rejeicao) onRejeitado?.({ arquivo, motivo: TITULO_REJEICAO[rejeicao.motivo] });
+  }, [rejeicao, arquivo, onRejeitado]);
   const input = useRef<HTMLInputElement>(null);
   const [arrastando, setArrastando] = useState(false);
   const abrir = () => input.current?.click();

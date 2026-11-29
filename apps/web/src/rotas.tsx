@@ -36,6 +36,8 @@ export type PropsImportar = {
   onVerLote: (loteId: string) => void;
   /** Avisa enquanto o lote está sendo conferido (e até a fila recarregar, se for aceito). */
   onConferindo?: ((sim: boolean) => void) | undefined;
+  /** Avisa quando o lote foi recusado, para a fila lembrar dele se o painel fechar. */
+  onRejeitado?: ((r: { arquivo: string; motivo: string }) => void) | undefined;
 };
 
 const raiz = createRootRouteWithContext<ContextoRotas>()({

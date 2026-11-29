@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { animate } from "motion";
 import { useEffect, useRef, useState } from "react";
 import { formatarReais } from "../../modelo-fila";
@@ -48,21 +49,33 @@ export function Moeda({ centavos }: { centavos: number }) {
 }
 
 /**
- * Prazo, a mesma forma em todas as telas: só o prazo curto ganha pílula (âmbar), porque é o
- * que pede ação. Os outros ficam em texto cinza, para a cor continuar significando "olhe aqui".
+ * Prazo de recurso, a mesma forma em todas as telas: só o prazo curto ganha pílula clara
+ * (âmbar até 7 dias, vermelha até 2), porque é o que pede ação. Os outros ficam em texto cinza,
+ * para a cor continuar significando "olhe aqui". A pílula usa o tamanho de letra de onde está.
+ *
+ * `coluna`: alinhamento ótico com o que está acima e abaixo (célula de tabela, valor sob um
+ * rótulo). O texto da pílula começa onde começa o das linhas sem pílula; o fundo é que sai para
+ * a esquerda (-ml-2 = px-2), dentro do respiro. Numa frase, depois de um separador, sem o recuo.
+ *
+ * `frase`: fora de uma coluna "Prazo", o número sozinho não diz do que se trata, então vira
+ * "3 dias para recorrer" (cabeçalho da revisão).
  */
-/** Prazo de recurso: texto curto; ponto amarelo até 7 dias, vermelho até 2. Sem pílula. */
-export function Prazo({ dias }: { dias: number }) {
-  const texto = dias === 0 ? "hoje" : `${dias} ${dias === 1 ? "dia" : "dias"}`;
+export function Prazo({
+  dias,
+  coluna = false,
+  frase = false,
+}: { dias: number; coluna?: boolean; frase?: boolean }) {
+  const curto = dias === 0 ? "hoje" : `${dias} ${dias === 1 ? "dia" : "dias"}`;
+  const texto = !frase ? curto : dias === 0 ? "último dia para recorrer" : `${curto} para recorrer`;
   if (dias > 7) return <span className="text-muted-foreground tabular-nums">{texto}</span>;
   return (
-    <span className="inline-flex items-center gap-1.5 font-medium tabular-nums">
-      <span
-        aria-hidden="true"
-        className={
-          dias <= 2 ? "size-1.5 rounded-full bg-destructive" : "size-1.5 rounded-full bg-warning"
-        }
-      />
+    <span
+      className={cn(
+        "rounded-full px-2 py-0.5 font-medium tabular-nums",
+        coluna && "-ml-2",
+        dias <= 2 ? "bg-destructive/10 text-destructive" : "bg-warning/15 text-warning-foreground",
+      )}
+    >
       {texto}
     </span>
   );

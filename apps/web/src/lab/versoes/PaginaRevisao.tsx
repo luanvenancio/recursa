@@ -2,17 +2,14 @@ import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ChevronDown, ChevronUp, PanelRight } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Cliente, ItemFila, Recurso } from "../../api";
 import { teclaMod, useAtalhos } from "../../atalhos";
-import { formatarReais, rotuloOperadora } from "../../modelo-fila";
-import { percentual } from "../../modelo-pagamentos";
+import { formatarReais } from "../../modelo-fila";
 import type { Aberto } from "../../recursos-cache";
-import { motivoDe } from "../motivos";
 import { Conferencia } from "./Conferencia";
 import { EditorJustificativa } from "./EditorJustificativa";
-import { Chance, Moeda, Prazo } from "./comuns";
+import { BarraRevisao, CabecalhoRevisao } from "./cabecalho-revisao";
 import {
   type FatoCitavel,
   type Segmento,
@@ -23,16 +20,8 @@ import {
   tamanho,
 } from "./justificativa";
 import { divergenciaSimulada, perguntasDe } from "./perguntas";
-import {
-  type Checagem,
-  LIMITE_JUSTIFICATIVA,
-  checarRecurso,
-  falhas,
-  procedimentoDe,
-  provasDe,
-  retornoEsperado,
-} from "./regras";
-import { AntesDeAprovar, AvisoAnterior, type ItemParaEnviar, Resposta } from "./revisao";
+import { type Checagem, LIMITE_JUSTIFICATIVA, checarRecurso, falhas, provasDe } from "./regras";
+import { AntesDeAprovar, type ItemParaEnviar, Resposta } from "./revisao";
 import { useRevisao } from "./useRevisao";
 
 /**
@@ -40,23 +29,6 @@ import { useRevisao } from "./useRevisao";
  * entender a glosa (cabeçalho), conferir (perguntas), escrever (a justificativa, que é o texto
  * enviado) e aprovar. O que a faturista aprova é o que a API valida, grava e envia.
  */
-function Propriedade({
-  rotulo,
-  children,
-  className,
-}: {
-  rotulo: string;
-  children: ReactNode;
-  className?: string | undefined;
-}) {
-  return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{rotulo}</dt>
-      <dd className={cn("mt-0.5 text-destaque font-medium", className)}>{children}</dd>
-    </div>
-  );
-}
-
 /** Uma falha de checagem dita como o que está errado, não como a regra que deveria valer. */
 function tituloDaFalha(c: Checagem, tamanhoAtual: number): string {
   if (c.id === "prazo") return "O prazo de recurso já passou";
@@ -118,7 +90,7 @@ export function PaginaRevisao({
     pronto: recursoPronto,
     aoEnviar,
   });
-  const { fase, recurso, proxima, anteriorNaFila, posicao } = r;
+  const { fase, recurso, proxima, anteriorNaFila } = r;
   const [iniciais, setIniciais] = useState<Segmento[] | null>(null);
   const [segs, setSegs] = useState<Segmento[]>([]);
   const [provasOk, setProvasOk] = useState(false);
@@ -157,8 +129,6 @@ export function PaginaRevisao({
     setAtiva([]);
   }, [recursoId]);
 
-  const procedimento = procedimentoDe(fatos) ?? "—";
-  const guiaCurta = item.guiaNumero.split("-").at(-1) ?? item.guiaNumero;
   const provas = provasDe(item.codigoGlosa);
   const perguntas = perguntasDe({ item, fatos, formatar: formatarReais });
   // "Ver na conferência" só vale para fatos que têm uma pergunta lá.
@@ -278,31 +248,6 @@ export function PaginaRevisao({
     );
   };
 
-  const cabecalho = (
-    <header className="space-y-4">
-      <div className="space-y-1.5">
-        <p className="text-corpo text-muted-foreground">
-          {rotuloOperadora(item.operadoraId)} · Guia {guiaCurta} · Procedimento {procedimento}
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          <Moeda centavos={item.valorGlosado} />
-          <span className="sr-only"> glosados</span>
-        </h1>
-        <p className="text-destaque text-muted-foreground">
-          Glosa {item.codigoGlosa} · {motivoDe(item)}
-        </p>
-      </div>
-      <dl className="flex flex-wrap gap-x-10 gap-y-3">
-        <Propriedade rotulo="Prazo">
-          <Prazo dias={item.diasRestantes} />
-        </Propriedade>
-        <Propriedade rotulo="Retorno esperado">
-          <Moeda centavos={retornoEsperado(item)} /> · <Chance chance={item.chance} rotulo />
-        </Propriedade>
-      </dl>
-    </header>
-  );
-
   const justificativa = (
     <section aria-labelledby="texto-recurso" className="space-y-2.5">
       <div className="flex items-baseline justify-between gap-3">
@@ -334,16 +279,16 @@ export function PaginaRevisao({
     </section>
   );
 
-  const textoTaxa = (
+  // O rodapé diz só por que o botão está desabilitado. A taxa é do contrato, não desta decisão.
+  const textoPendentes = (
     <p className="min-w-0 flex-1 basis-48 text-xs tabular-nums text-muted-foreground">
-      {pronto ? "" : `${bloqueios} ${bloqueios === 1 ? "pendente" : "pendentes"} · `}
-      Se for pago, taxa de êxito de {percentual(item.taxaExito)}, só sobre o valor pago.
+      {pronto ? "" : `${bloqueios} ${bloqueios === 1 ? "pendente" : "pendentes"}`}
     </p>
   );
 
   const corpo = (
     <div className="mx-auto max-w-3xl space-y-8 px-6 py-8 tabular-nums">
-      {cabecalho}
+      <CabecalhoRevisao item={item} />
       <Conferencia
         perguntas={perguntas}
         ativa={ativa}
@@ -357,61 +302,18 @@ export function PaginaRevisao({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-3 border-b px-5 py-2.5">
-        <Button variant="ghost" size="sm" onClick={onVoltar}>
-          <ArrowLeft data-icon="inline-start" />
-          Glosas
-        </Button>
-        {posicao >= 0 ? (
-          <p className="text-xs tabular-nums text-muted-foreground">
-            {posicao + 1} de {fila.length}
-          </p>
-        ) : null}
-        <div className="ml-auto flex items-center gap-1">
-          {lateral ? (
-            <Button
-              size="sm"
-              variant={painelAberto ? "secondary" : "ghost"}
-              aria-pressed={painelAberto}
-              aria-controls="painel-documentos"
-              className="mr-1 hidden lg:inline-flex"
-              onClick={alternarPainel}
-            >
-              <PanelRight data-icon="inline-start" />
-              Documentos
-            </Button>
-          ) : null}
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Glosa anterior"
-            aria-keyshortcuts="K"
-            title="Glosa anterior (K)"
-            disabled={!anteriorNaFila}
-            onClick={() => anteriorNaFila && r.ir(anteriorNaFila)}
-          >
-            <ChevronUp />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Próxima glosa"
-            aria-keyshortcuts="J"
-            title="Próxima glosa (J)"
-            disabled={!proxima}
-            onClick={() => proxima && r.ir(proxima)}
-          >
-            <ChevronDown />
-          </Button>
-        </div>
-      </div>
+      {/* Uma barra só. O resultado do envio anterior não entra aqui: é de Pagamentos, e o
+          "Recuperado pela clínica" do menu já muda. */}
+      <BarraRevisao
+        onVoltar={onVoltar}
+        anterior={anteriorNaFila ? () => r.ir(anteriorNaFila) : null}
+        proxima={proxima ? () => r.ir(proxima) : null}
+        documentos={lateral ? { aberto: painelAberto, onAlternar: alternarPainel } : null}
+      />
 
       <div className="flex min-h-0 flex-1">
         <ScrollArea className="min-h-0 flex-1">
           <div className="mx-auto max-w-3xl space-y-4 px-6 pt-5">
-            {r.anterior && fase.tipo !== "respondido" ? (
-              <AvisoAnterior registro={r.anterior} />
-            ) : null}
             {fase.tipo === "montando" ? (
               <output className="block text-corpo text-muted-foreground">
                 Montando o recurso…
@@ -458,15 +360,13 @@ export function PaginaRevisao({
       <footer className="shrink-0 bg-background flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-5 py-3">
         {recurso && r.aguardando ? (
           <>
-            {textoTaxa}
+            {textoPendentes}
             <Button
               aria-keyshortcuts="Control+Enter Meta+Enter"
               disabled={fase.tipo === "enviando" || !pronto}
               onClick={() => void r.aprovarEEnviar(recurso, segs, proxima)}
             >
-              {fase.tipo === "enviando"
-                ? "Enviando…"
-                : `Aprovar e enviar ${formatarReais(item.valorGlosado)}`}
+              {fase.tipo === "enviando" ? "Enviando…" : "Aprovar e enviar"}
               {fase.tipo !== "enviando" ? (
                 <Kbd sobrePrimario className="ml-1 hidden sm:inline-flex">
                   {teclaMod}↵
