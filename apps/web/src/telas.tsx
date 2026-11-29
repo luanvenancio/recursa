@@ -41,11 +41,11 @@ import { Upload } from "./Upload";
 import type { ItemFila } from "./api";
 import { useAtalhos } from "./atalhos";
 import { useDados } from "./dados";
+import { PaginaPagamentos } from "./extrato-pagamentos";
 import { PrimeiroUsoVariantes, comVariante } from "./lab/primeiro-uso/Variantes";
 import { PaginaRevisao } from "./lab/versoes/PaginaRevisao";
 import { reais } from "./lab/versoes/comuns";
 import { CORTE_PADRAO, agrupar } from "./lab/versoes/regras";
-import { Panorama, RESULTADOS } from "./lab/versoes/resultado";
 import { Tabela } from "./lab/versoes/tabela";
 import { casaBusca, rotuloOperadora } from "./modelo-fila";
 import { type ResumoLoteNaFila, resumoLoteNaFila } from "./modelos";
@@ -628,20 +628,7 @@ export function ForaDaFila() {
 }
 
 export function TelaPagamentos() {
-  const { dinheiro, pagamentos, valoresIniciais } = useDados();
-  const Resultado = RESULTADOS.a.Comp;
-  return (
-    <Rolagem>
-      {dinheiro ? (
-        <section aria-label="Resultado para a clínica" className="space-y-6">
-          <Panorama d={dinheiro} />
-          <Resultado d={dinheiro} pagamentos={pagamentos} valoresIniciais={valoresIniciais} />
-        </section>
-      ) : (
-        <Carregando>Carregando os pagamentos…</Carregando>
-      )}
-    </Rolagem>
-  );
+  return <PaginaPagamentos />;
 }
 
 /** "Importar lote": modal sobre a fila. Lote aceito fecha o painel e marca as glosas novas. */

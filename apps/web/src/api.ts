@@ -118,12 +118,17 @@ export type PagamentoDetalhado = RegistroPagamento & {
   itemId: string | null;
   operadoraId: string | null;
   resultado: "pago" | "negado" | null;
+  guiaNumero?: string | null;
+  codigoGlosa?: string | null;
+  motivoGlosa?: string | null;
 };
 export type RegistroPagamento = {
   recursoId: string;
   valorPago: number;
   taxaExito: number;
   taxaRegistrada: number;
+  /** Dia (AAAA-MM-DD) em que a operadora pagou; registros antigos não têm. */
+  pagoEm?: string;
 };
 
 /** Erro da API (`{erro: {...}}`) ou local (`rede`, `resposta_invalida`). */
