@@ -55,20 +55,15 @@ const atraso = {
   id: "regra:prazo_envio:op-g1-lote1",
   descricao: "envio fora do prazo",
 };
-const entrada = (extra: readonly Fato[], dias = 3) => ({
-  item: { guiaNumero: "op-g1-G1", valorGlosado: 4000, codigoGlosa: "1801", diasRestantes: dias },
+const entrada = (extra: readonly Fato[]) => ({
+  item: { guiaNumero: "op-g1-G1", valorGlosado: 4000, codigoGlosa: "1801" },
   fatos: [...fatos, ...extra],
   formatar: reais,
 });
 
 describe("perguntas da conferência", () => {
-  test("P1: quatro perguntas, na ordem em que a faturista as faria", () => {
-    expect(perguntasDe(entrada([geral])).map((p) => p.id)).toEqual([
-      "pago",
-      "guia",
-      "clausula",
-      "prazo",
-    ]);
+  test("P1: três perguntas, na ordem em que a faturista as faria (o prazo fica no cabeçalho)", () => {
+    expect(perguntasDe(entrada([geral])).map((p) => p.id)).toEqual(["pago", "guia", "clausula"]);
   });
 
   test("P2: guia sem erro responde Sim; com erro responde Não e diz o que falta", () => {
@@ -88,35 +83,21 @@ describe("perguntas da conferência", () => {
       fonteId: "fato:glosa:i1",
       frase: "A operadora pagou R$ 60 de R$ 100.",
     });
-    expect(p?.evidencia).toBe("Glosou R$ 40 (40% do apresentado).");
+    // O valor glosado já é o título da revisão.
+    expect(p?.evidencia).toBe("");
   });
 
-  test("P4: contrato e prazo", () => {
-    const c = perguntasDe(entrada([geral, doCodigo], 20));
+  test("P4: contrato prevê ou não recurso para esta glosa", () => {
+    const c = perguntasDe(entrada([geral, doCodigo]));
     expect(c.find((p) => p.id === "clausula")).toMatchObject({
+      pergunta: "O contrato prevê recurso para esta glosa?",
       resposta: "Sim",
       marca: "ok",
       fonteId: doCodigo.id,
       evidencia: doCodigo.descricao,
     });
-    expect(c.find((p) => p.id === "prazo")).toMatchObject({
-      resposta: "Sim, 20 dias",
-      marca: "ok",
-    });
-    const s = perguntasDe(entrada([geral], 1));
-    expect(s.find((p) => p.id === "clausula")).toMatchObject({
+    expect(perguntasDe(entrada([geral])).find((p) => p.id === "clausula")).toMatchObject({
       resposta: "Não cita o código",
-      marca: "atencao",
-    });
-    expect(s.find((p) => p.id === "prazo")).toMatchObject({
-      resposta: "Sim, 1 dia",
-      marca: "atencao",
-    });
-    expect(perguntasDe(entrada([geral], 0)).find((p) => p.id === "prazo")?.resposta).toBe(
-      "Sim, hoje",
-    );
-    expect(perguntasDe(entrada([geral], -2)).find((p) => p.id === "prazo")).toMatchObject({
-      resposta: "Não",
       marca: "atencao",
     });
   });

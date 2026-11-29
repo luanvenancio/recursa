@@ -113,7 +113,9 @@ export function Conferencia({
                   {p.resposta}
                 </span>
               </span>
-              <span className="mt-0.5 block text-xs text-muted-foreground">{p.evidencia}</span>
+              {p.evidencia ? (
+                <span className="mt-0.5 block text-xs text-muted-foreground">{p.evidencia}</span>
+              ) : null}
             </Linha>
           </li>
         ))}

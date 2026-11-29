@@ -252,7 +252,7 @@ function colunas(link: PropsTabela["link"]): Coluna[] {
         </Cab>
       ),
       cell: ({ row, getValue }) =>
-        row.original.separador !== undefined ? null : <Prazo dias={getValue()} />,
+        row.original.separador !== undefined ? null : <Prazo dias={getValue()} coluna />,
       size: 108,
       minSize: 104,
       meta: { headerTitle: "Prazo", cellClassName: celula },

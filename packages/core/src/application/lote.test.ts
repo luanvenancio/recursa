@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { criarRepositoriosFake } from "../adapters/fake/repositorios-fake";
 import { criarValidadorXmlFake } from "../adapters/fake/validador-xml-fake";
-import { conciliarLote, validarLote } from "./index";
 import { injetarErros } from "../synthetic/erros";
 import { gerarDados } from "../synthetic/gerador";
+import { conciliarLote, validarLote } from "./index";
 
 const dados = gerarDados(42);
 const rotulados = injetarErros(dados, 42);

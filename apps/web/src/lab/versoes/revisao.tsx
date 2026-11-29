@@ -1,7 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
 import { useState } from "react";
-import type { RegistroPagamento } from "../../api";
 import { contaDoEnvio } from "../../modelo-pagamentos";
 import type { Fase } from "./useRevisao";
 
@@ -36,7 +35,10 @@ const PERGUNTA: Record<string, string> = {
 function feito(i: ItemParaEnviar): { titulo: string; detalhe?: string | undefined } {
   switch (i.id) {
     case "chaves":
-      return { titulo: "Guia e item conferidos", detalhe: "Batem com o demonstrativo da operadora" };
+      return {
+        titulo: "Guia e item conferidos",
+        detalhe: "Batem com o demonstrativo da operadora",
+      };
     case "texto":
       return {
         titulo: "Todo número do texto tem fonte",
@@ -85,7 +87,9 @@ function Confirmar({ i }: { i: ItemParaEnviar }) {
               <span
                 className={cn(
                   "flex size-4 shrink-0 items-center justify-center rounded-[4px] border",
-                  on ? "border-emerald-600 bg-emerald-600 text-white" : "border-input bg-background",
+                  on
+                    ? "border-emerald-600 bg-emerald-600 text-white"
+                    : "border-input bg-background",
                 )}
               >
                 {on ? (
@@ -186,7 +190,9 @@ export function AntesDeAprovar({ itens }: { itens: ItemParaEnviar[] }) {
                 </span>
               </div>
               {atual.aoConfirmar ? (
-                <p className="text-xs text-muted-foreground">Marque cada uma que você já separou.</p>
+                <p className="text-xs text-muted-foreground">
+                  Marque cada uma que você já separou.
+                </p>
               ) : atual.detalhe ? (
                 <p
                   className={cn(
@@ -216,57 +222,33 @@ export function AntesDeAprovar({ itens }: { itens: ItemParaEnviar[] }) {
   );
 }
 
-/** Resposta da glosa enviada logo antes, no topo da próxima, com a mesma conta de Pagamentos. */
-export function AvisoAnterior({ registro }: { registro: RegistroPagamento }) {
-  const c = contaDoEnvio(registro);
-  return (
-    <output className="entra-suave flex items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-corpo tabular-nums">
-      <Check className="size-4 shrink-0 text-success" aria-hidden="true" />
-      {c.pago ? (
-        <span>
-          Enviado. Valor recuperado {c.recuperado}, taxa de êxito {c.taxa} = {c.taxaCobrada}.{" "}
-          <span className="font-medium">Fica para a clínica {c.fica}.</span>
-        </span>
-      ) : (
-        <span>Enviado. A operadora negou o recurso, então não há taxa de êxito.</span>
-      )}
-    </output>
-  );
-}
-
-/** Resposta da operadora ao último recurso enviado, com a conta da taxa de êxito. */
+/**
+ * Resposta da operadora ao último recurso da fila. Texto neutro (negado não pede ação), cada
+ * número uma vez e as palavras de Pagamentos: Recuperado, Taxa, Ficou.
+ */
 export function Resposta({ fase }: { fase: Extract<Fase, { tipo: "respondido" }> }) {
   const c = contaDoEnvio(fase.registro);
   return (
     <section aria-live="polite" className="entra-suave rounded-lg border p-4">
-      <h3
-        className={cn(
-          "text-sm font-semibold",
-          c.pago ? "text-success-foreground" : "text-destructive",
-        )}
-      >
-        {c.pago ? `A operadora pagou ${c.recuperado}` : "A operadora negou o recurso"}
+      <h3 className="text-sm font-semibold">
+        {c.pago ? "A operadora pagou o recurso" : "A operadora negou o recurso"}
       </h3>
       {c.pago ? (
         <dl className="mt-3 space-y-1.5 text-corpo tabular-nums">
           <div className="flex justify-between">
-            <dt>Valor recuperado</dt>
+            <dt>Recuperado</dt>
             <dd>{c.recuperado}</dd>
           </div>
           <div className="flex justify-between">
-            <dt>Taxa de êxito cobrada ({c.taxa} do valor pago)</dt>
+            <dt>Taxa ({c.taxa})</dt>
             <dd>{c.taxaCobrada}</dd>
           </div>
           <div className="flex justify-between border-t pt-1.5 font-semibold">
-            <dt>Fica para a clínica</dt>
+            <dt>Ficou</dt>
             <dd>{c.fica}</dd>
           </div>
         </dl>
-      ) : (
-        <p className="mt-1 text-corpo text-muted-foreground">
-          Nada foi pago, então não há taxa de êxito.
-        </p>
-      )}
+      ) : null}
     </section>
   );
 }

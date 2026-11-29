@@ -1,4 +1,3 @@
-import type { Clock, RepositoryPorts } from "../ports";
 import type { Centavos, Contrato, Glosa, Lote } from "../contracts";
 import { motivoDaGlosa } from "../domain/fatos-recurso/motivos-glosa";
 import { derivarHistorico } from "../domain/fila/historico";
@@ -13,6 +12,7 @@ import {
 } from "../domain/fila/recomendacao";
 import { type EntradaFila, type ItemFila, montarFila } from "../domain/fila/score";
 import { type Result, erro, ok } from "../domain/result";
+import type { Clock, RepositoryPorts } from "../ports";
 import { type ErroApp, protegido } from "./erros";
 
 export type ItemFilaRecurso = ItemFila & {
