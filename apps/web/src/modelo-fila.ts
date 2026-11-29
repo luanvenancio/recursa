@@ -128,7 +128,7 @@ const semAcento = (t: string) =>
 export function casaBusca(i: ItemFila, busca: string): boolean {
   const q = semAcento(busca.trim());
   if (!q) return true;
-  return [i.guiaNumero, i.codigoGlosa, motivoDe(i.codigoGlosa), nomeOperadora(i.operadoraId)].some(
+  return [i.guiaNumero, i.codigoGlosa, motivoDe(i), nomeOperadora(i.operadoraId)].some(
     (campo) => semAcento(campo).includes(q),
   );
 }

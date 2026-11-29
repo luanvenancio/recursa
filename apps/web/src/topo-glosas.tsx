@@ -156,6 +156,9 @@ function EtiquetaFiltro({ e }: { e: Etiqueta }) {
  */
 export function BuscaGlosas(c: Ctx) {
   const { f, set } = c;
+  // O texto do motivo vem da API em cada glosa; a busca só tem o código, então lê de uma delas.
+  const motivo = (codigo: string) =>
+    motivoDe(c.ativa.find((i) => i.codigoGlosa === codigo) ?? { codigoGlosa: codigo });
   const [aberto, setAberto] = useState(false);
   const [foco, setFoco] = useState(-1);
   const entrada = useRef<HTMLInputElement>(null);
@@ -219,14 +222,14 @@ export function BuscaGlosas(c: Ctx) {
         aplicar: () => etiquetar({ operadora: o.id }),
       })),
     ...porValor(c.ativa, (i) => i.codigoGlosa)
-      .filter((m) => m.id !== f.motivo && casa(q, motivoDe(m.id), m.id))
+      .filter((m) => m.id !== f.motivo && casa(q, motivo(m.id), m.id))
       .slice(0, POR_GRUPO)
       .map((m) => ({
         chave: `motivo:${m.id}`,
         grupo: "motivo" as const,
         rotulo: (
           <span className="flex min-w-0 items-baseline gap-2">
-            <span className="truncate">{motivoDe(m.id)}</span>
+            <span className="truncate">{motivo(m.id)}</span>
             <span className="text-xs tabular-nums text-muted-foreground">{m.id}</span>
           </span>
         ),
@@ -277,8 +280,8 @@ export function BuscaGlosas(c: Ctx) {
       ? [
           {
             chave: "motivo",
-            nome: motivoDe(f.motivo),
-            conteudo: <span className="truncate">{motivoDe(f.motivo)}</span>,
+            nome: motivo(f.motivo),
+            conteudo: <span className="truncate">{motivo(f.motivo)}</span>,
             remover: () => set({ motivo: null }),
           },
         ]

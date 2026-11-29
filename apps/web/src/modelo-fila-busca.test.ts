@@ -3,7 +3,12 @@ import { describe, expect, test } from "bun:test";
 import type { ItemFila } from "./api";
 import { casaBusca } from "./modelo-fila";
 
-const item = { guiaNumero: "G-0021", codigoGlosa: "1801", operadoraId: "op-gama" } as ItemFila;
+const item = {
+  guiaNumero: "G-0021",
+  codigoGlosa: "1801",
+  motivoGlosa: "Autorização prévia não localizada",
+  operadoraId: "op-gama",
+} as ItemFila;
 
 describe("casaBusca", () => {
   test("operadora sem acento e em minúscula", () => {

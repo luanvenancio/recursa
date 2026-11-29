@@ -57,6 +57,8 @@ export type ItemFila = {
   operadoraId: string;
   guiaNumero: string;
   codigoGlosa: string;
+  /** Motivo em palavras, da tabela do domínio; ausente se o código não está nela. */
+  motivoGlosa?: string;
   valorGlosado: number;
   chance: number;
   urgencia: number;

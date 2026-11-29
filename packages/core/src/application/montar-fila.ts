@@ -1,5 +1,6 @@
 import type { Clock, RepositoryPorts } from "../ports";
 import type { Centavos, Contrato, Glosa, Lote } from "../contracts";
+import { motivoDaGlosa } from "../domain/fatos-recurso/motivos-glosa";
 import { derivarHistorico } from "../domain/fila/historico";
 import { diasRestantes } from "../domain/fila/prazo";
 import {
@@ -19,6 +20,8 @@ export type ItemFilaRecurso = ItemFila & {
   operadoraId: string;
   guiaNumero: string;
   codigoGlosa: string;
+  /** Motivo da glosa em palavras; ausente quando o código não está na tabela. */
+  motivoGlosa?: string;
   valorGlosado: Centavos;
   /** Dias até o fim do prazo de recurso; negativo = vencido. */
   diasRestantes: number;
@@ -143,6 +146,7 @@ export async function montarFilaRecurso(
     const contrato = m ? contratos.get(par(m.lote.clinicaId, m.lote.operadoraId)) : undefined;
     if (!m || dias === undefined || !contrato) return [];
     const retorno = retornoEsperado(item.valorGlosado, item.chance);
+    const motivo = motivoDaGlosa(m.glosa.codigoGlosa);
     return [
       {
         ...item,
@@ -150,6 +154,7 @@ export async function montarFilaRecurso(
         operadoraId: m.lote.operadoraId,
         guiaNumero: m.glosa.guiaNumero,
         codigoGlosa: m.glosa.codigoGlosa,
+        ...(motivo === undefined ? {} : { motivoGlosa: motivo }),
         diasRestantes: dias,
         taxaExito: contrato.taxaExito,
         retornoEsperado: retorno,
