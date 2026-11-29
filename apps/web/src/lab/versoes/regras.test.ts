@@ -12,6 +12,7 @@ import {
   provasDe,
   recomendar,
   retornoEsperado,
+  urgentes,
   vencendo,
 } from "./regras";
 
@@ -63,6 +64,22 @@ describe("título do topo", () => {
 
   test("T3: estimativa soma valor × chance de toda a fila", () => {
     expect(estimativa([item(1000, 0.5, 3), item(2000, 0.25, 9)])).toBe(1000);
+  });
+
+  test("T4: urgentes soma só as que valem na janela; o prazo é o da mais próxima", () => {
+    const a = item(CORTE_PADRAO * 4, 0.5, 5); // vale, primeira na ordem da fila
+    const b = item(CORTE_PADRAO * 3, 0.5, 1); // vale, a mais próxima
+    const c = item(1000, 0.5, 0); // vence hoje, mas não compensa
+    const d = item(CORTE_PADRAO * 6, 0.5, 8); // vale, fora da janela
+    expect(urgentes([a, b, c, d], CORTE_PADRAO)).toEqual({
+      valor: CORTE_PADRAO * 7,
+      dias: 1,
+      primeira: a,
+    });
+  });
+
+  test("T5: nenhuma que valha dentro da janela, sem urgência", () => {
+    expect(urgentes([item(1000, 0.5, 0), item(CORTE_PADRAO * 4, 0.5, 9)], CORTE_PADRAO)).toBeNull();
   });
 });
 

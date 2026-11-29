@@ -40,6 +40,22 @@ export function vencendo(itens: readonly ItemFila[], janela = JANELA_URGENTE_DIA
   return { itens: lista.length, valor: soma(lista) };
 }
 
+/**
+ * Urgência do topo: glosas que valem (acima do corte) e vencem na janela. O valor delas, o
+ * prazo da mais próxima e a primeira na ordem da fila (onde "Recorrer as urgentes" começa).
+ * As abaixo do corte ficam de fora: a tabela já diz que não compensa recorrer.
+ */
+export function urgentes(
+  itens: readonly ItemFila[],
+  corte: number,
+  janela = JANELA_URGENTE_DIAS,
+): { valor: number; dias: number; primeira: ItemFila } | null {
+  const lista = agrupar(itens, corte).vale.filter((i) => i.diasRestantes <= janela);
+  const primeira = lista[0];
+  if (!primeira) return null;
+  return { valor: soma(lista), dias: Math.min(...lista.map((i) => i.diasRestantes)), primeira };
+}
+
 /** Estimativa de recuperação: soma de valor × chance. Rotulada como estimativa na tela. */
 export const estimativa = (itens: readonly ItemFila[]) =>
   itens.reduce((s, i) => s + retornoEsperado(i), 0);
