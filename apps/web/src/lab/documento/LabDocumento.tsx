@@ -9,7 +9,7 @@ import type { FatoCitavel } from "../versoes/justificativa";
 import { nomeDoCampo } from "../versoes/perguntas";
 
 /**
- * PROTÓTIPO DESCARTÁVEL (rota /lab). O app de hoje com um painel de documentos na revisão.
+ * Painel de documentos da revisão, no app principal (/glosas) e em /lab.
  * Cada documento (guia, demonstrativo, contrato) como o impresso, limpo, com o trecho citado
  * realçado; o seletor no topo troca de documento e ↑↓ anda entre as citações.
  * Destaque nos dois sentidos (mouse aqui realça a pergunta, e vice-versa).
@@ -394,7 +394,7 @@ const digitando = (t: EventTarget | null) =>
   t instanceof HTMLElement &&
   (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
-function PainelDocumento({
+export function PainelDocumento({
   fatos,
   ativa,
   item,
