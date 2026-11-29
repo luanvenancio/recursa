@@ -1,10 +1,10 @@
 import type { Recurso, Segmento, StatusRecurso } from "../contracts";
+import { reprovadas } from "../domain/checagens/checagens";
 import {
   afirmacoesDasFontes,
   montarXmlRecurso,
   validarJustificativa,
 } from "../domain/justificativa/justificativa";
-import { reprovadas } from "../domain/checagens/checagens";
 import { type Result, erro, ok } from "../domain/result";
 import type {
   Clock,
@@ -129,6 +129,7 @@ export async function enviarRecurso(
     }),
   );
   if (registro._tag === "erro") return registro;
+  const registrado: RegistroTaxaExito = { ...registro.valor, pagoEm: deps.clock.hoje() };
 
   const respondido: Recurso = {
     ...recurso,
@@ -138,7 +139,7 @@ export async function enviarRecurso(
   };
   const s1 = await protegido(() => deps.repos.recursos.salvar(respondido));
   if (s1._tag === "erro") return s1;
-  const s2 = await protegido(() => deps.repos.pagamentos.salvar(registro.valor));
+  const s2 = await protegido(() => deps.repos.pagamentos.salvar(registrado));
   if (s2._tag === "erro") return s2;
-  return ok({ recurso: respondido, registro: registro.valor });
+  return ok({ recurso: respondido, registro: registrado });
 }

@@ -83,3 +83,91 @@ export function modeloPagamentos(lista: PagamentoDetalhado[]): ModeloPagamentos 
     linhas,
   };
 }
+
+// ---------------------------------------------------------------- tela Pagamentos (extrato)
+
+/** Uma linha do extrato: um recurso enviado e o que a operadora pagou nele. */
+export type Movimento = {
+  recursoId: string;
+  itemId: string | null;
+  guia: string;
+  codigoGlosa: string | null;
+  operadoraId: string;
+  /** AAAA-MM-DD; "" quando o registro não tem data. */
+  pagoEm: string;
+  recuperado: number;
+  taxaExito: number;
+  taxa: number;
+  ficou: number;
+};
+export type Totais = { recuperado: number; taxa: number; ficou: number };
+export type GrupoOperadora = Totais & {
+  operadoraId: string;
+  taxaExito: number;
+  movimentos: Movimento[];
+};
+
+/** "PRESTADOR-2026-004812" → "004812": o mesmo número curto da tabela de Glosas. */
+const guiaCurta = (n: string | null | undefined) => (n ? (n.split("-").at(-1) ?? n) : "—");
+
+export const movimentos = (lista: readonly PagamentoDetalhado[]): Movimento[] =>
+  lista.map((p) => ({
+    recursoId: p.recursoId,
+    itemId: p.itemId,
+    guia: guiaCurta(p.guiaNumero),
+    codigoGlosa: p.codigoGlosa ?? null,
+    operadoraId: p.operadoraId ?? "",
+    pagoEm: p.pagoEm ?? "",
+    recuperado: p.valorPago,
+    taxaExito: p.taxaExito,
+    taxa: p.taxaRegistrada,
+    ficou: p.valorPago - p.taxaRegistrada,
+  }));
+
+export const totais = (m: readonly Movimento[]): Totais => ({
+  recuperado: m.reduce((s, x) => s + x.recuperado, 0),
+  taxa: m.reduce((s, x) => s + x.taxa, 0),
+  ficou: m.reduce((s, x) => s + x.ficou, 0),
+});
+
+/** Meses com pagamento (AAAA-MM), do mais recente ao mais antigo. */
+export const mesesComPagamento = (m: readonly Movimento[]): string[] =>
+  [...new Set(m.map((x) => x.pagoEm.slice(0, 7)).filter(Boolean))].sort().reverse();
+
+/** `mes` = "todos" ou AAAA-MM. */
+export const doMes = (m: readonly Movimento[], mes: string): Movimento[] =>
+  mes === "todos" ? [...m] : m.filter((x) => x.pagoEm.startsWith(mes));
+
+/**
+ * Agrupa por operadora (a que deixou mais para a clínica primeiro); dentro do grupo, do
+ * pagamento mais recente ao mais antigo, e os não pagos no fim.
+ */
+export function porOperadora(m: readonly Movimento[]): GrupoOperadora[] {
+  const g = new Map<string, Movimento[]>();
+  for (const x of m) g.set(x.operadoraId, [...(g.get(x.operadoraId) ?? []), x]);
+  return [...g]
+    .map(([operadoraId, l]) => ({
+      operadoraId,
+      taxaExito: l[0]?.taxaExito ?? 0,
+      movimentos: [...l].sort(
+        (a, b) =>
+          Number(b.recuperado > 0) - Number(a.recuperado > 0) || b.pagoEm.localeCompare(a.pagoEm),
+      ),
+      ...totais(l),
+    }))
+    .sort((a, b) => b.ficou - a.ficou || a.operadoraId.localeCompare(b.operadoraId));
+}
+
+/** "2026-11" → "Novembro de 2026". */
+export function nomeDoMes(ym: string): string {
+  const t = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(
+    new Date(`${ym}-15T12:00:00`),
+  );
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** "2026-11-24" → "24 de nov." */
+export const diaCurto = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(
+    new Date(`${iso}T12:00:00`),
+  );
