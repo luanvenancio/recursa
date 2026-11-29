@@ -1,8 +1,9 @@
 import { IconTile } from "@/components/reui/icon-tile";
+import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Clock, Search, X } from "lucide-react";
+import { ChevronRight, Clock, Search, Upload, X } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import type { ItemFila } from "./api";
 import { motivoDe } from "./lab/motivos";
@@ -316,107 +317,119 @@ export function BuscaGlosas(c: Ctx) {
 
   let grupoAnterior: Grupo | null = null;
   return (
-    <div className="relative max-w-2xl">
-      <div className="flex h-8 min-w-0 items-center gap-1.5 rounded-md border bg-background px-2.5 text-corpo shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
-        <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        {etiquetas.map((e) => (
-          <EtiquetaFiltro key={e.chave} e={e} />
-        ))}
-        <input
-          ref={entrada}
-          id="busca-glosas"
-          type="text"
-          inputMode="search"
-          role="combobox"
-          aria-expanded={mostrar}
-          aria-controls="sugestoes-busca"
-          aria-activedescendant={mostrar && foco >= 0 ? `sugestao-${foco}` : undefined}
-          value={f.busca}
-          onChange={(e) => {
-            set({ busca: e.target.value });
-            // Com texto, o primeiro da lista é "Buscar …": Enter mantém o que foi digitado.
-            setFoco(e.target.value.trim() ? 0 : -1);
-            setAberto(true);
-          }}
-          onFocus={() => setAberto(true)}
-          onBlur={() => {
-            setAberto(false);
-            setFoco(-1);
-          }}
-          onKeyDown={tecla}
-          // Com etiquetas sobra pouco espaço: o texto de ajuda encurta, e some com três ou mais.
-          placeholder={etiquetas.length === 0 ? AJUDA : etiquetas.length < 3 ? AJUDA_CURTA : ""}
-          aria-label="Buscar e filtrar glosas"
-          className="h-full min-w-24 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
-        />
-        {texto || etiquetas.length > 0 ? (
-          <button
-            type="button"
-            aria-label="Limpar busca e filtros"
-            title="Limpar busca e filtros"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={limparTudo}
-            className="-mr-1 flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <X className="size-3.5" aria-hidden="true" />
-          </button>
-        ) : (
-          <Kbd className="hidden sm:inline-flex" aria-hidden="true">
-            /
-          </Kbd>
-        )}
-      </div>
-      {mostrar ? (
-        <div
-          id="sugestoes-busca"
-          // biome-ignore lint/a11y/useSemanticElements: lista de sugestões de um combobox de texto
-          role="listbox"
-          tabIndex={-1}
-          aria-label="Sugestões"
-          className="absolute top-full right-0 left-0 z-30 mt-1 max-h-96 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
-        >
-          {sugestoes.map((s, i) => {
-            const titulo =
-              s.grupo !== "texto" && s.grupo !== grupoAnterior ? TITULO[s.grupo] : null;
-            grupoAnterior = s.grupo;
-            return (
-              <div key={s.chave}>
-                {titulo ? (
-                  <p className="px-2 pt-2 pb-1 text-xs text-muted-foreground">{titulo}</p>
-                ) : null}
-                <div
-                  id={`sugestao-${i}`}
-                  // biome-ignore lint/a11y/useSemanticElements: opção da lista de sugestões acima
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={i === foco}
-                  onMouseEnter={() => setFoco(i)}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    s.aplicar();
-                  }}
-                  className={cn(
-                    "flex h-8 cursor-default items-center gap-2 rounded-sm px-2 text-corpo",
-                    i === foco && "bg-muted",
-                  )}
-                >
-                  {s.grupo === "texto" ? (
-                    <Search
-                      className="size-3.5 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                  ) : null}
-                  <span className="flex min-w-0 flex-1">{s.rotulo}</span>
-                  {s.valor !== undefined ? (
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      {reais(s.valor)}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+      <div className="relative min-w-0 flex-1">
+        <div className="flex h-8 min-w-0 items-center gap-1.5 rounded-md border bg-background px-2.5 text-corpo shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          {etiquetas.map((e) => (
+            <EtiquetaFiltro key={e.chave} e={e} />
+          ))}
+          <input
+            ref={entrada}
+            id="busca-glosas"
+            type="text"
+            inputMode="search"
+            role="combobox"
+            aria-expanded={mostrar}
+            aria-controls="sugestoes-busca"
+            aria-activedescendant={mostrar && foco >= 0 ? `sugestao-${foco}` : undefined}
+            value={f.busca}
+            onChange={(e) => {
+              set({ busca: e.target.value });
+              // Com texto, o primeiro da lista é "Buscar …": Enter mantém o que foi digitado.
+              setFoco(e.target.value.trim() ? 0 : -1);
+              setAberto(true);
+            }}
+            onFocus={() => setAberto(true)}
+            onBlur={() => {
+              setAberto(false);
+              setFoco(-1);
+            }}
+            onKeyDown={tecla}
+            // Com etiquetas sobra pouco espaço: o texto de ajuda encurta, e some com três ou mais.
+            placeholder={etiquetas.length === 0 ? AJUDA : etiquetas.length < 3 ? AJUDA_CURTA : ""}
+            aria-label="Buscar e filtrar glosas"
+            className="h-full min-w-24 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+          />
+          {texto || etiquetas.length > 0 ? (
+            <button
+              type="button"
+              aria-label="Limpar busca e filtros"
+              title="Limpar busca e filtros"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={limparTudo}
+              className="-mr-1 flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          ) : (
+            <Kbd className="hidden sm:inline-flex" aria-hidden="true">
+              /
+            </Kbd>
+          )}
         </div>
+        {mostrar ? (
+          <div
+            id="sugestoes-busca"
+            // biome-ignore lint/a11y/useSemanticElements: lista de sugestões de um combobox de texto
+            role="listbox"
+            tabIndex={-1}
+            aria-label="Sugestões"
+            className="absolute top-full right-0 left-0 z-30 mt-1 max-h-96 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+          >
+            {sugestoes.map((s, i) => {
+              const titulo =
+                s.grupo !== "texto" && s.grupo !== grupoAnterior ? TITULO[s.grupo] : null;
+              grupoAnterior = s.grupo;
+              return (
+                <div key={s.chave}>
+                  {titulo ? (
+                    <p className="px-2 pt-2 pb-1 text-xs text-muted-foreground">{titulo}</p>
+                  ) : null}
+                  <div
+                    id={`sugestao-${i}`}
+                    // biome-ignore lint/a11y/useSemanticElements: opção da lista de sugestões acima
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={i === foco}
+                    onMouseEnter={() => setFoco(i)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      s.aplicar();
+                    }}
+                    className={cn(
+                      "flex h-8 cursor-default items-center gap-2 rounded-sm px-2 text-corpo",
+                      i === foco && "bg-muted",
+                    )}
+                  >
+                    {s.grupo === "texto" ? (
+                      <Search
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    <span className="flex min-w-0 flex-1">{s.rotulo}</span>
+                    {s.valor !== undefined ? (
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        {reais(s.valor)}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+      {c.ativa.length > 0 ? (
+        <Button
+          size="sm"
+          className="h-9 shrink-0 gap-1.5 rounded-md px-3 has-data-[icon=inline-start]:pl-2.5 sm:h-8"
+          onClick={c.importar}
+        >
+          <Upload data-icon="inline-start" aria-hidden="true" />
+          Importar lote
+        </Button>
       ) : null}
     </div>
   );

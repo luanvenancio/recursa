@@ -48,7 +48,7 @@ export function useImportar({ cliente, onAceito }: Pick<PropsImportar, "cliente"
     if (fase.tipo === "aceito") void onAceito({ id: fase.loteId, semCorrespondencia: 0 });
   }, [fase]);
 
-  async function receber(arquivos: FileList | null) {
+  async function receber(arquivos: FileList | File[] | null) {
     for (const a of Array.from(arquivos ?? [])) {
       const nome = a.name.toLowerCase();
       const texto = await a.text();

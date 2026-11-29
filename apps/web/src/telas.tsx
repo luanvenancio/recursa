@@ -25,14 +25,12 @@ import {
 import {
   Banknote,
   Check,
-  ChevronsUpDown,
   Copy,
   FileCheck2,
   FileX,
   Inbox,
   Menu,
   Receipt,
-  RotateCcw,
   RotateCw,
   SearchX,
   TriangleAlert,
@@ -40,7 +38,7 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { Upload } from "./Upload";
+import { Upload, entregarArquivos } from "./Upload";
 import type { ItemFila } from "./api";
 import { useAtalhos } from "./atalhos";
 import { useDados } from "./dados";
@@ -187,8 +185,7 @@ function Item({
 /** Moldura: menu lateral, topo e a tela da rota. Menu e topo ficam parados na transição. */
 export function Shell() {
   const [menuAberto, setMenuAberto] = useState(false);
-  const { fila, dinheiro, reiniciar, reiniciando } = useDados();
-  const navigate = useNavigate();
+  const { fila, dinheiro } = useDados();
   const casa = useMatchRoute();
   const naRevisao = Boolean(casa({ to: "/glosas/$itemId" }));
   const nasGlosas = Boolean(casa({ to: "/glosas", fuzzy: true }));
@@ -205,8 +202,10 @@ export function Shell() {
         >
           R
         </span>
-        Recursa
-        <ChevronsUpDown className="ml-auto size-3.5 text-muted-foreground" aria-hidden="true" />
+        <span className="flex min-w-0 flex-col leading-tight">
+          Recursa
+          <span className="truncate text-xs font-normal text-muted-foreground">Clínica Modelo</span>
+        </span>
       </div>
       <nav aria-label="Principal">
         <ul className="space-y-0.5">
@@ -232,18 +231,15 @@ export function Shell() {
         </ul>
       </nav>
       {dinheiro ? (
-        <div className="mt-auto px-2">
+        <div className="mt-auto rounded-lg border border-sidebar-border bg-background p-3 shadow-xs">
           <p className="text-xs text-muted-foreground">Recuperado pela clínica</p>
           <NumeroAnimado
             valor={dinheiro.recuperado}
             formatar={reais}
-            className="text-sm font-semibold"
+            className="mt-0.5 block text-xl font-semibold tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400"
           />
         </div>
       ) : null}
-      <p className={`${dinheiro ? "" : "mt-auto "}px-2 text-xs text-muted-foreground`}>
-        Dados 100% sintéticos. Envio simulado.
-      </p>
     </>
   );
 
@@ -270,7 +266,9 @@ export function Shell() {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header
-            className="flex h-12 shrink-0 items-center justify-between border-b bg-background px-3 md:px-5"
+            className={`h-12 shrink-0 items-center justify-between border-b bg-background px-3 md:px-5 ${
+              naRevisao ? "flex" : "flex md:hidden"
+            }`}
             style={{ viewTransitionName: "topo" }}
           >
             <span className="flex items-center gap-2 text-sm font-medium">
@@ -284,49 +282,13 @@ export function Shell() {
                 <Menu />
               </Button>
               {naRevisao ? null : (
-                <>
-                  {emPagamentos ? (
-                    <Banknote className="size-4 text-muted-foreground" aria-hidden="true" />
-                  ) : (
-                    <Receipt className="size-4 text-muted-foreground" aria-hidden="true" />
-                  )}
-                  {emPagamentos ? "Pagamentos" : "Glosas"}
-                </>
+                <span className="md:hidden">{emPagamentos ? "Pagamentos" : "Glosas"}</span>
               )}
             </span>
             {/* Na revisão, o topo é a barra dela (voltar, documentos, ↑↓): uma barra só. */}
             {naRevisao ? (
               <div id={ID_TOPO_REVISAO} className="flex min-w-0 flex-1 items-center" />
             ) : null}
-            <span className="flex items-center gap-1">
-              {/* Importar é uma ação da fila: na revisão não cabe; com a fila vazia, o próprio
-                  vazio já oferece. */}
-              {nasGlosas && !naRevisao && fila && fila.ativa.length > 0 ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground"
-                  onClick={() =>
-                    void navigate({ to: "/glosas", search: (s) => ({ ...s, importar: true }) })
-                  }
-                >
-                  <UploadIcon data-icon="inline-start" aria-hidden="true" />
-                  Importar lote
-                </Button>
-              ) : null}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-muted-foreground"
-                onClick={() => {
-                  void reiniciar().then(() => navigate({ to: "/glosas" }));
-                }}
-                disabled={reiniciando}
-              >
-                <RotateCcw data-icon="inline-start" />
-                {reiniciando ? "Reiniciando…" : "Reiniciar demo"}
-              </Button>
-            </span>
           </header>
 
           <Outlet />
@@ -479,6 +441,13 @@ export function TelaFila() {
 
   return (
     <Rolagem>
+      <SoltarNaFila
+        ativo={!importar}
+        onSoltar={(f) => {
+          entregarArquivos(f);
+          abrirImportar();
+        }}
+      />
       <PainelImportar
         aberto={importar ?? false}
         onFechar={() => filtrar({ importar: undefined })}
@@ -668,6 +637,68 @@ export function ForaDaFila() {
 
 export function TelaPagamentos() {
   return <PaginaPagamentos />;
+}
+
+/**
+ * Arrastar um arquivo para cima da fila mostra "Solte para importar"; soltar abre o Importar já
+ * com ele. Só reage a arquivos (não a texto ou links arrastados).
+ */
+function SoltarNaFila({ ativo, onSoltar }: { ativo: boolean; onSoltar: (f: File[]) => void }) {
+  const [sobre, setSobre] = useState(false);
+  const soltarRef = useRef(onSoltar);
+  soltarRef.current = onSoltar;
+  useEffect(() => {
+    if (!ativo) {
+      setSobre(false);
+      return;
+    }
+    let dentro = 0;
+    const temArquivo = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? false;
+    const entrar = (e: DragEvent) => {
+      if (!temArquivo(e)) return;
+      dentro++;
+      setSobre(true);
+    };
+    const sair = (e: DragEvent) => {
+      if (!temArquivo(e)) return;
+      dentro = Math.max(0, dentro - 1);
+      if (dentro === 0) setSobre(false);
+    };
+    const passar = (e: DragEvent) => {
+      if (temArquivo(e)) e.preventDefault();
+    };
+    const soltar = (e: DragEvent) => {
+      if (!temArquivo(e)) return;
+      e.preventDefault();
+      dentro = 0;
+      setSobre(false);
+      const f = [...(e.dataTransfer?.files ?? [])];
+      if (f.length > 0) soltarRef.current(f);
+    };
+    window.addEventListener("dragenter", entrar);
+    window.addEventListener("dragleave", sair);
+    window.addEventListener("dragover", passar);
+    window.addEventListener("drop", soltar);
+    return () => {
+      window.removeEventListener("dragenter", entrar);
+      window.removeEventListener("dragleave", sair);
+      window.removeEventListener("dragover", passar);
+      window.removeEventListener("drop", soltar);
+    };
+  }, [ativo]);
+  if (!sobre) return null;
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-background/70 p-6 backdrop-blur-[2px]"
+    >
+      <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-primary bg-background px-10 py-8 text-center shadow-lg">
+        <UploadIcon className="size-6 text-primary" aria-hidden="true" />
+        <p className="text-sm font-medium">Solte para importar o lote</p>
+        <p className="text-xs text-muted-foreground">XML TISS e demonstrativo .json</p>
+      </div>
+    </div>
+  );
 }
 
 /** "Importar lote": modal sobre a fila. Lote aceito fecha o painel e marca as glosas novas. */
