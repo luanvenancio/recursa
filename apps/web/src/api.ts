@@ -120,6 +120,7 @@ export type PagamentoDetalhado = RegistroPagamento & {
   resultado: "pago" | "negado" | null;
   guiaNumero?: string | null;
   codigoGlosa?: string | null;
+  motivoGlosa?: string | null;
 };
 export type RegistroPagamento = {
   recursoId: string;

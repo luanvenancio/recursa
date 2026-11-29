@@ -92,6 +92,8 @@ export type Movimento = {
   itemId: string | null;
   guia: string;
   codigoGlosa: string | null;
+  /** Motivo em palavras vindo da API; null quando ela não manda. */
+  motivoGlosa: string | null;
   operadoraId: string;
   /** AAAA-MM-DD; "" quando o registro não tem data. */
   pagoEm: string;
@@ -116,6 +118,7 @@ export const movimentos = (lista: readonly PagamentoDetalhado[]): Movimento[] =>
     itemId: p.itemId,
     guia: guiaCurta(p.guiaNumero),
     codigoGlosa: p.codigoGlosa ?? null,
+    motivoGlosa: p.motivoGlosa ?? null,
     operadoraId: p.operadoraId ?? "",
     pagoEm: p.pagoEm ?? "",
     recuperado: p.valorPago,

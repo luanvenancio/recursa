@@ -1,3 +1,4 @@
+import { motivoDaGlosa } from "../domain/fatos-recurso/motivos-glosa";
 import { type Result, ok } from "../domain/result";
 import type { RegistroTaxaExito, RepositoryPorts } from "../ports";
 import { type ErroApp, protegido } from "./erros";
@@ -10,6 +11,8 @@ export type PagamentoDetalhado = RegistroTaxaExito & {
   resultado: "pago" | "negado" | null;
   guiaNumero: string | null;
   codigoGlosa: string | null;
+  /** Motivo em palavras, da tabela do domínio (o mesmo que a fila manda). */
+  motivoGlosa: string | null;
 };
 
 /**
@@ -50,6 +53,10 @@ export async function listarPagamentos(deps: {
         resultado: recurso?.resultado ?? null,
         guiaNumero: achado?.guia.numero ?? null,
         codigoGlosa: glosas[i]?.codigoGlosa ?? null,
+        motivoGlosa: (() => {
+          const c = glosas[i]?.codigoGlosa;
+          return c ? (motivoDaGlosa(c) ?? null) : null;
+        })(),
       };
     }),
   );
