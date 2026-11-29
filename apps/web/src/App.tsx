@@ -20,7 +20,7 @@ function Rotas({ lateral, basepath }: { lateral: Lateral; basepath: string }) {
 
 /**
  * App principal. Rotas em src/rotas.tsx, telas em src/telas.tsx, dados em src/dados.tsx.
- * Com `lateral` (protótipo em /lab), roda sob /lab com o painel de documentos na revisão.
+ * `lateral` é o painel de documentos da revisão (main.tsx passa o mesmo em / e em /lab).
  */
 export function App({ lateral, basepath = "/" }: { lateral?: Lateral; basepath?: string } = {}) {
   return (
