@@ -315,11 +315,13 @@ export function Upload({ embutido, ...props }: PropsImportar & { embutido?: bool
     pendentes = [];
     receberArquivos(f);
   }, [receberArquivos]);
-  const { onConferindo } = props;
+  // Avisa só quando muda: o callback é recriado a cada render de quem abriu o painel.
+  const conferindoRef = useRef(props.onConferindo);
+  conferindoRef.current = props.onConferindo;
   const conferindo = estado.fase.tipo === "conferindo" || estado.fase.tipo === "aceito";
   useEffect(() => {
-    onConferindo?.(conferindo);
-  }, [conferindo, onConferindo]);
+    conferindoRef.current?.(conferindo);
+  }, [conferindo]);
   const { onRejeitado } = props;
   const rejeicao = estado.fase.tipo === "rejeitado" ? estado.fase.rejeicao : null;
   const arquivo = estado.xml?.nome ?? "lote";

@@ -1,10 +1,9 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { Check } from "lucide-react";
-import { useState } from "react";
-import { contaDoEnvio } from "../../modelo-pagamentos";
-import type { Fase } from "./useRevisao";
+import { useEffect, useRef, useState } from "react";
+import { Pilula, TituloSecao } from "./comuns";
 
-/** Peças da revisão do recurso: o quadro "Antes de aprovar" e as respostas da operadora. */
+/** O "Antes de aprovar" da revisão: só o que falta, e as provas, que são da faturista. */
 export type ItemParaEnviar = {
   id: string;
   /** ok: feito; alerta: vale olhar, não bloqueia; erro: bloqueia; pendente: falta a faturista. */
@@ -12,243 +11,145 @@ export type ItemParaEnviar = {
   titulo: string;
   /** O que fazer, ou (nas provas) o que separar, separado por " · ". */
   detalhe?: string;
-  /** Etapa que a faturista confirma: cada parte do detalhe vira uma linha marcável. */
-  aoConfirmar?: () => void;
-  /** Quando feito, deixa a faturista desfazer. */
-  aoDesfazer?: () => void;
 };
 
-/** Ordem fixa das etapas: a mesma em toda glosa, para o olho reconhecer. */
-const ORDEM = ["prazo", "justificativa", "chaves", "texto", "guia", "provas"];
-
-/** O que se pergunta enquanto a etapa está aberta. */
-const PERGUNTA: Record<string, string> = {
-  prazo: "Ainda dá tempo de recorrer?",
-  justificativa: "O texto cabe no limite?",
-  chaves: "Guia e item batem com o demonstrativo?",
-  texto: "Todo número do texto tem fonte?",
-  guia: "A guia da clínica está certa?",
-  provas: "Você tem as provas em mãos?",
-};
-
-/** Depois de feita, a etapa vira uma afirmação do que ficou garantido. */
-function feito(i: ItemParaEnviar): { titulo: string; detalhe?: string | undefined } {
-  switch (i.id) {
-    case "chaves":
-      return {
-        titulo: "Guia e item conferidos",
-        detalhe: "Batem com o demonstrativo da operadora",
-      };
-    case "texto":
-      return {
-        titulo: "Todo número do texto tem fonte",
-        detalhe: "Cada valor cita um fato da guia ou do contrato",
-      };
-    case "provas":
-      return { titulo: "Provas em mãos", detalhe: i.detalhe };
-    default:
-      return { titulo: i.titulo, detalhe: i.estado === "ok" ? undefined : i.detalhe };
-  }
-}
-
-/** Alerta não bloqueia: conta como etapa vencida, mas continua em âmbar no resumo. */
-const vencida = (i: ItemParaEnviar) => i.estado === "ok" || i.estado === "alerta";
-
-/**
- * Confirmação item a item: cada prova é uma linha marcável. Quando todas estão marcadas, a
- * etapa se confirma sozinha. A faturista vê exatamente o que afirmou ter.
- */
-function Confirmar({ i }: { i: ItemParaEnviar }) {
-  const partes = (i.detalhe ?? "").split(" · ").filter(Boolean);
-  const [marcadas, setMarcadas] = useState<string[]>([]);
-  const aoConfirmar = i.aoConfirmar;
-  if (!aoConfirmar) return null;
-  const alternar = (p: string) => {
-    const novas = marcadas.includes(p) ? marcadas.filter((x) => x !== p) : [...marcadas, p];
-    setMarcadas(novas);
-    // Deixa o último check aparecer antes de a etapa virar resumo.
-    if (novas.length === partes.length) setTimeout(aoConfirmar, 260);
-  };
+/** O selo de pronto: entra com leve mola, o check se desenha e uma onda sai uma vez. */
+function Selo() {
   return (
-    <ul className="space-y-2">
-      {partes.map((p) => {
-        const on = marcadas.includes(p);
-        return (
-          <li key={p}>
-            <button
-              type="button"
-              aria-pressed={on}
-              onClick={() => alternar(p)}
-              className={cn(
-                "aprova-opcao flex w-full items-center gap-2.5 rounded-md border bg-background px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                on ? "border-emerald-600/40 bg-emerald-50" : "hover:bg-muted/60",
-              )}
-            >
-              <span
-                className={cn(
-                  "flex size-4 shrink-0 items-center justify-center rounded-[4px] border",
-                  on
-                    ? "border-emerald-600 bg-emerald-600 text-white"
-                    : "border-input bg-background",
-                )}
-              >
-                {on ? (
-                  <Check className="aprova-check size-3" strokeWidth={3} aria-hidden="true" />
-                ) : null}
-              </span>
-              {p}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <span className="aprova-selo relative flex size-8 shrink-0 items-center justify-center rounded-full bg-success text-white">
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" aria-hidden="true">
+        <path
+          className="aprova-traco"
+          d="M5 12.5l4.5 4.5L19 7.5"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
   );
 }
 
-function Resumo({ i }: { i: ItemParaEnviar }) {
-  const f = feito(i);
-  return (
-    <div className="aprova-resumo group flex items-start justify-between gap-3">
-      <div className="flex min-w-0 items-start gap-2">
-        {i.estado === "ok" ? (
-          <Check
-            className="aprova-check mt-0.5 size-3.5 shrink-0 text-emerald-600"
-            aria-hidden="true"
-          />
-        ) : (
-          <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning" />
-        )}
-        <div className="min-w-0">
-          <p className={cn(i.estado === "alerta" && "font-medium text-warning-foreground")}>
-            <span className="sr-only">{i.estado === "ok" ? "Feito: " : "Atenção: "}</span>
-            {f.titulo}
-          </p>
-          {f.detalhe ? <p className="text-xs text-muted-foreground">{f.detalhe}</p> : null}
+/**
+ * Provas como linhas marcáveis. Quando a última é marcada, o cartão vira o selo "Pronto para
+ * enviar" com as provas embaixo e "Desfazer": um elemento só, no lugar das provas. O verde fica
+ * só aqui, como resposta ao que a pessoa acabou de fazer.
+ */
+function Provas({
+  provas,
+  onProvas,
+}: { provas: readonly string[]; onProvas: (ok: boolean) => void }) {
+  const [marcadas, setMarcadas] = useState<string[]>([]);
+  const [feito, setFeito] = useState(false);
+  // A espera que deixa o último check aparecer não pode valer para outra glosa.
+  const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (espera.current) clearTimeout(espera.current);
+    },
+    [],
+  );
+  const alternar = (p: string) => {
+    const novas = marcadas.includes(p) ? marcadas.filter((x) => x !== p) : [...marcadas, p];
+    setMarcadas(novas);
+    if (espera.current) clearTimeout(espera.current);
+    if (novas.length === provas.length) {
+      espera.current = setTimeout(() => {
+        setFeito(true);
+        onProvas(true);
+      }, 260);
+    }
+  };
+  const desfazer = () => {
+    setFeito(false);
+    setMarcadas([]);
+    onProvas(false);
+  };
+  if (feito) {
+    return (
+      <div className="aprova-final group flex items-center gap-3">
+        <Selo />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">Pronto para enviar</p>
+          <p className="text-xs text-muted-foreground">Provas em mãos: {provas.join(" · ")}</p>
         </div>
-      </div>
-      {i.aoDesfazer ? (
         <button
           type="button"
-          onClick={i.aoDesfazer}
+          onClick={desfazer}
           className="aprova-desfazer shrink-0 rounded px-1 text-xs text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           Desfazer
         </button>
-      ) : null}
-    </div>
-  );
-}
-
-/** Fechamento: diferente das etapas, verde cheio e um check que se desenha. Um momento só. */
-function Pronto() {
-  return (
-    <div className="aprova-final flex items-center gap-3 rounded-lg border border-emerald-600/25 bg-emerald-50 px-3.5 py-3">
-      <span className="aprova-selo relative flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
-        <svg viewBox="0 0 24 24" className="size-4" fill="none" aria-hidden="true">
-          <path
-            className="aprova-traco"
-            d="M5 12.5l4.5 4.5L19 7.5"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold text-emerald-900">Tudo certo, pode enviar</p>
-        <p className="text-xs text-emerald-800/80">Conferido e com fonte em cada fato.</p>
       </div>
+    );
+  }
+  return (
+    <div className="aprova-cartao space-y-3">
+      <p className="text-destaque font-semibold">Você tem as provas em mãos?</p>
+      <ul className="space-y-2">
+        {provas.map((p, i) => {
+          const on = marcadas.includes(p);
+          return (
+            <li key={p}>
+              <label
+                htmlFor={`prova-${i}`}
+                className={cn(
+                  "aprova-opcao flex cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-2",
+                  on ? "border-foreground/15 bg-muted/60" : "hover:bg-muted/40",
+                )}
+              >
+                <Checkbox id={`prova-${i}`} checked={on} onCheckedChange={() => alternar(p)} />
+                {p}
+              </label>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
 
 /**
- * O que falta antes de aprovar, uma etapa por vez. A etapa atual fica em foco no alto, com a
- * pergunta e "N de M" no canto; as vencidas descem como afirmações do que ficou garantido.
- * Quando nada falta, o foco vira o selo de pronto.
+ * Só o que falta: falhas que bloqueiam (pílula vermelha) ou pedem olhar (âmbar), e as provas.
+ * O que o sistema confere sozinho e passou não aparece; o erro da guia já está na Conferência.
  */
-export function AntesDeAprovar({ itens }: { itens: ItemParaEnviar[] }) {
-  const ord = [...itens].sort((a, b) => ORDEM.indexOf(a.id) - ORDEM.indexOf(b.id));
-  const atual = ord.find((i) => !vencida(i));
-  const feitos = ord.filter(vencida);
-  const n = Math.min(feitos.length + 1, ord.length);
+export function AntesDeAprovar({
+  itens,
+  provas,
+  onProvas,
+}: {
+  itens: ItemParaEnviar[];
+  provas: readonly string[];
+  onProvas: (ok: boolean) => void;
+}) {
+  const falhas = itens.filter(
+    (i) => i.id !== "provas" && i.id !== "guia" && (i.estado === "erro" || i.estado === "alerta"),
+  );
   return (
     <section aria-labelledby="antes-de-aprovar" className="space-y-2.5 text-corpo">
-      <h2 id="antes-de-aprovar" className="text-corpo font-medium text-muted-foreground">
-        Antes de aprovar
-      </h2>
-      <div className="overflow-hidden rounded-lg border bg-background">
-        <div className="px-4 py-4">
-          {atual ? (
-            <div key={atual.id} className="aprova-cartao space-y-2">
-              <div className="flex items-baseline justify-between gap-4">
-                <p className="text-base font-semibold">{PERGUNTA[atual.id] ?? atual.titulo}</p>
-                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                  <span className="sr-only">Etapa </span>
-                  <span className="font-medium text-foreground">{n}</span> de {ord.length}
-                </span>
-              </div>
-              {atual.aoConfirmar ? (
-                <p className="text-xs text-muted-foreground">
-                  Marque cada uma que você já separou.
-                </p>
-              ) : atual.detalhe ? (
-                <p
-                  className={cn(
-                    atual.estado === "erro" ? "text-destructive" : "text-muted-foreground",
-                  )}
-                >
-                  {atual.detalhe}
-                </p>
-              ) : null}
-              <div className="pt-1">
-                <Confirmar i={atual} />
-              </div>
-            </div>
-          ) : (
-            <Pronto />
-          )}
-        </div>
-        {feitos.length > 0 ? (
-          <div className="space-y-2 border-t bg-muted/20 px-4 py-2.5">
-            {feitos.map((i) => (
-              <Resumo key={i.id} i={i} />
+      <TituloSecao id="antes-de-aprovar">Antes de aprovar</TituloSecao>
+      <div className="space-y-4 rounded-lg border bg-background p-4">
+        {falhas.length > 0 ? (
+          <ul className="space-y-2">
+            {falhas.map((f) => (
+              <li key={f.id} className="space-y-1">
+                <Pilula tom={f.estado === "erro" ? "erro" : "alerta"}>{f.titulo}</Pilula>
+                {f.detalhe ? <p className="text-muted-foreground">{f.detalhe}</p> : null}
+              </li>
             ))}
-          </div>
+          </ul>
         ) : null}
+        <Provas provas={provas} onProvas={onProvas} />
       </div>
     </section>
   );
 }
 
-/**
- * Resposta da operadora ao último recurso da fila. Texto neutro (negado não pede ação), cada
- * número uma vez e as palavras de Pagamentos: Recuperado, Taxa, Ficou.
- */
-export function Resposta({ fase }: { fase: Extract<Fase, { tipo: "respondido" }> }) {
-  const c = contaDoEnvio(fase.registro);
-  return (
-    <section aria-live="polite" className="entra-suave rounded-lg border p-4">
-      <h3 className="text-sm font-semibold">
-        {c.pago ? "A operadora pagou o recurso" : "A operadora negou o recurso"}
-      </h3>
-      {c.pago ? (
-        <dl className="mt-3 space-y-1.5 text-corpo tabular-nums">
-          <div className="flex justify-between">
-            <dt>Recuperado</dt>
-            <dd>{c.recuperado}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt>Taxa ({c.taxa})</dt>
-            <dd>{c.taxaCobrada}</dd>
-          </div>
-          <div className="flex justify-between border-t pt-1.5 font-semibold">
-            <dt>Ficou</dt>
-            <dd>{c.fica}</dd>
-          </div>
-        </dl>
-      ) : null}
-    </section>
-  );
+/** O que impede o envio, em palavras: a primeira falha que bloqueia, ou as provas. */
+export function oQueFalta(itens: readonly ItemParaEnviar[]): string {
+  const erro = itens.find((i) => i.id !== "provas" && i.estado === "erro");
+  if (erro) return erro.titulo;
+  const provas = itens.find((i) => i.id === "provas");
+  return provas && provas.estado !== "ok" ? "Falta confirmar as provas" : "";
 }
