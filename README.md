@@ -92,11 +92,48 @@ Como o estado é em memória, função serverless não serve.
 
 ## Arquitetura
 
+```mermaid
+flowchart LR
+  web["apps/web<br/>React · Vite"] -->|HTTP| api["apps/api<br/>Hono · Zod na borda"]
+  api --> app
+
+  subgraph core["packages/core"]
+    app["Aplicação<br/>casos de uso"] --> dom["Domínio<br/>puro · síncrono · Result"]
+    app --> ports["Ports<br/>LlmPort · OperadoraPort · PaymentPort<br/>RepositoryPorts · Clock"]
+  end
+
+  fake["Adapters fake<br/>template · operadora simulada · memória"] -. implementa .-> ports
+  real["Adapters reais<br/>Gemini"] -. implementa .-> ports
+  api -. liga no wiring .-> fake
+  api -. liga no wiring .-> real
 ```
-apps/web  ──►  apps/api  ──►  packages/core (aplicação)  ──►  packages/core (domínio)
-                                      │
-                                      ▼
-                               ports  ◄──  adapters (fake | real)
+
+O caminho de um recurso, do clique à aprovação, mostra onde o LLM entra e onde
+ele não tem voz:
+
+```mermaid
+sequenceDiagram
+  actor F as Faturista
+  participant API as apps/api
+  participant App as gerarRecurso
+  participant Dom as Domínio
+  participant LLM as LlmPort
+
+  F->>API: abrir a glosa
+  API->>App: gerarRecurso(itemId)
+  App->>Dom: validarContrato + montarFatos
+  Dom-->>App: fatos citáveis (guia, regra, cláusula)
+  App->>LLM: redigir com estes fatos
+  LLM-->>App: texto + citações
+  App->>App: Zod + toda fonte existe + toda referência é um fato
+  alt saída inválida ou fonte inventada
+    App-->>API: erro, nenhum recurso criado
+  else válida
+    App-->>API: rascunho com as fontes
+  end
+  F->>API: aprovar e enviar
+  API->>Dom: checagens (prazo, valor, limites)
+  Dom-->>API: aprovado, ou 422 sem envio
 ```
 
 | Camada | Onde | O que pode |
