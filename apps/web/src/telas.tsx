@@ -14,6 +14,8 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+// Duotone só nos ícones da navegação; o resto do app segue no lucide.
+import { MoneyWavy, Receipt } from "@phosphor-icons/react";
 import {
   Link,
   Outlet,
@@ -23,14 +25,13 @@ import {
   useRouteContext,
 } from "@tanstack/react-router";
 import {
-  Banknote,
   Check,
+  ChevronRight,
   Copy,
   FileCheck2,
   FileX,
   Inbox,
   Menu,
-  Receipt,
   RotateCw,
   SearchX,
   TriangleAlert,
@@ -50,6 +51,7 @@ import { ID_TOPO_REVISAO } from "./lab/versoes/cabecalho-revisao";
 import { reais } from "./lab/versoes/comuns";
 import { CORTE_PADRAO, agrupar } from "./lab/versoes/regras";
 import { Tabela } from "./lab/versoes/tabela";
+import { LogoRecursa } from "./logo";
 import { casaBusca, rotuloOperadora } from "./modelo-fila";
 import { type ResumoLoteNaFila, resumoLoteNaFila } from "./modelos";
 import { NumeroAnimado } from "./numero-animado";
@@ -186,7 +188,7 @@ function Item({
 /** Moldura: menu lateral, topo e a tela da rota. Na transição, só a coluna da tela troca. */
 export function Shell() {
   const [menuAberto, setMenuAberto] = useState(false);
-  const { fila, dinheiro } = useDados();
+  const { dinheiro } = useDados();
   const casa = useMatchRoute();
   const naRevisao = Boolean(casa({ to: "/glosas/$itemId" }));
   const nasGlosas = Boolean(casa({ to: "/glosas", fuzzy: true }));
@@ -197,12 +199,7 @@ export function Shell() {
   const conteudoMenu = (
     <>
       <div className="flex items-center gap-2 px-1.5 py-1 text-sm font-semibold">
-        <span
-          aria-hidden="true"
-          className="flex size-6 items-center justify-center rounded-md bg-primary text-xs text-primary-foreground"
-        >
-          R
-        </span>
+        <LogoRecursa className="size-6 shrink-0" />
         <span className="flex min-w-0 flex-col leading-tight">
           Recursa
           <span className="truncate text-xs font-normal text-muted-foreground">Clínica Modelo</span>
@@ -214,32 +211,47 @@ export function Shell() {
             ativo={nasGlosas}
             to="/glosas"
             onClick={fecharMenu}
-            icone={<Receipt className="size-4" aria-hidden="true" />}
+            icone={<Receipt weight="duotone" className="size-4" aria-hidden="true" />}
           >
             Glosas
-            <span className="ml-auto text-xs tabular-nums text-muted-foreground">
-              {fila?.ativa.length ?? ""}
-            </span>
           </Item>
           <Item
             ativo={emPagamentos}
             to="/pagamentos"
             onClick={fecharMenu}
-            icone={<Banknote className="size-4" aria-hidden="true" />}
+            icone={<MoneyWavy weight="duotone" className="size-4" aria-hidden="true" />}
           >
             Pagamentos
           </Item>
         </ul>
       </nav>
       {dinheiro ? (
-        <div className="mt-auto rounded-lg border border-sidebar-border bg-background p-3 shadow-xs">
-          <p className="text-xs text-muted-foreground">Recuperado pela clínica</p>
+        // O resultado do Pagamentos: clicar leva ao extrato que detalha este número.
+        <Link
+          to="/pagamentos"
+          search={{}}
+          onClick={fecharMenu}
+          className="group mt-auto block rounded-lg border border-sidebar-border bg-background p-3 shadow-xs outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <p className="flex items-center text-xs text-muted-foreground">
+            Recuperado
+            <ChevronRight
+              aria-hidden="true"
+              className="ml-auto size-3.5 opacity-0 transition-opacity group-hover:opacity-100 motion-reduce:transition-none"
+            />
+          </p>
+          {/* Verde só quando já há dinheiro de volta; zerado é estado neutro. */}
           <NumeroAnimado
             valor={dinheiro.recuperado}
             formatar={reais}
-            className="mt-0.5 block text-xl font-semibold tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400"
+            className={cn(
+              "mt-0.5 block text-xl font-semibold tabular-nums tracking-tight",
+              dinheiro.recuperado > 0
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-muted-foreground",
+            )}
           />
-        </div>
+        </Link>
       ) : null}
     </>
   );
@@ -248,7 +260,7 @@ export function Shell() {
     <TooltipProvider delayDuration={200}>
       <div className="flex h-dvh overflow-hidden bg-background text-foreground">
         <aside
-          className="hidden w-60 shrink-0 flex-col gap-3 border-r border-sidebar-border bg-sidebar p-3 md:flex"
+          className="hidden w-52 shrink-0 flex-col gap-3 border-r border-sidebar-border bg-sidebar p-3 md:flex"
           style={{ viewTransitionName: "menu" }}
         >
           {conteudoMenu}
