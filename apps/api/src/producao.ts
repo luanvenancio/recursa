@@ -15,6 +15,8 @@ app.use("/assets/*", async (c, next) => {
   // Arquivos do Vite levam hash no nome: podem ficar em cache para sempre.
   if (c.res.ok) c.header("cache-control", "public, max-age=31536000, immutable");
 });
+// Página pública do projeto: HTML estático, sem o app React.
+app.get("/sobre", serveStatic({ root: raiz, path: "sobre.html" }));
 app.use("*", serveStatic({ root: raiz }));
 // O front decide a tela pelo caminho (/lab, /lab/versoes): o que não é arquivo cai no index.html.
 app.get("*", serveStatic({ root: raiz, path: "index.html" }));
