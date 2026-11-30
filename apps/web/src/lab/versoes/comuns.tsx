@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { animate } from "motion";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { formatarReais } from "../../modelo-fila";
 
 /** PROTÓTIPO (/lab/versoes). Peças comuns às versões. */
@@ -60,6 +60,46 @@ export function Moeda({ centavos }: { centavos: number }) {
  * `frase`: fora de uma coluna "Prazo", o número sozinho não diz do que se trata, então vira
  * "3 dias para recorrer" (cabeçalho da revisão).
  */
+/**
+ * Pílula de urgência, a mesma forma do prazo: âmbar pede olhar, vermelha bloqueia. Só para o
+ * que pede atenção; estado sem ação é texto neutro. Usa o tamanho de letra de onde está.
+ */
+export function Pilula({
+  tom,
+  className,
+  children,
+}: { tom: "alerta" | "erro"; className?: string; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        "rounded-full px-2 py-0.5 font-medium",
+        tom === "erro"
+          ? "bg-destructive/10 text-destructive"
+          : "bg-warning/15 text-warning-foreground",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Título de seção da revisão: um estilo só (13px, médio, cinza), com algo à direita se houver. */
+export function TituloSecao({
+  id,
+  children,
+  direita,
+}: { id?: string; children: ReactNode; direita?: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 id={id} className="text-corpo font-medium text-muted-foreground">
+        {children}
+      </h2>
+      {direita}
+    </div>
+  );
+}
+
 export function Prazo({
   dias,
   coluna = false,
@@ -69,15 +109,9 @@ export function Prazo({
   const texto = !frase ? curto : dias === 0 ? "último dia para recorrer" : `${curto} para recorrer`;
   if (dias > 7) return <span className="text-muted-foreground tabular-nums">{texto}</span>;
   return (
-    <span
-      className={cn(
-        "rounded-full px-2 py-0.5 font-medium tabular-nums",
-        coluna && "-ml-2",
-        dias <= 2 ? "bg-destructive/10 text-destructive" : "bg-warning/15 text-warning-foreground",
-      )}
-    >
+    <Pilula tom={dias <= 2 ? "erro" : "alerta"} className={cn("tabular-nums", coluna && "-ml-2")}>
       {texto}
-    </span>
+    </Pilula>
   );
 }
 

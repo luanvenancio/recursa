@@ -53,7 +53,7 @@ export function TopoGlosas(c: Ctx) {
   const navigate = useNavigate();
   return (
     <>
-      <h1 className="sr-only">Glosas</h1>
+      <h1 className="text-lg font-semibold tracking-tight">Glosas</h1>
       {u ? (
         // A linha inteira é o verbo: liga o filtro de prazo e abre a primeira, então a revisão
         // segue nas urgentes ("1 de N") em vez de voltar à fila toda.

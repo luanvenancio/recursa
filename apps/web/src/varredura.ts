@@ -35,6 +35,7 @@ const BRILHO = 1.15; // brightness
 const BORDA = 24; // feather 'auto': px esmaecidos no topo e embaixo da caixa
 // Nas laterais não esmaece: a faixa cobre até a última coluna (a caixa arredondada já recorta).
 const ESCALA = 4; // o canvas tem 1/ESCALA da resolução da caixa
+const PASSOU = 1.6; // em meias-larguras da crista: a glosa nova abre quando a onda já passou por ela
 const ORIGEM_Y = -12; // originOffset: a origem fica 12px acima do topo das linhas
 
 // Paleta "prism" do glimm: accentChain(["#00C0E8", "#6155F5", "#CB30E0"]), interpolada em OKLCH.
@@ -112,6 +113,31 @@ function tabelaDeCores(): Uint8ClampedArray {
 type Celula = { el: HTMLElement; y: number; lag: number };
 type Linha = { tr: HTMLTableRowElement; y: number; celulas: Celula[] };
 
+const lagEm = (x: number) => {
+  const c = Math.max(-1, Math.min(1, (x - 0.5) / 0.5));
+  return CURVA * c * c;
+};
+
+/**
+ * Posição de cada linha visível em relação ao topo do corpo. Usa offsetTop (o layout, sem os
+ * translate da varredura): dá para medir de novo no meio da animação, quando uma glosa nova abre.
+ */
+function linhasDe(corpo: HTMLElement, L: number, W: number): Linha[] {
+  const linhas: Linha[] = [];
+  for (const tr of corpo.querySelectorAll<HTMLTableRowElement>("tr")) {
+    const topo = tr.offsetTop - corpo.offsetTop;
+    if (topo >= L) break;
+    const y = topo + tr.offsetHeight / 2;
+    const celulas = [...tr.cells].map((td) => ({
+      el: td,
+      y,
+      lag: lagEm((td.offsetLeft + td.offsetWidth / 2) / W) * L,
+    }));
+    linhas.push({ tr, y, celulas });
+  }
+  return linhas;
+}
+
 /** Mede a parte visível do corpo da tabela e prepara o canvas. */
 function medir(el: HTMLElement, corpo: HTMLElement, band: HTMLCanvasElement) {
   const caixaR = el.getBoundingClientRect();
@@ -119,21 +145,7 @@ function medir(el: HTMLElement, corpo: HTMLElement, band: HTMLCanvasElement) {
   const topo = corpoR.top - caixaR.top;
   const L = Math.max(1, Math.min(corpoR.height, window.innerHeight - Math.max(0, corpoR.top)));
   const W = el.offsetWidth || 1;
-  const lagEm = (x: number) => {
-    const c = Math.max(-1, Math.min(1, (x - 0.5) / 0.5));
-    return CURVA * c * c;
-  };
-  const linhas: Linha[] = [];
-  for (const tr of corpo.querySelectorAll<HTMLTableRowElement>("tr")) {
-    const r = tr.getBoundingClientRect();
-    if (r.top - corpoR.top >= L) break;
-    const y = r.top - corpoR.top + r.height / 2;
-    const celulas = [...tr.cells].map((td) => {
-      const c = td.getBoundingClientRect();
-      return { el: td, y, lag: lagEm((c.left + c.width / 2 - caixaR.left) / W) * L };
-    });
-    linhas.push({ tr, y, celulas });
-  }
+  const linhas = linhasDe(corpo, L, W);
   const cw = Math.ceil(W / ESCALA);
   const ch = Math.ceil(L / ESCALA);
   band.width = cw;
@@ -233,6 +245,7 @@ export function useVarredura(
       const meiaLargura = (0.5 * L) / Math.sqrt(APERTO); // uWidth, px
       const forca = Math.min(1, Math.max(0.25, Math.min(W, L) / 600)); // uScale
       const span = Math.min(W, L);
+      let abriu = false;
       for (const { tr, y, celulas } of m.linhas) {
         // Recolhe: cada linha anda um pouco para a origem; mais perto dela, mais anda.
         const dist = y - ORIGEM_Y;
@@ -245,24 +258,35 @@ export function useVarredura(
         const um = meio ? (y - (frente - meio.lag)) / meiaLargura : 99;
         const desfoque = nevoa + 14 * forca * anel * Math.exp(-(((um * 0.5 + 0.2) / 0.9) ** 2));
         tr.style.filter = desfoque < 0.3 ? "" : `blur(${desfoque.toFixed(1)}px)`;
-        let revelada = false;
+        // A crista é curva (o meio na frente): só revela quando passou por todas as células.
+        let revelada = anel > 0 && celulas.length > 0;
         for (const cel of celulas) {
           const u = (cel.y - (frente - cel.lag)) / meiaLargura;
           const crista = Math.exp(-u * u);
           const vale = Math.exp(-(((u + 2.6) / 1.4) ** 2));
           const empurra = (crista * 22 - vale * 8) * anel * forca;
           cel.el.style.translate = Math.abs(empurra) < 0.3 ? "" : `0 ${empurra.toFixed(1)}px`;
-          if (anel > 0 && cel.y < frente - cel.lag * anel) revelada = true;
+          // Só depois que a onda passa: a linha já ficou atrás da crista (u < -PASSOU).
+          if (u >= -PASSOU) revelada = false;
         }
-        if (revelada && tr.dataset.revelado === undefined) tr.dataset.revelado = "";
+        // Glosas novas seguidas, fechadas, ficam todas no mesmo y: abre uma por quadro. A seguinte
+        // é medida de novo já empurrada para baixo e espera a crista chegar até ela.
+        const nova = tr.dataset.rowStatus === "new";
+        if (revelada && tr.dataset.revelado === undefined && !(nova && abriu)) {
+          tr.dataset.revelado = "";
+          if (nova) abriu = true;
+        }
       }
+      // Uma glosa nova abriu e empurrou as de baixo: mede as linhas de novo (o canvas fica igual).
+      if (abriu) m = { ...m, linhas: linhasDe(corpo, L, W) };
     };
 
     const soltar = () => {
-      for (const { tr, celulas } of m.linhas) {
+      // Todas as linhas, não só as medidas: uma glosa que abriu pode ter empurrado outras para fora.
+      for (const tr of corpo.querySelectorAll<HTMLTableRowElement>("tr")) {
         tr.style.translate = "";
         tr.style.filter = "";
-        for (const cel of celulas) cel.el.style.translate = "";
+        for (const td of tr.cells) td.style.translate = "";
       }
       ctx.clearRect(0, 0, m.cw, m.ch);
       delete band.dataset.frente;
