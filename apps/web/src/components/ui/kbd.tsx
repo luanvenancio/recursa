@@ -1,30 +1,26 @@
 import { cn } from "@/lib/utils";
-import type { ReactNode } from "react";
 
-/**
- * Tecla de atalho. Uma forma só em todo o app: 16px de altura, 10px de texto, raio pequeno.
- * `sobrePrimario` é para quando a tecla fica dentro de um botão escuro.
- */
-export function Kbd({
-  children,
-  sobrePrimario,
-  className,
-}: {
-  children: ReactNode;
-  sobrePrimario?: boolean;
-  className?: string;
-}) {
+function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd
+      data-slot="kbd"
       className={cn(
-        "inline-flex h-4 min-w-4 items-center justify-center rounded-sm border px-1 font-sans text-[10px] font-medium",
-        sobrePrimario
-          ? "border-primary-foreground/30 text-primary-foreground/80"
-          : "bg-muted text-muted-foreground",
+        "pointer-events-none inline-flex h-5 w-fit min-w-5 items-center justify-center gap-1 rounded-sm bg-muted px-1 font-sans text-xs font-medium text-muted-foreground select-none in-data-[slot=tooltip-content]:bg-background/20 in-data-[slot=tooltip-content]:text-background dark:in-data-[slot=tooltip-content]:bg-background/10 [&_svg:not([class*='size-'])]:size-3",
         className,
       )}
-    >
-      {children}
-    </kbd>
+      {...props}
+    />
   );
 }
+
+function KbdGroup({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <kbd
+      data-slot="kbd-group"
+      className={cn("inline-flex items-center gap-1", className)}
+      {...props}
+    />
+  );
+}
+
+export { Kbd, KbdGroup };

@@ -183,7 +183,7 @@ function Item({
   );
 }
 
-/** Moldura: menu lateral, topo e a tela da rota. Menu e topo ficam parados na transição. */
+/** Moldura: menu lateral, topo e a tela da rota. Na transição, só a coluna da tela troca. */
 export function Shell() {
   const [menuAberto, setMenuAberto] = useState(false);
   const { fila, dinheiro } = useDados();
@@ -265,12 +265,16 @@ export function Shell() {
           </SheetContent>
         </Sheet>
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        {/* Só esta coluna (topo + tela) troca na view transition (index.css). O topo vai junto:
+            no desktop ele só existe na revisão, e fora do snapshot empurraria a tela 48px. */}
+        <div
+          className="flex min-w-0 flex-1 flex-col [contain:layout_paint]"
+          style={{ viewTransitionName: "conteudo" }}
+        >
           <header
             className={`h-12 shrink-0 items-center justify-between border-b bg-background px-3 md:px-5 ${
               naRevisao ? "flex" : "flex md:hidden"
             }`}
-            style={{ viewTransitionName: "topo" }}
           >
             <span className="flex items-center gap-2 text-sm font-medium">
               <Button
