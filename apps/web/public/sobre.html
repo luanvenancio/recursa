@@ -85,6 +85,40 @@
     .bento > div { padding: 32px 16px 0; }
     .bento > div + div { border-left: 0; }
   }
+
+  /* Dither Bayer 8x8 em azul, o mesmo do banner do README e do vídeo. */
+  .dither { position: relative; isolation: isolate; background: oklch(0.488 0.217 264); color: #fff; }
+  .dither > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  .hero.dither { background: oklch(0.488 0.217 264); padding: 112px 20px 220px; }
+  .hero.dither h1 { color: #fff; }
+  .hero.dither p { color: oklch(0.9 0.05 264); }
+  .hero.dither .btn { border-color: transparent; }
+  .hero.dither .btn.dark { background: #fff; color: var(--fg); }
+  .hero.dither .btn.dark:hover { background: oklch(0.95 0.02 264); }
+  .hero.dither .btn:not(.dark) { background: rgb(255 255 255 / .12); color: #fff; border-color: rgb(255 255 255 / .28); }
+  .hero.dither .btn:not(.dark):hover { background: rgb(255 255 255 / .2); }
+  .tag { display: inline-flex; gap: 8px; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 500; color: oklch(0.92 0.04 264); background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .22); margin-bottom: 28px; }
+  .shot-wrap { background: transparent; margin-top: -180px; position: relative; z-index: 1; }
+
+  .numeros { padding: 0; }
+  .numeros .in { max-width: var(--max); margin: 0 auto; display: grid; grid-template-columns: 1.3fr 1fr 1fr; }
+  .numeros .in > div { padding: 64px 40px 56px; border-left: 1px solid rgb(255 255 255 / .18); }
+  .numeros .in > div:first-child { border-left: 0; }
+  .numeros b { display: block; font-size: clamp(44px, 6vw, 84px); line-height: .95; font-weight: 650; letter-spacing: -0.05em; margin-bottom: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .numeros b small { font-size: 1em; color: oklch(0.86 0.07 264); margin-right: .18em; font-weight: inherit; }
+  .numeros span { display: block; font-size: 17px; line-height: 1.4; color: oklch(0.92 0.04 264); max-width: 26ch; }
+  .numeros cite { display: block; margin-top: 14px; font-style: normal; font-size: 12px; color: oklch(0.86 0.07 264); opacity: .8; }
+
+  .end.dither { border-top: 0; padding: 120px 20px; }
+  .end.dither h2 { color: #fff; }
+  .end.dither .btn.dark { background: #fff; color: var(--fg); border-color: #fff; }
+  @media (max-width: 720px) {
+    .numeros .in { grid-template-columns: 1fr; }
+    .numeros .in > div { border-left: 0; border-top: 1px solid rgb(255 255 255 / .18); padding: 40px 22px; }
+    .numeros .in > div:first-child { border-top: 0; }
+    .hero.dither { padding-bottom: 140px; }
+    .shot-wrap { margin-top: -100px; }
+  }
 </style>
 </head>
 <body>
@@ -102,7 +136,8 @@
   </div>
 </header>
 
-<section class="hero">
+<section class="hero dither" data-luz="animada">
+  <span class="tag">Hack Brasil 2026 · Pagamentos &amp; finanças</span>
   <h1>Glosa não é perda.</h1>
   <p>Recursa ajuda a faturista de clínica média a recuperar o que os convênios deixaram de pagar, começando pelas glosas que mais devolvem.</p>
   <div class="cta">
@@ -118,12 +153,13 @@
   </div>
 </div>
 
-<div class="stats">
-  <div><b>R$ 5,8 bi</b><span>retidos em glosas em 2024 nos hospitais da Anahp</span></div>
-  <div><b>mais de 2/3</b><span>das glosas não se sustentam quando contestadas</span></div>
-  <div><b>0%</b><span>de taxa sobre o que não voltou: a Recursa cobra só sobre o valor recuperado</span></div>
-</div>
-
+<section class="numeros dither" data-luz="fixa">
+  <div class="in">
+    <div><b><small>R$</small>5,8 bi</b><span>ficaram retidos em glosas em 2024 nos hospitais da Anahp.</span><cite>Anahp · 85 hospitais · 2024</cite></div>
+    <div><b>2 em 3</b><span>Mais de duas em cada três glosas não se sustentam quando alguém contesta.</span><cite>Anahp · 2024</cite></div>
+    <div><b>0%</b><span>de taxa sobre o que não voltou. A Recursa só cobra sobre o valor recuperado.</span></div>
+  </div>
+</section>
 <section class="bento">
   <div class="wide">
     <h3>O recurso já vem escrito. <em>A conferência mostra o que bate com o contrato, cada fato da justificativa vem marcado com a fonte, e a guia fica aberta ao lado.</em></h3>
@@ -138,7 +174,7 @@
     <div class="card"><img src="/sobre/importar.png" width="560" height="359" loading="lazy" alt="Importar lote: XML TISS do faturamento e demonstrativo da operadora"></div>
   </div>
 </section>
-<section class="end">
+<section class="end dither" data-luz="fixa">
   <h2>Veja uma glosa virar recurso.</h2>
   <a class="btn dark lg" href="/glosas">Abrir demo</a>
 </section>
@@ -149,5 +185,39 @@
     <span>Dados 100% sintéticos · MIT</span>
   </div>
 </footer>
+
+<script>
+  // Dither ordenado (Bayer 8x8): um ponto de luz sobre o azul da marca. No topo ele passeia
+  // devagar; respeita "reduzir movimento".
+  const B = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,
+    3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21];
+  const parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PX = 5;
+  for (const el of document.querySelectorAll(".dither")) {
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    el.prepend(c);
+    let w = 0, h = 0;
+    const tamanho = () => { w = Math.ceil(el.clientWidth / PX); h = Math.ceil(el.clientHeight / PX); c.width = w * PX; c.height = h * PX; };
+    const desenhar = (t) => {
+      const cx = 0.78 + 0.12 * Math.sin(t / 5200), cy = 0.25 + 0.18 * Math.cos(t / 7100);
+      g.fillStyle = "oklch(0.488 0.217 264)"; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = "oklch(0.58 0.2 264)";
+      const asp = c.width / c.height;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const u = x / w, v = y / h;
+        const i = 0.12 + 0.72 * Math.max(0, 1 - Math.hypot((u - cx) * asp * 0.6, v - cy) * 1.05);
+        if (i > (B[(y & 7) * 8 + (x & 7)] + 0.5) / 64) g.fillRect(x * PX, y * PX, PX - 1, PX - 1);
+      }
+    };
+    tamanho(); desenhar(0);
+    addEventListener("resize", () => { tamanho(); desenhar(performance.now()); });
+    if (el.dataset.luz === "animada" && !parado) {
+      let ultimo = 0, visivel = true;
+      new IntersectionObserver(([e]) => { visivel = e.isIntersecting; }).observe(el);
+      const loop = (t) => { if (visivel && t - ultimo > 66) { ultimo = t; desenhar(t); } requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+    }
+  }
+</script>
 </body>
 </html>
