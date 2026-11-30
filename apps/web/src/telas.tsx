@@ -38,6 +38,7 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Toaster } from "sonner";
 import { Upload, entregarArquivos } from "./Upload";
 import type { ItemFila } from "./api";
 import { useAtalhos } from "./atalhos";
@@ -292,6 +293,15 @@ export function Shell() {
           </header>
 
           <Outlet />
+          {/* Toasts valem para todas as páginas do app. Posição fixa acima do rodapé da revisão,
+              igual em toda rota: o toast não pula quando a tela troca (plans/005). O Sonner já
+              pausa o tempo com o mouse em cima, com o foco nele e com a aba escondida. */}
+          <Toaster
+            position="bottom-right"
+            offset={{ bottom: 76, right: 20 }}
+            gap={8}
+            visibleToasts={3}
+          />
         </div>
       </div>
     </TooltipProvider>
@@ -334,9 +344,11 @@ export function TelaFila() {
   useVarredura(caixaFila, faixaLote, importando, chegando ? chegou : null, () =>
     setCristaNoPe(true),
   );
+  // Entre a fila recarregar e o lote ir para a URL, o lote que está chegando já marca as novas.
+  const loteNovo = lote ?? (importando ? chegou : null);
   const novos = useMemo(
-    () => new Set(lote ? ativa.filter((i) => i.loteId === lote).map((i) => i.itemId) : []),
-    [ativa, lote],
+    () => new Set(loteNovo ? ativa.filter((i) => i.loteId === loteNovo).map((i) => i.itemId) : []),
+    [ativa, loteNovo],
   );
   const navigate = useNavigate({ from: "/glosas/" });
   const abrir = useAbrirGlosa();
@@ -454,6 +466,11 @@ export function TelaFila() {
         onVerLote={(id) => filtrar({ importar: undefined, lote: id, sem: undefined })}
         onConferindo={setImportando}
         onRejeitado={setRecusado}
+        onChegando={(id) => {
+          // Com ressalva, a espera já tinha acabado: religa para as novas entrarem em esqueleto.
+          setChegou(id);
+          setImportando(true);
+        }}
         onAceito={(l) => {
           setRecusado(null);
           setChegou(l.id);
@@ -709,7 +726,9 @@ function PainelImportar({
   onVerLote,
   onConferindo,
   onRejeitado,
+  onChegando,
 }: {
+  onChegando?: (loteId: string) => void;
   aberto: boolean;
   onFechar: () => void;
   onAceito: (lote: { id: string; semCorrespondencia: number }) => void;
@@ -742,6 +761,8 @@ function PainelImportar({
     onConferindo: avisar,
     onRejeitado,
     onAceito: async (l: { id: string; semCorrespondencia: number }) => {
+      // Marca o lote antes dos dados chegarem: as glosas novas já entram em esqueleto.
+      onChegando?.(l.id);
       await carregar();
       onAceito(l);
     },

@@ -2,6 +2,7 @@ import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import { type Editor, Extension, type JSONContent, Node, mergeAttributes } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -13,17 +14,17 @@ import {
   useEditor,
 } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { CircleCheck, Link2, Redo2, RotateCcw, Undo2 } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { FatoCitavel, ReferenciaOferecida, Segmento } from "./justificativa";
 import { origemDaFonte } from "./regras";
 
 /**
- * PROTÓTIPO (/lab/versoes). Editor da justificativa, em Tiptap (o mesmo motor do bloco de
- * editor da ReUI, que é pago). Um parágrafo só, sem quebra de linha. O texto é livre; os
- * fatos entram como "referências": trechos sublinhados, ligados a um fato conferido. Os fatos
- * entram pela barra "/", com o menu aberto no próprio cursor. Números digitados à mão, fora
- * de uma referência, ficam marcados como "sem fonte".
+ * Editor da justificativa, em Tiptap (o mesmo motor do bloco de editor da ReUI, que é pago).
+ * Um parágrafo só, sem quebra de linha. O texto é livre; os fatos entram como "referências":
+ * trechos com sublinhado pontilhado neutro, ligados a um fato conferido. Os fatos entram pela
+ * barra "/", com o menu aberto no próprio cursor, ou por "Inserir fato" no canto. Números
+ * digitados à mão, fora de uma referência, ficam com sublinhado ondulado âmbar ("sem fonte").
  */
 type ContextoDasReferencias = {
   fatos: FatoCitavel[];
@@ -48,19 +49,34 @@ function ChipReferencia({ node, deleteNode, editor }: NodeViewProps) {
   const fato = opcoes.fatos.find((f) => f.id === fonteId);
   const origem = origemDaFonte({ tipo: fato?.tipo ?? "fato", id: fonteId });
   const chip =
-    "citavel citavel-texto px-0.5 text-left underline decoration-emerald-600 decoration-dotted decoration-2 underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring";
+    "citavel citavel-texto cursor-pointer px-0.5 text-left underline decoration-foreground/35 decoration-dotted decoration-2 underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const texto = String(node.attrs.texto);
+  // Um <button> vira um bloco: a citação longa não quebra com o texto e o ponto cai sozinho
+  // na linha de baixo. Um span com papel de botão quebra como texto.
+  const emLinha = (rotulo: string, onClick?: () => void) => (
+    // biome-ignore lint/a11y/useSemanticElements: <button> não quebra linha dentro do parágrafo
+    <span
+      role="button"
+      tabIndex={0}
+      contentEditable={false}
+      aria-label={rotulo}
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.currentTarget.click();
+        }
+      }}
+      className={chip}
+    >
+      {texto}
+    </span>
+  );
   if (opcoes.abrirDireto) {
+    const rotulo = `${texto}, abrir a fonte (${origem})`;
     return (
       <NodeViewWrapper as="span" data-referencia="" data-fonte-id={fonteId} className="inline">
-        <button
-          type="button"
-          contentEditable={false}
-          aria-label={`${String(node.attrs.texto)}, abrir a fonte (${origem})`}
-          onClick={() => opcoes.onVerFonte(fonteId)}
-          className={chip}
-        >
-          {String(node.attrs.texto)}
-        </button>
+        {emLinha(rotulo, () => opcoes.onVerFonte(fonteId))}
       </NodeViewWrapper>
     );
   }
@@ -72,16 +88,7 @@ function ChipReferencia({ node, deleteNode, editor }: NodeViewProps) {
       className="group/ref inline"
     >
       <Popover>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            contentEditable={false}
-            aria-label={`${String(node.attrs.texto)}, fato conferido pelo sistema`}
-            className={chip}
-          >
-            {String(node.attrs.texto)}
-          </button>
-        </PopoverTrigger>
+        <PopoverTrigger asChild>{emLinha(`${texto}, fato conferido pelo sistema`)}</PopoverTrigger>
         <PopoverContent align="start" className="w-80 space-y-2 p-3">
           <div className="flex items-center justify-between gap-2">
             <Badge variant="success-light" radius="full">
@@ -225,10 +232,22 @@ export function deDoc(doc: JSONContent): Segmento[] {
   return segs;
 }
 
-const rotuloCurto = (r: ReferenciaOferecida) =>
-  r.tipo === "clausula"
-    ? `Cláusula: ${r.texto.length > 34 ? `${r.texto.slice(0, 34).trimEnd()}…` : r.texto}`
-    : r.rotulo;
+/**
+ * De que documento vem o fato, com os nomes das abas do painel de
+ * documentos (Guia, Demonstrativo, Contrato), na ordem em que a faturista os lê.
+ */
+const DOCUMENTOS = ["Guia", "Demonstrativo", "Contrato"] as const;
+function documentoDe(r: ReferenciaOferecida): (typeof DOCUMENTOS)[number] {
+  if (r.tipo === "clausula" || r.tipo === "regra") return "Contrato";
+  return r.fonteId.startsWith("fato:glosa:") ? "Demonstrativo" : "Guia";
+}
+/** "Valor glosado R$ 352,00" → rótulo "Valor glosado", valor "R$ 352,00". Cláusula: só o texto. */
+function partes(r: ReferenciaOferecida): { rotulo: string; valor: string | null } {
+  if (r.tipo === "clausula" || !r.rotulo.endsWith(r.texto) || r.rotulo === r.texto) {
+    return { rotulo: r.texto, valor: null };
+  }
+  return { rotulo: r.rotulo.slice(0, -r.texto.length).trim(), valor: r.texto };
+}
 
 const normalizar = (s: string) =>
   s
@@ -277,15 +296,19 @@ export function EditorJustificativa({
   const atualizarMenuRef = useRef<(e: Editor) => void>(() => undefined);
   const escolherRef = useRef<(r: ReferenciaOferecida) => void>(() => undefined);
   const opcoesRef = useRef<ReferenciaOferecida[]>([]);
+  /** O texto sugerido, como o editor o montou: base para saber se a faturista mudou algo. */
+  const baseRef = useRef<string | null>(null);
 
   const consulta = normalizar(menu?.consulta ?? "");
-  const opcoes = menu
+  const filtradas = menu
     ? oferecidas.filter((r) =>
-        normalizar(`${rotuloCurto(r)} ${origemDaFonte({ tipo: r.tipo, id: r.fonteId })}`).includes(
-          consulta,
-        ),
+        normalizar(`${r.rotulo} ${r.texto} ${documentoDe(r)}`).includes(consulta),
       )
     : [];
+  // O menu é agrupado por documento: a ordem das setas segue a dos grupos.
+  const opcoes = [...filtradas].sort(
+    (a, b) => DOCUMENTOS.indexOf(documentoDe(a)) - DOCUMENTOS.indexOf(documentoDe(b)),
+  );
   opcoesRef.current = opcoes;
 
   const editor = useEditor({
@@ -326,6 +349,9 @@ export function EditorJustificativa({
         }
         return false;
       },
+    },
+    onCreate: ({ editor: e }) => {
+      baseRef.current = JSON.stringify(deDoc(e.getJSON()));
     },
     onUpdate: ({ editor: e }) => {
       onMudarRef.current(deDoc(e.getJSON()));
@@ -395,11 +421,6 @@ export function EditorJustificativa({
       .run();
   };
 
-  const noTexto = (r: ReferenciaOferecida) =>
-    deDoc(editor?.getJSON() ?? paraDoc(iniciais)).some(
-      (s) => s.tipo === "ref" && s.fonteId === r.fonteId && s.texto === r.texto,
-    );
-
   // Destaca no texto as referências da fonte clicada em outro lugar da página.
   useEffect(() => {
     if (!editor) return;
@@ -428,51 +449,32 @@ export function EditorJustificativa({
     };
   }, [editor, onRealce]);
 
+  // Compara com o texto como o editor o montou (o editor junta trechos de texto vizinhos).
+  const editado =
+    editor !== null &&
+    baseRef.current !== null &&
+    JSON.stringify(deDoc(editor.getJSON())) !== baseRef.current;
+
   const atual = menu ? opcoes[menu.indice] : undefined;
   const anuncio = !menu
     ? ""
     : atual
-      ? `${opcoes.length} ${opcoes.length === 1 ? "fato" : "fatos"}. ${rotuloCurto(atual)}. Setas navegam, Enter insere, Esc fecha.`
+      ? `${opcoes.length} ${opcoes.length === 1 ? "fato" : "fatos"}. ${partes(atual).rotulo}. Setas navegam, Enter insere, Esc fecha.`
       : `Nenhum fato com ${menu.consulta}`;
 
   return (
     <div className="rounded-lg border bg-background transition-[border-color,box-shadow] duration-150 ease-out has-[.ProseMirror-focused]:border-ring/50 has-[.ProseMirror-focused]:ring-3 has-[.ProseMirror-focused]:ring-ring/15">
-      <div className="flex flex-wrap items-center gap-1 border-b px-2 py-1.5">
-        <Button size="xs" variant="outline" onClick={inserirBarra}>
-          <Link2 data-icon="inline-start" />
-          Inserir fato
-          <Kbd className="ml-1">/</Kbd>
-        </Button>
-        <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          aria-label="Desfazer"
-          disabled={!editor?.can().undo()}
-          onClick={() => editor?.chain().focus().undo().run()}
-        >
-          <Undo2 />
-        </Button>
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          aria-label="Refazer"
-          disabled={!editor?.can().redo()}
-          onClick={() => editor?.chain().focus().redo().run()}
-        >
-          <Redo2 />
-        </Button>
-        <Button size="xs" variant="ghost" className="ml-auto" onClick={restaurar}>
-          <RotateCcw data-icon="inline-start" />
-          Restaurar sugestão
-        </Button>
-      </div>
       <div
         ref={caixaRef}
         className="justificativa relative px-5 py-4 text-destaque leading-relaxed text-pretty normal-nums [&_.tiptap]:max-w-[70ch]"
       >
         <ContextoReferencias.Provider
-          value={{ fatos, fontesComLinha, onVerFonte, abrirDireto: onRealce !== undefined }}
+          value={{
+            fatos,
+            fontesComLinha,
+            onVerFonte,
+            abrirDireto: onRealce !== undefined,
+          }}
         >
           <EditorContent editor={editor} />
         </ContextoReferencias.Provider>
@@ -481,38 +483,69 @@ export function EditorJustificativa({
         {menu ? (
           <div
             style={{ left: menu.x, top: menu.y, width: LARGURA_MENU }}
-            className="absolute z-50 rounded-lg border bg-popover p-1 text-corpo leading-normal text-popover-foreground shadow-md"
+            className="absolute z-50 max-h-80 overflow-y-auto rounded-lg border bg-popover p-1 text-corpo leading-normal text-popover-foreground shadow-md"
           >
             {opcoes.length === 0 ? (
               <p className="px-2 py-1.5 text-muted-foreground">Nenhum fato com “{menu.consulta}”</p>
             ) : (
-              <ul>
-                {opcoes.map((r, i) => (
-                  <li key={`${r.fonteId}|${r.texto}`}>
-                    <button
-                      type="button"
-                      aria-current={i === menu.indice}
-                      // Segura o foco no texto: o menu é só um atalho para quem digita.
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => escolherRef.current(r)}
-                      className="flex w-full items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-left outline-none aria-[current=true]:bg-muted aria-[current=true]:shadow-[inset_2px_0_0_var(--foreground)]"
-                    >
-                      <span>
-                        {rotuloCurto(r)}
-                        {noTexto(r) ? (
-                          <span className="ml-1.5 text-xs text-muted-foreground">no texto</span>
-                        ) : null}
-                      </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {origemDaFonte({ tipo: r.tipo, id: r.fonteId })}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              DOCUMENTOS.map((doc) => {
+                const doGrupo = opcoes.filter((r) => documentoDe(r) === doc);
+                if (doGrupo.length === 0) return null;
+                return (
+                  <div key={doc} className="py-0.5">
+                    <p className="px-2 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                      {doc}
+                    </p>
+                    <ul>
+                      {doGrupo.map((r) => {
+                        const i = opcoes.indexOf(r);
+                        const { rotulo, valor } = partes(r);
+                        return (
+                          <li key={`${r.fonteId}|${r.texto}`}>
+                            <button
+                              type="button"
+                              aria-current={i === menu.indice}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onMouseEnter={() => setMenu((m) => (m ? { ...m, indice: i } : m))}
+                              onClick={() => escolherRef.current(r)}
+                              className="flex w-full items-baseline justify-between gap-4 rounded-md px-2 py-1.5 text-left outline-none aria-[current=true]:bg-muted"
+                            >
+                              <span className={cn(valor === null && "line-clamp-2")}>{rotulo}</span>
+                              {valor ? (
+                                <span className="shrink-0 tabular-nums text-muted-foreground">
+                                  {valor}
+                                </span>
+                              ) : null}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              })
             )}
           </div>
         ) : null}
+      </div>
+      {/* O fato entra pelo "/" digitado; o botão faz o mesmo para quem não sabe o atalho.
+          "Restaurar" só aparece quando há o que restaurar. */}
+      <div className="flex items-center justify-end gap-1 px-2 pb-2">
+        {editado ? (
+          <Button size="xs" variant="ghost" className="text-muted-foreground" onClick={restaurar}>
+            Restaurar sugestão
+          </Button>
+        ) : null}
+        <Button
+          size="xs"
+          variant="ghost"
+          className="text-muted-foreground"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={inserirBarra}
+        >
+          Inserir fato
+          <Kbd className="ml-1">/</Kbd>
+        </Button>
       </div>
     </div>
   );

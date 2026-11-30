@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ChevronDown, ChevronUp, PanelRight } from "lucide-react";
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ItemFila } from "../../api";
 import { OperadoraRotulo } from "../../operadoras";
@@ -62,6 +62,14 @@ export function BarraRevisao({
     if (el !== lugar) setLugar(el);
     if (!procurou) setProcurou(true);
   });
+  // O lugar pode nascer depois (a rota marca "na revisão" um render mais tarde): sem isto a barra
+  // ficava na página, embaixo de um topo vazio, até algo re-renderizar.
+  useEffect(() => {
+    const achar = () => setLugar(document.getElementById(ID_TOPO_REVISAO));
+    const obs = new MutationObserver(achar);
+    obs.observe(document.body, { childList: true, subtree: true });
+    return () => obs.disconnect();
+  }, []);
   if (!procurou) return null;
   const conteudo = (
     <>

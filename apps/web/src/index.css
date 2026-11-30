@@ -565,12 +565,18 @@
   pointer-events: none;
   transition: opacity 200ms ease;
 }
-.fila-chegando tr[data-novo]:not([data-revelado]) > td {
+/* Glosa nova ainda não alcançada pela crista: a linha fica fechada (altura zero), para a fila não
+   empurrar as linhas antes da varredura. Abre quando a crista passa por onde ela vai ficar. */
+.fila-chegando tr[data-row-status="new"]:not([data-revelado]) > td {
+  padding-block: 0;
+  border-width: 0;
+  height: 0;
+  line-height: 0;
+  font-size: 0;
   color: transparent;
-  background: linear-gradient(var(--muted), var(--muted)) no-repeat 0.75rem 50% / 55% 0.5rem;
 }
-.fila-chegando tr[data-novo]:not([data-revelado]) > td > * {
-  opacity: 0;
+.fila-chegando tr[data-row-status="new"]:not([data-revelado]) > td > * {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .lote-faixa {

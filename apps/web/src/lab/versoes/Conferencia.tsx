@@ -1,36 +1,19 @@
 import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Marca, Pergunta } from "./perguntas";
+import { formatarReais } from "../../modelo-fila";
+import { Pilula, TituloSecao } from "./comuns";
+import type { Pergunta } from "./perguntas";
 
 /**
- * Conferência em perguntas: as que a faturista faria diante dos documentos, cada uma com a
- * resposta e o que a sustenta. Cor só onde pede atenção (âmbar); o que está certo é um check
- * quieto. Clicar em algo com fonte destaca no texto o que depende dele.
+ * Conferência em perguntas: as que a faturista faria diante dos documentos. Cor só onde pede
+ * atenção (pílula âmbar, como o prazo); o que confere é um check cinza, sem frase que repita o
+ * "Sim". "Pagou R$ 0,00 de R$ X" não aparece: X é o título da página. Clicar em algo com fonte
+ * destaca no texto o que depende dele.
  */
 type AoClicar = (fonteId: string | null) => void;
 
 const foco = "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
-
-function Sinal({ marca }: { marca: Marca | "neutro" | undefined }) {
-  if (marca === "ok") {
-    return (
-      <>
-        <Check className="size-3.5 shrink-0 text-success" aria-hidden="true" />
-        <span className="sr-only">Confere: </span>
-      </>
-    );
-  }
-  if (marca === "atencao") {
-    return (
-      <>
-        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-warning" />
-        <span className="sr-only">Atenção: </span>
-      </>
-    );
-  }
-  return null;
-}
 
 /** Linha clicável quando há fonte; texto simples quando não há (não finge ser controle). */
 function Linha({
@@ -79,46 +62,56 @@ export function Conferencia({
   perguntas: Pergunta[];
   ativa: string[];
   onCampo: AoClicar;
-  /** Protótipo (/lab): fonte sob o mouse, no texto ou no documento ao lado. */
+  /** Com o painel de documentos: fonte sob o mouse, no texto ou no documento ao lado. */
   realce?: string | null | undefined;
   onRealce?: ((id: string | null) => void) | undefined;
 }) {
+  const zero = formatarReais(0);
+  const linhas = perguntas.filter((p) => !(p.id === "pago" && p.resposta.startsWith(zero)));
   return (
     <section aria-labelledby="conferencia" className="space-y-2.5">
-      <h2 id="conferencia" className="text-corpo font-medium text-muted-foreground">
-        Conferência
-      </h2>
+      <TituloSecao id="conferencia">Conferência</TituloSecao>
       <ul className="divide-y overflow-hidden rounded-lg border bg-background text-corpo">
-        {perguntas.map((p) => (
-          <li key={p.id}>
-            <Linha
-              fonteId={p.fonteId}
-              ativa={ativa}
-              onCampo={onCampo}
-              realce={realce}
-              onRealce={onRealce}
-              className="px-3 py-2.5"
-            >
-              <span className="flex items-baseline justify-between gap-4">
-                <span className="font-medium">{p.pergunta}</span>
-                <span
-                  className={cn(
-                    "inline-flex shrink-0 items-baseline gap-1.5 text-right",
-                    p.marca === "atencao" && "font-medium text-warning-foreground",
+        {linhas.map((p) => {
+          const atencao = p.marca === "atencao";
+          return (
+            <li key={p.id}>
+              <Linha
+                fonteId={p.fonteId}
+                ativa={ativa}
+                onCampo={onCampo}
+                realce={realce}
+                onRealce={onRealce}
+                className="px-3 py-2.5"
+              >
+                <span className="flex items-center justify-between gap-4">
+                  <span className="font-medium">{p.pergunta}</span>
+                  {atencao ? (
+                    <Pilula tom="alerta">
+                      <span className="sr-only">Atenção: </span>
+                      {p.resposta}
+                    </Pilula>
+                  ) : (
+                    <span className="inline-flex shrink-0 items-center gap-1.5">
+                      {p.marca === "ok" ? (
+                        <>
+                          <Check className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                          <span className="sr-only">Confere: </span>
+                        </>
+                      ) : null}
+                      {p.resposta}
+                    </span>
                   )}
-                >
-                  <span className="self-center">
-                    <Sinal marca={p.marca} />
-                  </span>
-                  {p.resposta}
                 </span>
-              </span>
-              {p.evidencia ? (
-                <span className="mt-0.5 block text-xs text-muted-foreground">{p.evidencia}</span>
-              ) : null}
-            </Linha>
-          </li>
-        ))}
+                {/* Com "Sim", a frase só repetiria a resposta; fica quando explica um problema
+                    ou quando é a própria cláusula citada. */}
+                {p.evidencia && (atencao || p.id === "clausula") ? (
+                  <span className="mt-0.5 block text-xs text-muted-foreground">{p.evidencia}</span>
+                ) : null}
+              </Linha>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

@@ -2,14 +2,16 @@ import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Cliente, ItemFila, Recurso } from "../../api";
 import { teclaMod, useAtalhos } from "../../atalhos";
+import { type Enviado, avisarEnviado } from "../../aviso-enviado";
 import { formatarReais } from "../../modelo-fila";
 import type { Aberto } from "../../recursos-cache";
 import { Conferencia } from "./Conferencia";
 import { EditorJustificativa } from "./EditorJustificativa";
 import { BarraRevisao, CabecalhoRevisao } from "./cabecalho-revisao";
+import { TituloSecao } from "./comuns";
 import {
   type FatoCitavel,
   type Segmento,
@@ -21,13 +23,15 @@ import {
 } from "./justificativa";
 import { divergenciaSimulada, perguntasDe } from "./perguntas";
 import { type Checagem, LIMITE_JUSTIFICATIVA, checarRecurso, falhas, provasDe } from "./regras";
-import { AntesDeAprovar, type ItemParaEnviar, Resposta } from "./revisao";
+import { AntesDeAprovar, type ItemParaEnviar, oQueFalta } from "./revisao";
 import { useRevisao } from "./useRevisao";
 
 /**
  * Página de revisão do recurso, com o humano no loop. Uma coluna, na ordem do trabalho:
  * entender a glosa (cabeçalho), conferir (perguntas), escrever (a justificativa, que é o texto
- * enviado) e aprovar. O que a faturista aprova é o que a API valida, grava e envia.
+ * enviado) e aprovar (só o que falta, e as provas, que terminam no selo). O rodapé tem só o
+ * botão e diz o que falta. O que a faturista aprova é o que a API valida, grava e envia; o
+ * envio vira o toast "Recurso enviado" e o resultado fica em Pagamentos.
  */
 /** Uma falha de checagem dita como o que está errado, não como a regra que deveria valer. */
 function tituloDaFalha(c: Checagem, tamanhoAtual: number): string {
@@ -91,7 +95,24 @@ export function PaginaRevisao({
     aoEnviar,
   });
   const { fase, recurso, proxima, anteriorNaFila } = r;
-  const [iniciais, setIniciais] = useState<Segmento[] | null>(null);
+  // Aviso "Recurso enviado". O envio devolve só o pagamento; a glosa que saiu é
+  // guardada no clique e vira aviso quando a API confirma. Com próxima, a próxima abre; na
+  // última da lista, a tela volta para a fila (o resultado é de Pagamentos, não desta tela).
+  const saindo = useRef<Enviado | null>(null);
+  useEffect(() => {
+    if (r.anterior && saindo.current) {
+      avisarEnviado(saindo.current);
+      saindo.current = null;
+    }
+  }, [r.anterior]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a fase muda
+  useEffect(() => {
+    if (fase.tipo === "respondido" && saindo.current) {
+      avisarEnviado(saindo.current);
+      saindo.current = null;
+      onVoltar();
+    }
+  }, [fase.tipo]);
   const [segs, setSegs] = useState<Segmento[]>([]);
   const [provasOk, setProvasOk] = useState(false);
   const [ativa, setAtiva] = useState<string[]>([]);
@@ -120,11 +141,12 @@ export function PaginaRevisao({
   ];
 
   // Cada glosa começa com a justificativa que o LlmPort sugeriu; o que a faturista faz depois é dela.
+  // O editor recebe o texto direto do recurso, não de um estado copiado num efeito: ao passar
+  // para a próxima glosa, o editor novo nascia com o texto da anterior (o efeito só rodava
+  // depois) e o Tiptap só lê o conteúdo ao ser criado.
   // biome-ignore lint/correctness/useExhaustiveDependencies: só reinicia quando troca de recurso
   useEffect(() => {
-    const inicial = recurso ? recurso.justificativa : null;
-    setIniciais(inicial);
-    setSegs(inicial ?? []);
+    setSegs(recurso ? recurso.justificativa : []);
     setProvasOk(false);
     setAtiva([]);
   }, [recursoId]);
@@ -206,20 +228,23 @@ export function PaginaRevisao({
       estado: provasOk ? "ok" : "pendente",
       titulo: provasOk ? "Provas em mãos" : "Confirmo que tenho as provas em mãos",
       detalhe: provas.join(" · "),
-      aoConfirmar: () => setProvasOk(true),
-      aoDesfazer: () => setProvasOk(false),
     },
   ];
   const podeAprovar = () => recurso !== null && r.aguardando && fase.tipo !== "enviando";
   const bloqueios = itens.filter((i) => i.estado === "erro" || i.estado === "pendente").length;
   const pronto = bloqueios === 0;
+  const enviar = () => {
+    if (!recurso) return;
+    saindo.current = item;
+    void r.aprovarEEnviar(recurso, segs, proxima);
+  };
 
   useAtalhos({
     j: () => proxima && r.ir(proxima),
     k: () => anteriorNaFila && r.ir(anteriorNaFila),
     Escape: onVoltar,
     "mod+Enter": () => {
-      if (recurso && pronto && podeAprovar()) void r.aprovarEEnviar(recurso, segs, proxima);
+      if (recurso && pronto && podeAprovar()) enviar();
     },
   });
 
@@ -248,43 +273,19 @@ export function PaginaRevisao({
     );
   };
 
-  const justificativa = (
-    <section aria-labelledby="texto-recurso" className="space-y-2.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="texto-recurso" className="text-sm font-semibold">
-          Justificativa para a operadora
-        </h2>
-        <span
-          className={cn(
-            "text-xs tabular-nums text-muted-foreground",
-            total > LIMITE_JUSTIFICATIVA && "font-medium text-destructive",
-          )}
-        >
-          {total}/{LIMITE_JUSTIFICATIVA}
-        </span>
-      </div>
-      {iniciais ? (
-        <EditorJustificativa
-          key={recursoId}
-          iniciais={iniciais}
-          fatos={fatos}
-          oferecidas={oferecidas}
-          fontesComLinha={fontesComLinha}
-          ativa={ativa}
-          onMudar={setSegs}
-          onVerFonte={aoVerFonte}
-          {...(lateral ? { realce, onRealce: setRealce } : {})}
-        />
-      ) : null}
-    </section>
-  );
-
-  // O rodapé diz só por que o botão está desabilitado. A taxa é do contrato, não desta decisão.
-  const textoPendentes = (
-    <p className="min-w-0 flex-1 basis-48 text-xs tabular-nums text-muted-foreground">
-      {pronto ? "" : `${bloqueios} ${bloqueios === 1 ? "pendente" : "pendentes"}`}
-    </p>
-  );
+  const editor = recurso ? (
+    <EditorJustificativa
+      key={recurso.id}
+      iniciais={recurso.justificativa}
+      fatos={fatos}
+      oferecidas={oferecidas}
+      fontesComLinha={fontesComLinha}
+      ativa={ativa}
+      onMudar={setSegs}
+      onVerFonte={aoVerFonte}
+      {...(lateral ? { realce, onRealce: setRealce } : {})}
+    />
+  ) : null;
 
   const corpo = (
     <div className="mx-auto max-w-3xl space-y-8 px-6 py-8 tabular-nums">
@@ -295,85 +296,109 @@ export function PaginaRevisao({
         onCampo={aoCampo}
         {...(lateral ? { realce, onRealce: setRealce } : {})}
       />
-      {justificativa}
-      <AntesDeAprovar itens={itens} />
+      <section aria-labelledby="texto-recurso" className="space-y-2.5">
+        <TituloSecao
+          id="texto-recurso"
+          direita={
+            <span
+              className={cn(
+                "text-xs tabular-nums text-muted-foreground",
+                total > LIMITE_JUSTIFICATIVA && "font-medium text-destructive",
+              )}
+            >
+              {total}/{LIMITE_JUSTIFICATIVA}
+            </span>
+          }
+        >
+          Justificativa para a operadora
+        </TituloSecao>
+        {editor}
+      </section>
+      <AntesDeAprovar key={recursoId} itens={itens} provas={provas} onProvas={setProvasOk} />
     </div>
   );
 
+  const painel =
+    lateral && painelAberto && recurso && fase.tipo !== "respondido" ? (
+      <aside
+        id="painel-documentos"
+        aria-label="Documentos"
+        className="hidden w-[min(44%,560px)] shrink-0 border-l bg-muted/30 lg:block"
+      >
+        {lateral({
+          fatos,
+          ativa,
+          item,
+          realce,
+          onRealce: setRealce,
+          onAtivar: (id) => setAtiva([id]),
+        })}
+      </aside>
+    ) : null;
+
+  const barra = (
+    <BarraRevisao
+      onVoltar={onVoltar}
+      anterior={anteriorNaFila ? () => r.ir(anteriorNaFila) : null}
+      proxima={proxima ? () => r.ir(proxima) : null}
+      documentos={lateral ? { aberto: painelAberto, onAlternar: alternarPainel } : null}
+    />
+  );
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Uma barra só. O resultado do envio anterior não entra aqui: é de Pagamentos, e o
-          "Recuperado pela clínica" do menu já muda. */}
-      <BarraRevisao
-        onVoltar={onVoltar}
-        anterior={anteriorNaFila ? () => r.ir(anteriorNaFila) : null}
-        proxima={proxima ? () => r.ir(proxima) : null}
-        documentos={lateral ? { aberto: painelAberto, onAlternar: alternarPainel } : null}
-      />
+      {/* Uma barra só. O resultado do envio não entra aqui: é de Pagamentos. */}
+      {barra}
 
       <div className="flex min-h-0 flex-1">
         <ScrollArea className="min-h-0 flex-1">
-          <div className="mx-auto max-w-3xl space-y-4 px-6 pt-5">
-            {fase.tipo === "montando" ? (
-              <output className="block text-corpo text-muted-foreground">
-                Montando o recurso…
-              </output>
-            ) : null}
-            {fase.tipo === "erro" ? (
-              <p
-                role="alert"
-                className="rounded-lg bg-destructive/10 p-3 text-corpo text-destructive"
-              >
-                {fase.mensagem}
-              </p>
-            ) : null}
-            {r.recusa ? (
-              <p
-                role="alert"
-                className="rounded-lg bg-destructive/10 p-3 text-corpo text-destructive"
-              >
-                Não foi possível aprovar. {r.recusa}
-              </p>
-            ) : null}
-            {fase.tipo === "respondido" ? <Resposta fase={fase} /> : null}
-          </div>
+          {fase.tipo === "montando" || fase.tipo === "erro" || r.recusa ? (
+            <div className="mx-auto max-w-3xl space-y-4 px-6 pt-5">
+              {fase.tipo === "montando" ? (
+                <output className="block text-corpo text-muted-foreground">
+                  Montando o recurso…
+                </output>
+              ) : null}
+              {fase.tipo === "erro" ? (
+                <p
+                  role="alert"
+                  className="rounded-lg bg-destructive/10 p-3 text-corpo text-destructive"
+                >
+                  {fase.mensagem}
+                </p>
+              ) : null}
+              {r.recusa ? (
+                <p
+                  role="alert"
+                  className="rounded-lg bg-destructive/10 p-3 text-corpo text-destructive"
+                >
+                  Não foi possível aprovar. {r.recusa}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {/* Depois da última glosa da lista a tela volta para a fila (efeito acima). */}
           {recurso && fase.tipo !== "respondido" ? corpo : null}
         </ScrollArea>
-        {lateral && painelAberto && recurso && fase.tipo !== "respondido" ? (
-          <aside
-            id="painel-documentos"
-            aria-label="Documentos"
-            className="hidden w-[min(44%,560px)] shrink-0 border-l bg-muted/30 lg:block"
-          >
-            {lateral({
-              fatos,
-              ativa,
-              item,
-              realce,
-              onRealce: setRealce,
-              onAtivar: (id) => setAtiva([id]),
-            })}
-          </aside>
-        ) : null}
+        {painel}
       </div>
 
-      <footer className="shrink-0 bg-background flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-5 py-3">
-        {recurso && r.aguardando ? (
-          <>
-            {textoPendentes}
-            <Button
-              aria-keyshortcuts="Control+Enter Meta+Enter"
-              disabled={fase.tipo === "enviando" || !pronto}
-              onClick={() => void r.aprovarEEnviar(recurso, segs, proxima)}
-            >
-              {fase.tipo === "enviando" ? "Enviando…" : "Aprovar e enviar"}
-              {fase.tipo !== "enviando" ? (
-                <Kbd sobrePrimario className="ml-1 hidden sm:inline-flex">
-                  {teclaMod}↵
-                </Kbd>
-              ) : null}
-            </Button>
-          </>
+      <footer className="flex shrink-0 items-center justify-between gap-3 border-t bg-background px-5 py-3">
+        <p className="min-w-0 text-xs text-muted-foreground">
+          {recurso && r.aguardando && !pronto ? oQueFalta(itens) : ""}
+        </p>
+        {recurso && fase.tipo !== "respondido" ? (
+          <Button
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+            disabled={fase.tipo === "enviando" || !pronto || !podeAprovar()}
+            onClick={enviar}
+          >
+            {fase.tipo === "enviando" ? "Enviando…" : "Aprovar e enviar"}
+            {fase.tipo !== "enviando" ? (
+              <Kbd sobrePrimario className="ml-1 hidden sm:inline-flex">
+                {teclaMod}↵
+              </Kbd>
+            ) : null}
+          </Button>
         ) : (
           <Button variant="outline" className="ml-auto" onClick={onVoltar}>
             Voltar às glosas
