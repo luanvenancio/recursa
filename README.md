@@ -1,3 +1,5 @@
+![Recursa: glosa não é perda, é dinheiro esperando alguém recorrer.](docs/assets/readme-banner.png)
+
 # Recursa
 
 **Glosa não é perda. É dinheiro esperando alguém recorrer.**
@@ -97,17 +99,76 @@ apps/web  ──►  apps/api  ──►  packages/core (aplicação)  ──►
                                ports  ◄──  adapters (fake | real)
 ```
 
-- `packages/core`: domínio e aplicação. Domínio puro e síncrono, sem I/O, erros
-  esperados como `Result`.
-- `apps/api`: Hono, com validação Zod na borda HTTP.
-- `apps/web`: React, Vite, Tailwind, Radix e Motion.
-- Toda integração externa (LLM, operadora, pagamento, repositórios, relógio) é
-  um port com adapter fake primeiro. Ligar uma operadora nova é escrever um
-  conector, não mudar o sistema.
+| Camada | Onde | O que pode |
+|---|---|---|
+| Domínio | `packages/core/src/domain` | Regras puras e síncronas: sem I/O, sem `async`, sem `throw` para erro esperado (`Result` com `_tag`). Testável sem mock. |
+| Aplicação | `packages/core/src/application` | Casos de uso: ordena domínio e ports, sem regra de negócio própria. |
+| Ports | `packages/core/src/ports` | `LlmPort`, `OperadoraPort`, `PaymentPort`, `RepositoryPorts`, `Clock`. Só tipos e contratos. |
+| Adapters | `packages/core/src/adapters/{fake,real}` | Fake primeiro para toda integração; real quando o fluxo fake está verde (hoje: Gemini no `LlmPort`). |
+| API | `apps/api` | Hono, Zod na borda HTTP, wiring dos adapters. Sem regra de negócio. |
+| Web | `apps/web` | React, Vite, Tailwind, Radix e Motion. Só fala com a API por HTTP. |
 
-As fronteiras de camada são verificadas pelo dependency-cruiser em
-`bun run check`. Detalhes em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md);
-critérios de aceite em [docs/spec/mvp.spec.md](docs/spec/mvp.spec.md).
+Essas fronteiras não são convenção: o
+[dependency-cruiser](.dependency-cruiser.cjs) falha o build se o domínio
+importar a aplicação, se a aplicação importar um adapter ou se o web importar o
+core. Ligar uma operadora nova é escrever um adapter de `OperadoraPort`, sem
+mudar domínio nem tela. Detalhes em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Garantias técnicas (e onde conferir)
+
+**O LLM não inventa fato.** O domínio monta os fatos citáveis antes de chamar o
+modelo ([`montar-fatos.ts`](packages/core/src/domain/fatos-recurso/montar-fatos.ts));
+o modelo só redige. A saída passa por três barreiras em
+[`gerar-recurso.ts`](packages/core/src/application/gerar-recurso.ts): schema
+Zod ([`contracts/llm.ts`](packages/core/src/contracts/llm.ts)), toda afirmação
+precisa citar uma fonte que existe, e toda referência no texto precisa apontar
+para um fato montado pelo domínio. Se falhar, o recurso não é criado
+(`saida_llm_invalida` ou `fonte_inexistente`). Sem chave, ou se o Gemini cair, o
+adapter usa o template determinístico: a demo nunca depende da rede.
+
+**O padrão oficial, de verdade.** O lote TISS é validado contra o XSD 4.03.00 da
+ANS com `xmllint-wasm`, dentro do Bun, e lido com `fast-xml-parser`. O primeiro
+passo do projeto foi um spike para provar isso
+([`scripts/spike-xsd.ts`](scripts/spike-xsd.ts)); os erros de XSD têm teste
+próprio ([`scripts/erros-xsd.test.ts`](scripts/erros-xsd.test.ts)).
+
+**Nada sai sem passar pelas regras.** O envio roda as checagens do domínio
+([`checagens.ts`](packages/core/src/domain/checagens/checagens.ts)): prazo,
+valor, limite de caracteres da operadora, identificadores do demonstrativo.
+Falhou, a API responde 422 e nada é enviado. Regra tirada de manual público
+traz a fonte.
+
+**Dinheiro em centavos inteiros.** Todo valor monetário do contrato de dados é
+um inteiro em centavos. A taxa de êxito vem do contrato clínica × operadora,
+não de uma constante.
+
+**Testes que procuram o erro.** 315 testes em 70 arquivos (`bun test`), incluindo
+[testes de propriedade](packages/core/src/propriedades.test.ts) com fast-check:
+mil entradas geradas por invariante (conciliação, dinheiro, citação), com seed
+fixa para a falha ser reproduzível. `bun run precisao` mede precisão e recall
+contra os erros injetados de propósito nos dados sintéticos.
+
+**Uma porta só para o código entrar.** `bun run check` roda typecheck estrito,
+lint (Biome), fronteiras de camada e testes. Roda no pre-commit (lefthook) e no
+CI de todo PR ([`check.yml`](.github/workflows/check.yml)).
+
+**Demo isolada por visitante.** Cada navegador tem o seu estado (cookie), então
+duas pessoas avaliando ao mesmo tempo não interferem uma na outra.
+
+## Mapa para ler o código
+
+1. [docs/spec/mvp.spec.md](docs/spec/mvp.spec.md): objetivo, roteiro de demo e
+   critérios de aceite.
+2. [packages/core/src/domain](packages/core/src/domain): uma pasta por regra
+   (`conciliacao`, `fila`, `fatos-recurso`, `justificativa`, `checagens`,
+   `lote-xml`, `validacao-contrato`), cada arquivo com o seu teste ao lado.
+3. [packages/core/src/application](packages/core/src/application): o fluxo
+   inteiro em casos de uso (`receber-lote`, `conciliar-lote`, `montar-fila`,
+   `gerar-recurso`, `aprovar-enviar`, `listar-pagamentos`).
+4. [apps/api/src/app.ts](apps/api/src/app.ts) e
+   [wiring.ts](apps/api/src/wiring.ts): as rotas e onde cada adapter é ligado.
+5. [docs/tasks/mvp.tasks.md](docs/tasks/mvp.tasks.md): as tasks em ordem, cada
+   uma com critério de pronto e o comando que prova.
 
 ## Fora do escopo
 
