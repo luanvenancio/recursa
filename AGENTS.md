@@ -8,11 +8,11 @@ Dados 100% sintéticos. Nenhum dado pessoal real. Ver docs/data/synthetic.md.
 ## Comandos
 
 ```bash
-bun install          # instalar dependências (quando houver package.json)
+bun install          # instalar dependências
 bun test             # testes de todos os workspaces
 bun run lint         # Biome lint
 bun run format       # Biome format
-bun run check        # dependency-cruiser (fronteiras de camada)
+bun run check        # typecheck + lint + depcruise + testes
 bun run dev:api      # apps/api em watch
 bun run dev:web      # apps/web (Vite)
 ```
@@ -25,24 +25,13 @@ Nunca use npm/npx. Sempre bun.
 - Types: `bun run typecheck`
 - Lint: `bun run lint`
 - Fronteiras de camada: `bun run depcruise`
-- Tudo junto (usado pela skill `/factory` e pelo hook Stop): `bun run check`
-
-## Factory (`/factory`)
-
-Skill em `.claude/skills/factory` para implementar uma task por vez de
-`tasks.md` (checklist na raiz) contra `spec.md` (cópia de
-docs/spec/mvp.spec.md — não editar `spec.md` direto, editar o original em
-docs/ e re-copiar). `tasks.md` espelha a ordem de
-`docs/tasks/mvp.tasks.md`, que tem o detalhe de cada task (Objetivo/Pronto
-quando/Prova). Uso: `/factory next` ou `/factory T03`. Para rodar várias
-tasks sem supervisão: `./run-tasks.sh 3`. Nunca commitar/mesclar automático
-além do que a skill já faz (branch `factory/work`, sem push).
+- Tudo junto: `bun run check`
 
 ## Workspaces
 
 - `apps/api` — Hono, HTTP, validação Zod na borda.
 - `apps/web` — React + Vite + Tailwind + Radix + Motion.
-- `packages/core` — domínio + aplicação. Puro, sem I/O, sem async, sem throw
+- `packages/core` — domínio + aplicação. Domínio puro, sem I/O, sem async, sem throw
   para erro esperado (Result com `_tag`).
 
 Ver docs/ARCHITECTURE.md para regras de import e onde fica cada coisa.

@@ -1,2 +1,0 @@
-- T13 triage: BLOCKED, excede ~6 arquivos/~200 linhas e depende de decisoes de modelo; divisao proposta em questions.md
-- T13 dividida em T13a-d apos aprovacao do usuario (tasks.md e docs/tasks/mvp.tasks.md editados a pedido dele).

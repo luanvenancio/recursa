@@ -1,2 +1,0 @@
-- T18 triage: BLOCKED, UI sem referencia de design e sem infra de teste de componente; divisao e estrategia propostas em questions.md
-- T18 dividida em T18a/T18b e criada T17d apos aprovacao do usuario (tasks.md e docs/tasks/mvp.tasks.md editados a pedido dele).

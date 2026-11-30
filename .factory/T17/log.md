@@ -1,2 +1,0 @@
-- T17 triage: BLOCKED, excede ~6 arquivos/~200 linhas e depende de parser XML->Lote que nenhuma task cobre; divisao proposta em questions.md
-- T17 dividida em T17a-c apos aprovacao do usuario (tasks.md e docs/tasks/mvp.tasks.md editados a pedido dele).

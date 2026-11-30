@@ -16,7 +16,7 @@ export type Enviado = Pick<ItemFila, "itemId" | "operadoraId" | "guiaNumero" | "
  * escondida são dele. O `<Toaster>` mora no Shell (telas.tsx), então o toast segue vivo ao
  * trocar de página (enviar a última glosa volta para a fila).
  *
- * Coreografia (plans/005): cartão, logo e texto entram juntos, levados pelo Sonner; o logo não
+ * Coreografia (docs/plans/005): cartão, logo e texto entram juntos, levados pelo Sonner; o logo não
  * se mexe sozinho. O distintivo verde só cresce do canto do logo depois que o cartão assentou
  * (`.toast-selo`, 240ms de atraso) e o traço do check se desenha por último (`.toast-traco`).
  */
