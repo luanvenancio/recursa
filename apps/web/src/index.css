@@ -344,56 +344,41 @@
 
 /*
  * View transitions entre telas (quando animam: src/transicao.ts). Ferramenta de uso diário:
- * nada se desloca. Só um fade curto com blur leve (o blur faz o olho ler uma troca, não duas
- * telas sobrepostas). Saída mais rápida que a entrada. Menu e topo ficam parados.
+ * nada se desloca. Só a área do <Outlet /> ("conteudo") troca, num crossfade curto de opacidade
+ * (compositor puro: sem blur, sem morph de tamanho). A coluna inclui o topo, então tem a mesma
+ * caixa nas duas telas e nada pula. Raiz e menu não animam.
  */
 :root {
   --ease-out-forte: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-::view-transition-group(menu),
-::view-transition-group(topo) {
+::view-transition-group(*) {
+  animation: none;
+}
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(menu),
+::view-transition-new(menu) {
   animation: none;
 }
 
 @keyframes vt-sai {
   to {
     opacity: 0;
-    filter: blur(2px);
   }
 }
 @keyframes vt-entra {
   from {
     opacity: 0;
-    filter: blur(2px);
   }
 }
 
-::view-transition-old(root) {
-  animation: 110ms var(--ease-out-forte) both vt-sai;
+/* Saída mais rápida que a entrada: a tela velha some antes de a nova se firmar. */
+::view-transition-old(conteudo) {
+  animation: 90ms var(--ease-out-forte) both vt-sai;
 }
-::view-transition-new(root) {
-  animation: 160ms var(--ease-out-forte) both vt-entra;
-}
-
-/* Menos movimento: só a opacidade, sem blur. */
-@keyframes vt-fade-sai {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes vt-fade-entra {
-  from {
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root) {
-    animation-name: vt-fade-sai;
-  }
-  ::view-transition-new(root) {
-    animation-name: vt-fade-entra;
-  }
+::view-transition-new(conteudo) {
+  animation: 150ms var(--ease-out-forte) both vt-entra;
 }
 
 /*
