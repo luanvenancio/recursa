@@ -1,7 +1,7 @@
 {
   "theme": "base",
   "fontFamily": "Geist, Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif",
-  "flowchart": { "curve": "basis", "padding": 18, "nodeSpacing": 40, "rankSpacing": 56, "htmlLabels": true },
+  "flowchart": { "curve": "basis", "padding": 18, "nodeSpacing": 40, "rankSpacing": 56, "htmlLabels": true, "wrappingWidth": 260 },
   "sequence": { "actorMargin": 56, "boxMargin": 10, "messageMargin": 34, "mirrorActors": false, "noteMargin": 12 },
   "themeVariables": {
     "fontSize": "14px",
@@ -17,5 +17,5 @@
     "loopTextColor": "claro0", "noteBkgColor": "#f0f0f3", "noteBorderColor": "#d6d6dc", "noteTextColor": "#303035",
     "altSectionBkgColor": "#fafafb"
   },
-  "themeCSS": ".node rect, .cluster rect, .actor, rect.actor { rx: 8px; ry: 8px; } .cluster-label .nodeLabel { font-weight: 600; color: claro0; } .actor-line { stroke-dasharray: 3 4; } .labelBox { rx: 4px; } .loopText, .loopText > tspan { fill: claro0; } .messageText { font-size: 13px; } .edgeLabel, .edgeLabel p { color: claro0; font-size: 12px; background: #fafafb; }"
+  "themeCSS": "rect, path.basic, polygon { filter: none !important; } .node rect, .cluster rect, .actor, rect.actor { rx: 8px; ry: 8px; } .cluster-label .nodeLabel { font-weight: 600; color: claro0; } .actor-line { stroke-dasharray: 3 4; } .labelBox { rx: 4px; } .loopText, .loopText > tspan { fill: claro0; } .messageText { font-size: 13px; } .edgeLabel, .edgeLabel p { color: claro0; font-size: 12px; background: #fafafb; }"
 }

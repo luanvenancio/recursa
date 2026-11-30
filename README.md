@@ -92,6 +92,14 @@ Como o estado é em memória, função serverless não serve.
 
 ## Arquitetura
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagramas/camadas-escuro.svg">
+  <img alt="Camadas: apps/web fala com apps/api por HTTP; a API chama a aplicação do packages/core, que usa o domínio e os ports; adapters fake e reais implementam os ports e são ligados no wiring da API." src="docs/assets/diagramas/camadas-claro.svg">
+</picture>
+
+<details>
+<summary>Código Mermaid deste diagrama</summary>
+
 ```mermaid
 flowchart LR
   web["apps/web<br/>React · Vite"] -->|HTTP| api["apps/api<br/>Hono · Zod na borda"]
@@ -108,8 +116,18 @@ flowchart LR
   api -. liga no wiring .-> real
 ```
 
+</details>
+
 O caminho de um recurso, do clique à aprovação, mostra onde o LLM entra e onde
 ele não tem voz:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagramas/recurso-escuro.svg">
+  <img alt="Fluxo do recurso: a aplicação pede ao domínio os fatos citáveis, o LLM só redige, a saída passa por Zod e pela checagem de fontes, e o envio roda as checagens do domínio." src="docs/assets/diagramas/recurso-claro.svg">
+</picture>
+
+<details>
+<summary>Código Mermaid deste diagrama</summary>
 
 ```mermaid
 sequenceDiagram
@@ -135,6 +153,8 @@ sequenceDiagram
   API->>Dom: checagens (prazo, valor, limites)
   Dom-->>API: aprovado, ou 422 sem envio
 ```
+
+</details>
 
 | Camada | Onde | O que pode |
 |---|---|---|
