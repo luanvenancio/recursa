@@ -310,7 +310,7 @@ export function Shell() {
 
           <Outlet />
           {/* Toasts valem para todas as páginas do app. Posição fixa acima do rodapé da revisão,
-              igual em toda rota: o toast não pula quando a tela troca (plans/005). O Sonner já
+              igual em toda rota: o toast não pula quando a tela troca (docs/plans/005). O Sonner já
               pausa o tempo com o mouse em cima, com o foco nele e com a aba escondida. */}
           <Toaster
             position="bottom-right"

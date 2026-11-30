@@ -570,7 +570,7 @@
 }
 
 /*
- * Toast "Recurso enviado" (plans/005): o Sonner leva o cartão (400ms); o distintivo do check só
+ * Toast "Recurso enviado" (docs/plans/005): o Sonner leva o cartão (400ms); o distintivo do check só
  * cresce do canto do logo depois que o cartão assentou, e o traço se desenha por último. Sem
  * onda: num distintivo de 16px ela vazava por cima do logo e do texto.
  */

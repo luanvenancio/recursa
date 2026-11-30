@@ -1,0 +1,21 @@
+{
+  "theme": "base",
+  "fontFamily": "Geist, Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif",
+  "flowchart": { "curve": "basis", "padding": 18, "nodeSpacing": 40, "rankSpacing": 56, "htmlLabels": true },
+  "sequence": { "actorMargin": 56, "boxMargin": 10, "messageMargin": 34, "mirrorActors": false, "noteMargin": 12 },
+  "themeVariables": {
+    "fontSize": "14px",
+    "background": "#fafafb",
+    "primaryColor": "#f2f0fd", "primaryBorderColor": "#bab0f5", "primaryTextColor": "#303035",
+    "secondaryColor": "#f0f0f3", "tertiaryColor": "#f0f0f3",
+    "lineColor": "#8a8a92", "textColor": "#303035",
+    "clusterBkg": "#f0f0f3", "clusterBorder": "#d6d6dc",
+    "edgeLabelBackground": "#fafafb",
+    "actorBkg": "#f2f0fd", "actorBorder": "#bab0f5", "actorTextColor": "#303035", "actorLineColor": "#e4e4e8",
+    "signalColor": "#8a8a92", "signalTextColor": "#303035",
+    "labelBoxBkgColor": "#f0f0f3", "labelBoxBorderColor": "#d6d6dc", "labelTextColor": "#303035",
+    "loopTextColor": "claro0", "noteBkgColor": "#f0f0f3", "noteBorderColor": "#d6d6dc", "noteTextColor": "#303035",
+    "altSectionBkgColor": "#fafafb"
+  },
+  "themeCSS": ".node rect, .cluster rect, .actor, rect.actor { rx: 8px; ry: 8px; } .cluster-label .nodeLabel { font-weight: 600; color: claro0; } .actor-line { stroke-dasharray: 3 4; } .labelBox { rx: 4px; } .loopText, .loopText > tspan { fill: claro0; } .messageText { font-size: 13px; } .edgeLabel, .edgeLabel p { color: claro0; font-size: 12px; background: #fafafb; }"
+}

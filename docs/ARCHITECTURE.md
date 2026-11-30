@@ -53,11 +53,12 @@ check` falha o build se violadas.
 
 | Port             | Responsabilidade                                        | Fake primeiro                                    |
 |------------------|-----------------------------------------------------------|---------------------------------------------------|
-| `LlmPort`        | Redigir carta/XML de recurso a partir de fatos já decididos pelo domínio. Provider escolhido por env var. | Fake determinístico (template + interpolação, sem chamada de rede). |
-| `OperadoraPort`  | Simular resposta da operadora a um recurso enviado (pago/negado, valor). | Fake com regras sintéticas por motivo de glosa + histórico. |
-| `PaymentPort`    | Registrar cobrança da taxa de êxito sobre valor pago.    | AbacatePay sandbox é o adapter real; fake registra em memória. |
-| `RepositoryPorts`| Persistência de lotes, guias, glosas, recursos, contratos.| Em memória com seed sintético; Postgres só depois do fluxo verde. |
-| `Clock`          | Hora/data atual, para prazos e timestamps.                | Fake controlável nos testes; real usa `Date.now()`. |
+| `LlmPort`        | Redigir carta de recurso a partir de fatos já decididos pelo domínio. | Fake determinístico (template, sem rede). Real: Gemini quando `GEMINI_API_KEY` existe; `LLM_PROVEDOR=template` força o fake. |
+| `ValidadorXmlPort` | Validar o lote XML TISS contra o XSD 4.03.00 da ANS.   | Fake nos testes; real com xmllint-wasm em `apps/api/src/validador-xsd.ts`. |
+| `OperadoraPort`  | Simular resposta da operadora a um recurso enviado (pago/negado, valor). | Só fake, com regras sintéticas por motivo de glosa + histórico. |
+| `PaymentPort`    | Registrar cobrança da taxa de êxito sobre valor pago.    | Só fake, em memória. |
+| `RepositoryPorts`| Persistência de lotes, guias, glosas, recursos, contratos.| Só fake, em memória com seed sintético. |
+| `Clock`          | Hora/data atual, para prazos e timestamps.                | Fake controlável (a demo fixa a data). |
 
 ## Fluxo de dados (visão de aplicação)
 

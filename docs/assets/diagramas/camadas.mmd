@@ -1,0 +1,13 @@
+flowchart LR
+  web["apps/web<br/>React · Vite"] -->|HTTP| api["apps/api<br/>Hono · Zod na borda"]
+  api --> app
+
+  subgraph core["packages/core"]
+    app["Aplicação<br/>casos de uso"] --> dom["Domínio<br/>puro · síncrono · Result"]
+    app --> ports["Ports<br/>LlmPort · OperadoraPort · PaymentPort<br/>RepositoryPorts · Clock"]
+  end
+
+  fake["Adapters fake<br/>template · operadora simulada · memória"] -. implementa .-> ports
+  real["Adapters reais<br/>Gemini"] -. implementa .-> ports
+  api -. liga no wiring .-> fake
+  api -. liga no wiring .-> real

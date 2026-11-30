@@ -1,2 +1,0 @@
-- T11 triage: BLOCKED, excede ~6 arquivos/~200 linhas e tem decisoes em aberto; propostas de divisao em questions.md
-- T11 dividida em T11a/b/c apos aprovacao do usuario (tasks.md e docs/tasks/mvp.tasks.md editados a pedido dele, alem de marcar caixas).

@@ -7,3 +7,9 @@ build/
 *.log
 .DS_Store
 coverage/
+
+# Ferramentas locais do agente (não vão para o repo público)
+.claude/
+.factory/
+.afk/
+docs/video/

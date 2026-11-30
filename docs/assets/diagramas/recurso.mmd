@@ -1,0 +1,22 @@
+sequenceDiagram
+  actor F as Faturista
+  participant API as apps/api
+  participant App as gerarRecurso
+  participant Dom as Domínio
+  participant LLM as LlmPort
+
+  F->>API: abrir a glosa
+  API->>App: gerarRecurso(itemId)
+  App->>Dom: validarContrato + montarFatos
+  Dom-->>App: fatos citáveis (guia, regra, cláusula)
+  App->>LLM: redigir com estes fatos
+  LLM-->>App: texto + citações
+  App->>App: Zod + toda fonte existe + toda referência é um fato
+  alt saída inválida ou fonte inventada
+    App-->>API: erro, nenhum recurso criado
+  else válida
+    App-->>API: rascunho com as fontes
+  end
+  F->>API: aprovar e enviar
+  API->>Dom: checagens (prazo, valor, limites)
+  Dom-->>API: aprovado, ou 422 sem envio
