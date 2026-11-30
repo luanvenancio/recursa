@@ -394,7 +394,7 @@ export function PaginaRevisao({
           >
             {fase.tipo === "enviando" ? "Enviando…" : "Aprovar e enviar"}
             {fase.tipo !== "enviando" ? (
-              <Kbd sobrePrimario className="ml-1 hidden sm:inline-flex">
+              <Kbd className="ml-1 hidden bg-primary-foreground/15 text-primary-foreground/80 sm:inline-flex">
                 {teclaMod}↵
               </Kbd>
             ) : null}
