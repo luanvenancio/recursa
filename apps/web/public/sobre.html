@@ -4,9 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Recursa — recuperação de glosas de convênio</title>
-<meta name="description" content="Recursa ajuda a faturista de clínica média a recuperar o que os convênios deixaram de pagar.">
+<meta name="description" content="Recursa ajuda a faturista de clínica média a recorrer das glosas de convênio que mais devolvem, com o recurso já escrito e cada fato citado.">
+<link rel="canonical" href="https://recursa-production.up.railway.app/sobre">
+<meta name="theme-color" content="#0f1b3d">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Recursa">
+<meta property="og:title" content="Recursa — glosa não é perda">
+<meta property="og:description" content="Recupere o que os convênios deixaram de pagar: a fila mostra o que mais devolve e o recurso já vem escrito, citando a fonte de cada fato.">
+<meta property="og:url" content="https://recursa-production.up.railway.app/sobre">
+<meta property="og:image" content="https://recursa-production.up.railway.app/sobre/og.png">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Recursa: glosa não é perda, é dinheiro esperando alguém recorrer.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/sobre/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/sobre/fila.webp" as="image" fetchpriority="high">
 <style>
+  @font-face { font-family: Inter; src: url("/sobre/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
   :root {
     --fg: #16181d;
     --gray: #8a8f98;
@@ -18,7 +34,7 @@
   body {
     margin: 0; color: var(--fg); background: #fff;
     font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
+    -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01";
   }
   a { color: inherit; text-decoration: none; }
 
@@ -35,15 +51,16 @@
   .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
   .brand svg { width: 22px; height: 22px; }
   .bar nav { display: flex; gap: 8px; }
-  .btn { height: 32px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 500; border: 1px solid var(--line); background: #fff; }
+  .btn { height: 32px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; border: 1px solid var(--line); background: #fff; }
   .btn:hover { background: var(--bg2); }
   .btn.dark { background: var(--fg); border-color: var(--fg); color: #fff; }
   .btn.dark:hover { background: #2b2e35; }
   .btn.lg { height: 40px; padding: 0 16px; font-size: 15px; }
 
   .hero { text-align: center; padding: 96px 20px 56px; background: linear-gradient(180deg, #fff 0%, #f3f6ff 100%); }
-  .hero h1 { font-size: clamp(44px, 8vw, 88px); line-height: 1; letter-spacing: -0.045em; font-weight: 650; margin: 0 auto 20px; max-width: 18ch; }
-  .hero p { font-size: 18px; color: var(--gray); max-width: 46ch; margin: 0 auto 28px; }
+  .hero h1 { font-size: clamp(40px, 6.4vw, 76px); line-height: 1.02; letter-spacing: -0.045em; font-weight: 650; margin: 0 auto 24px; max-width: 20ch; text-wrap: balance; }
+  .hero.dither h1 span { display: block; color: oklch(0.74 0.09 264); }
+  .hero p { font-size: 19px; line-height: 1.5; color: var(--gray); max-width: 40ch; margin: 0 auto 32px; text-wrap: balance; }
   .hero .cta { display: flex; gap: 8px; justify-content: center; }
 
   .shot-wrap { background: #f3f6ff; padding: 0 20px 72px; border-bottom: 1px solid var(--line); }
@@ -156,18 +173,17 @@
 </header>
 
 <section class="hero dither" data-luz="animada" data-calma="0.5,0.36,0.42,0.55">
-  <h1>Glosa não é perda.</h1>
-  <p>Recursa ajuda a faturista de clínica média a recuperar o que os convênios deixaram de pagar, começando pelas glosas que mais devolvem.</p>
+  <h1>Glosa não é perda. <span>É dinheiro esperando alguém recorrer.</span></h1>
+  <p>A Recursa mostra à faturista quais glosas valem recorrer e entrega o recurso já escrito.</p>
   <div class="cta">
-    <a class="btn dark lg" href="/glosas">Abrir demo</a>
-    <a class="btn lg" href="https://github.com/luanvenancio/recursa">Ver o código</a>
+    <a class="btn dark lg" href="/glosas">Abrir demo <span aria-hidden="true">→</span></a>
   </div>
 </section>
 
 <div class="shot-wrap">
   <div class="shot">
     <div class="chrome"><i></i><i></i><i></i><span>Glosas</span></div>
-    <img class="full" src="/sobre/fila.png" width="1280" height="800" alt="Fila de glosas da Recursa, ordenada pelo retorno esperado, com o prazo de cada uma">
+    <img class="full" fetchpriority="high" src="/sobre/fila.webp" width="1280" height="800" alt="Fila de glosas da Recursa, ordenada pelo retorno esperado, com o prazo de cada uma">
   </div>
 </div>
 
@@ -181,15 +197,15 @@
 <section class="bento">
   <div class="wide">
     <h3>O recurso já vem escrito. <em>A conferência mostra o que bate com o contrato, cada fato da justificativa vem marcado com a fonte, e a guia fica aberta ao lado.</em></h3>
-    <div class="card"><img src="/sobre/recurso-documentos.png" width="1280" height="800" loading="lazy" alt="Tela de recurso: conferência do contrato, justificativa com os fatos marcados, provas a confirmar e a guia TISS no painel ao lado"></div>
+    <div class="card"><img src="/sobre/recurso-documentos.webp" width="1280" height="800" loading="lazy" alt="Tela de recurso: conferência do contrato, justificativa com os fatos marcados, provas a confirmar e a guia TISS no painel ao lado"></div>
   </div>
   <div>
     <h3>Primeiro o que mais devolve. <em>Retorno esperado e prazo lado a lado, com as urgentes no topo.</em></h3>
-    <div class="card"><img src="/sobre/fila-retorno.png" width="480" height="420" loading="lazy" alt="Colunas de valor glosado, retorno esperado com a chance de êxito e prazo"></div>
+    <div class="card"><img src="/sobre/fila-retorno.webp" width="480" height="420" loading="lazy" alt="Colunas de valor glosado, retorno esperado com a chance de êxito e prazo"></div>
   </div>
   <div>
     <h3>Começa pelo que a clínica já tem. <em>O XML TISS é validado contra o XSD da ANS e cruzado com o demonstrativo da operadora.</em></h3>
-    <div class="card"><img src="/sobre/importar.png" width="560" height="359" loading="lazy" alt="Importar lote: XML TISS do faturamento e demonstrativo da operadora"></div>
+    <div class="card"><img src="/sobre/importar.webp" width="560" height="359" loading="lazy" alt="Importar lote: XML TISS do faturamento e demonstrativo da operadora"></div>
   </div>
 </section>
 <div class="depois-bento"></div>
