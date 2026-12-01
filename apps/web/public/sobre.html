@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
+<script>document.documentElement.classList.add("js")</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -155,6 +156,14 @@
     .hero.dither { padding-bottom: 140px; }
     .shot-wrap { margin-top: -100px; }
   }
+
+  /* Entrada: sobe 16px e aparece, uma vez, ao entrar na tela. Sem JS ou com "reduzir
+     movimento", tudo fica visível desde o início. */
+  .js .entra { opacity: 0; transform: translateY(16px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--atraso, 0ms); }
+  .js .entra.visto { opacity: 1; transform: none; }
+  .js .shot-wrap .shot.entra { transform: translateY(32px) scale(.985); transition-duration: 1s; }
+  .js .shot-wrap .shot.entra.visto { transform: none; }
+  @media (prefers-reduced-motion: reduce) { .js .entra { opacity: 1; transform: none; transition: none; } }
 </style>
 </head>
 <body>
@@ -265,6 +274,17 @@
   }
   const topo = document.querySelector("header"), hero = document.querySelector(".hero");
   new IntersectionObserver(([e]) => topo.classList.toggle("claro", !e.isIntersecting), { rootMargin: "-56px 0px 0px 0px" }).observe(hero);
+  // Entrada dos prints e números ao rolar (o print do topo entra logo ao abrir).
+  const entrar = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add("visto"); entrar.unobserve(e.target); }
+  }), { rootMargin: "0px 0px -12% 0px" });
+  document.querySelectorAll(".shot-wrap .shot, .bento .card, .bento h3, .numeros .in > div").forEach((el) => {
+    el.classList.add("entra");
+    const irmaos = [...el.parentElement.children].filter((x) => x.matches(".numeros .in > div"));
+    if (irmaos.length) el.style.setProperty("--atraso", `${irmaos.indexOf(el) * 90}ms`);
+    if (el.matches(".bento .card")) el.style.setProperty("--atraso", "120ms");
+    entrar.observe(el);
+  });
 </script>
 </body>
 </html>
