@@ -9,7 +9,7 @@ deixaram de pagar: mostra quais glosas valem recorrer, escreve o recurso
 citando a fonte de cada frase e registra o que voltou. Hack Brasil 2026,
 trilha **Pagamentos & finanças**.
 
-**Demo:** [recursa-production.up.railway.app](https://recursa-production.up.railway.app)
+**Demo:** [recursa.luanvenancio.com](https://recursa.luanvenancio.com) · [sobre o projeto](https://recursa.luanvenancio.com/sobre)
 · dados 100% sintéticos · cada visitante tem a sua própria demo.
 
 ## O problema
