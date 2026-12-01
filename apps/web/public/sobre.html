@@ -22,7 +22,7 @@
   }
   a { color: inherit; text-decoration: none; }
 
-  header { position: sticky; top: 0; z-index: 5; color: #fff; border-bottom: 1px solid rgb(255 255 255 / .1); transition: background .25s, color .25s, border-color .25s; }
+  header { position: sticky; top: 0; z-index: 5; color: #fff; border-bottom: 1px solid transparent; transition: background .25s, color .25s, border-color .25s; }
   header .btn { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .2); color: #fff; }
   header .btn:hover { background: rgb(255 255 255 / .16); }
   header .btn.dark { background: #fff; border-color: #fff; color: var(--fg); }
@@ -47,7 +47,7 @@
   .hero .cta { display: flex; gap: 8px; justify-content: center; }
 
   .shot-wrap { background: #f3f6ff; padding: 0 20px 72px; border-bottom: 1px solid var(--line); }
-  .shot { max-width: var(--max); margin: 0 auto; border: 1px solid #dfe3ec; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgb(16 24 40 / .04), 0 24px 48px -24px rgb(16 24 40 / .18); }
+  .shot { max-width: 1320px; margin: 0 auto; border: 1px solid #dfe3ec; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgb(16 24 40 / .04), 0 24px 48px -24px rgb(16 24 40 / .18); }
   .shot .chrome { height: 34px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--bg2); }
   .shot .chrome i { width: 10px; height: 10px; border-radius: 50%; background: #e1e3e8; }
   .shot .chrome span { margin-left: 10px; font-size: 12px; color: var(--gray); }
@@ -70,7 +70,7 @@
   .end { text-align: center; padding: 88px 20px; border-top: 1px solid var(--line); }
   .end h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; font-weight: 600; margin: 0 0 24px; }
 
-  footer { border-top: 1px solid var(--line); }
+
   footer .bar { height: auto; padding: 24px 20px; font-size: 13px; color: var(--gray); flex-wrap: wrap; gap: 8px; }
 
   @media (max-width: 720px) {
@@ -78,9 +78,11 @@
     .stats div { border-right: 0; border-bottom: 1px solid var(--line); }
     .feat .in { padding: 48px 16px 0; }
     .bar nav .gh { display: none; }
+    .end-in { padding: 72px 22px; } .rodape { padding: 20px 22px; }
   }
 
-  .bento { max-width: var(--max); margin: 0 auto; border-inline: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; }
+  .bento { max-width: var(--max); margin: 0 auto; border-inline: 1px solid var(--line); border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; }
+  .depois-bento { height: 120px; max-width: var(--max); margin: 0 auto; border-inline: 1px solid var(--line); }
   .bento > div { background: var(--bg2); padding: 40px 40px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; }
   .bento > div + div { border-left: 1px solid var(--line); }
   .bento .wide { grid-column: 1 / -1; padding: 56px 48px 0; }
@@ -106,18 +108,27 @@
   .hero.dither .btn:not(.dark) { background: rgb(255 255 255 / .12); color: #fff; border-color: rgb(255 255 255 / .28); }
   .hero.dither .btn:not(.dark):hover { background: rgb(255 255 255 / .2); }
   .tag { display: inline-flex; gap: 8px; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 500; color: oklch(0.92 0.04 264); background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .22); margin-bottom: 28px; }
-  .shot-wrap { background: transparent; margin-top: -180px; position: relative; z-index: 1; }
+  .shot-wrap { background: transparent; margin-top: -200px; position: relative; z-index: 1; padding-bottom: 96px; }
+  .shot-wrap .shot { border: 1px solid rgb(255 255 255 / .14); border-radius: 14px; box-shadow: 0 0 0 6px rgb(255 255 255 / .06), 0 40px 80px -30px oklch(0.3 0.15 264 / .55), 0 12px 24px -12px rgb(0 0 0 / .25); }
 
   .numeros { padding: 0; }
-  .numeros .in { max-width: var(--max); margin: 0 auto; display: grid; grid-template-columns: 1.3fr 1fr 1fr; }
+  .numeros .in { max-width: var(--max); margin: 0 auto; display: grid; grid-template-columns: 1.3fr 1fr 1fr; border-inline: 1px solid rgb(255 255 255 / .1); }
   .numeros .in > div { padding: 64px 40px 56px; border-left: 1px solid rgb(255 255 255 / .1); }
   .numeros .in > div:first-child { border-left: 0; }
   .numeros b { display: block; font-size: clamp(44px, 6vw, 84px); line-height: .95; font-weight: 650; letter-spacing: -0.05em; margin-bottom: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .numeros b small { font-size: 1em; color: oklch(0.72 0.12 264); margin-right: .18em; font-weight: inherit; }
-  .numeros span { display: block; font-size: 17px; line-height: 1.45; color: oklch(0.86 0.03 264); max-width: 26ch; }
-  .numeros cite { display: block; margin-top: 14px; font-style: normal; font-size: 12px; color: oklch(0.7 0.06 264); }
+  .numeros b small { font-size: 1em; color: oklch(0.78 0.1 264); margin-right: .18em; font-weight: inherit; }
+  .numeros span { display: block; font-size: 17px; line-height: 1.45; color: oklch(0.95 0.01 264); max-width: 26ch; }
+  .numeros cite { display: block; margin-top: 16px; font-style: normal; font-size: 13px; color: oklch(0.8 0.05 264); }
 
-  .end.dither { border-top: 0; padding: 120px 20px; }
+  .end.dither { border-top: 0; padding: 0 20px; text-align: left; }
+  .end-in { max-width: var(--max); margin: 0 auto; padding: 120px 48px 112px; border-inline: 1px solid rgb(255 255 255 / .1); }
+  .end-in h2 { font-size: clamp(32px, 5vw, 56px); letter-spacing: -0.04em; margin: 0 0 16px; max-width: 16ch; line-height: 1.02; }
+  .end-in p { color: oklch(0.9 0.02 264); font-size: 18px; margin: 0 0 32px; max-width: 44ch; }
+  .end-in .cta { display: flex; gap: 8px; }
+  .end .btn:not(.dark) { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .22); color: #fff; }
+  .rodape { max-width: var(--max); margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 22px 48px; border: 1px solid rgb(255 255 255 / .1); border-bottom: 0; font-size: 13px; color: oklch(0.86 0.03 264); }
+  .rodape .brand { color: #fff; font-size: 14px; }
+  .rodape .brand svg { width: 20px; height: 20px; }
   .end.dither h2 { color: #fff; }
   .end.dither .btn.dark { background: #fff; color: var(--fg); border-color: #fff; }
   @media (max-width: 720px) {
@@ -156,11 +167,11 @@
 <div class="shot-wrap">
   <div class="shot">
     <div class="chrome"><i></i><i></i><i></i><span>Glosas</span></div>
-    <img class="full" src="/sobre/fila.png" width="1440" height="900" alt="Fila de glosas da Recursa, ordenada pelo retorno esperado, com o prazo de cada uma">
+    <img class="full" src="/sobre/fila.png" width="1280" height="800" alt="Fila de glosas da Recursa, ordenada pelo retorno esperado, com o prazo de cada uma">
   </div>
 </div>
 
-<section class="numeros dither" data-luz="fixa" data-forca="0.4">
+<section class="numeros dither" data-luz="fixa" data-forca="0.4" data-calma="0.5,0.45,0.6,0.25">
   <div class="in">
     <div><b><small>R$</small>5,8 bi</b><span>ficaram retidos em glosas em 2024 nos hospitais da Anahp.</span><cite>Anahp · 85 hospitais · 2024</cite></div>
     <div><b>2 em 3</b><span>Mais de duas em cada três glosas não se sustentam quando alguém contesta.</span><cite>Anahp · 2024</cite></div>
@@ -170,26 +181,28 @@
 <section class="bento">
   <div class="wide">
     <h3>O recurso já vem escrito. <em>A conferência mostra o que bate com o contrato, cada fato da justificativa vem marcado com a fonte, e a guia fica aberta ao lado.</em></h3>
-    <div class="card"><img src="/sobre/recurso-documentos.png" width="1440" height="900" loading="lazy" alt="Tela de recurso: conferência do contrato, justificativa com os fatos marcados, provas a confirmar e a guia TISS no painel ao lado"></div>
+    <div class="card"><img src="/sobre/recurso-documentos.png" width="1280" height="800" loading="lazy" alt="Tela de recurso: conferência do contrato, justificativa com os fatos marcados, provas a confirmar e a guia TISS no painel ao lado"></div>
   </div>
   <div>
     <h3>Primeiro o que mais devolve. <em>Retorno esperado e prazo lado a lado, com as urgentes no topo.</em></h3>
-    <div class="card"><img src="/sobre/fila-retorno.png" width="520" height="440" loading="lazy" alt="Colunas de valor glosado, retorno esperado com a chance de êxito e prazo"></div>
+    <div class="card"><img src="/sobre/fila-retorno.png" width="480" height="420" loading="lazy" alt="Colunas de valor glosado, retorno esperado com a chance de êxito e prazo"></div>
   </div>
   <div>
     <h3>Começa pelo que a clínica já tem. <em>O XML TISS é validado contra o XSD da ANS e cruzado com o demonstrativo da operadora.</em></h3>
     <div class="card"><img src="/sobre/importar.png" width="560" height="359" loading="lazy" alt="Importar lote: XML TISS do faturamento e demonstrativo da operadora"></div>
   </div>
 </section>
-<section class="end dither" data-luz="fixa" data-calma="0.5,0.4,0.45,0.5">
-  <h2>Veja uma glosa virar recurso.</h2>
-  <a class="btn dark lg" href="/glosas">Abrir demo</a>
-</section>
-
-<footer>
-  <div class="bar">
+<div class="depois-bento"></div>
+<footer class="end dither" data-luz="fixa" data-calma="0.28,0.4,0.5,0.6">
+  <div class="end-in">
+    <h2>Veja uma glosa virar recurso.</h2>
+    <p>A demo abre com uma clínica e operadoras sintéticas, já com lotes conciliados. Sem cadastro.</p>
+    <div class="cta"><a class="btn dark lg" href="/glosas">Abrir demo</a><a class="btn lg" href="https://github.com/luanvenancio/recursa">Ver o código</a></div>
+  </div>
+  <div class="rodape">
+    <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#fff"/><path d="M7.45 14.63A5.25 5.25 0 1 0 7.07 10.2" fill="none" stroke="oklch(0.45 0.2 264)" stroke-width="1.5" stroke-linecap="round"/><path d="M6.58 11.55L5.56 9.07L8.94 10.31Z" fill="oklch(0.45 0.2 264)"/><circle cx="12" cy="12" r="2" fill="oklch(0.45 0.2 264)"/></svg>Recursa</span>
     <span>Hack Brasil 2026 · Pagamentos &amp; finanças</span>
-    <span>Dados 100% sintéticos · MIT</span>
+    <span>Dados 100% sintéticos · Código sob licença MIT</span>
   </div>
 </footer>
 
