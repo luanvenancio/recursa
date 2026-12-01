@@ -132,7 +132,23 @@ describe("montarFilaRecurso", () => {
     expect(r._tag === "erro" && r.erro.tipo).toBe("contrato_nao_encontrado");
   });
 
-  test("recurso negado conta no histórico sem êxito; rascunho tira a glosa da fila", async () => {
+  test("rascunho mantém a glosa na fila; aprovada ou enviada, ela sai", async () => {
+    // Abrir a revisão gera o rascunho: a glosa precisa continuar na fila para a faturista
+    // voltar a ela (recarregar a página, abrir o link de novo). Só o envio a tira.
+    const env = await ambiente();
+    const [a, b, c] = (await fila(env)).ativa;
+    if (!a || !b || !c) throw new Error("dados insuficientes");
+    const base = { carta: "c", xml: "<x/>", afirmacoes: [] };
+    await env.repos.recursos.salvar({ ...base, id: "ra", itemId: a.itemId, status: "rascunho" });
+    await env.repos.recursos.salvar({ ...base, id: "rb", itemId: b.itemId, status: "aprovado" });
+    await env.repos.recursos.salvar({ ...base, id: "rc", itemId: c.itemId, status: "enviado" });
+    const ids = (await fila(env)).ativa.map((i) => i.itemId);
+    expect(ids).toContain(a.itemId);
+    expect(ids).not.toContain(b.itemId);
+    expect(ids).not.toContain(c.itemId);
+  });
+
+  test("recurso negado conta no histórico sem êxito; aprovado tira a glosa da fila", async () => {
     const env = await ambiente();
     const antes = await fila(env);
     const alvo = antes.ativa[0];
@@ -157,7 +173,7 @@ describe("montarFilaRecurso", () => {
       ...base,
       id: "rr",
       itemId: rascunho.itemId,
-      status: "rascunho",
+      status: "aprovado",
     });
     const depois = await fila(env);
     expect(depois.ativa.some((i) => i.itemId === rascunho.itemId)).toBe(false);

@@ -45,7 +45,7 @@ const par = (clinicaId: string, operadoraId: string) => `${clinicaId}|${operador
 /**
  * Monta a fila de recurso: lê glosas, contrato, histórico e reincidência (semente
  * dos repositórios + recursos já respondidos), e delega o score ao domínio.
- * Glosas que já têm recurso saem da fila. Dias restantes contam da data de envio do lote.
+ * Glosas com recurso aprovado (ou além) saem da fila; rascunho fica. Dias restantes contam da data de envio do lote.
  * `corte` (centavos de retorno esperado) separa "vale recorrer" de "não compensa".
  */
 export async function montarFilaRecurso(
@@ -91,7 +91,9 @@ export async function montarFilaRecurso(
   const { recursos, infos, contratos, sementeHistorico, sementeReinc } = lidos.valor;
 
   const porItem = new Map(infos.map((i) => [i.glosa.itemId, i]));
-  const comRecurso = new Set(recursos.map((r) => r.itemId));
+  // Rascunho não tira da fila: abrir a revisão já gera um, e a faturista precisa poder
+  // voltar à glosa. Ela sai quando o recurso é aprovado (enviado/respondido vêm depois).
+  const comRecurso = new Set(recursos.filter((r) => r.status !== "rascunho").map((r) => r.itemId));
   const respondidos = recursos
     .filter((r) => r.status === "respondido")
     .flatMap((r) => {
