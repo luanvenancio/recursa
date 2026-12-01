@@ -411,28 +411,58 @@ export function PaginaRevisao({
  * já é conhecido pela fila; conferência e justificativa aparecem como blocos no lugar final,
  * para a tela não pular quando o texto chega. Nada de streaming: o texto só aparece validado.
  */
-function EsqueletoRevisao({ item }: { item: ItemFila }) {
+function EsqueletoRevisao({ item }: { item?: ItemFila | undefined }) {
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-6 py-8" aria-busy="true">
-      <CabecalhoRevisao item={item} />
+    <div
+      className="mx-auto max-w-3xl space-y-8 px-6 py-8"
+      aria-busy="true"
+      aria-label="Montando o recurso"
+    >
+      {item ? (
+        <CabecalhoRevisao item={item} />
+      ) : (
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-44" />
+          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-5 w-96 max-w-full" />
+        </div>
+      )}
       <div className="space-y-2.5">
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-11 w-full" />
         <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-11 w-full" />
       </div>
       <section className="space-y-2.5">
-        <TituloSecao id="texto-recurso-carregando">Justificativa para a operadora</TituloSecao>
+        <Skeleton className="h-4 w-52" />
         <div className="space-y-2 rounded-lg border p-4">
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-11/12" />
           <Skeleton className="h-4 w-4/5" />
           <Skeleton className="h-4 w-2/5" />
         </div>
-        <output className="block text-xs text-muted-foreground">
-          Redigindo a justificativa a partir dos fatos da glosa…
-        </output>
       </section>
+      <div className="space-y-2.5">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-28 w-full rounded-lg" />
+      </div>
+    </div>
+  );
+}
+
+/** Página de revisão inteira em skeleton (link aberto direto, antes da fila chegar). */
+export function EsqueletoPaginaRevisao() {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex h-[57px] shrink-0 items-center justify-between border-b px-5">
+        <Skeleton className="h-5 w-20" />
+        <Skeleton className="h-8 w-32" />
+      </div>
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <EsqueletoRevisao />
+      </div>
+      <footer className="flex shrink-0 items-center justify-end border-t px-5 py-3">
+        <Skeleton className="h-9 w-40" />
+      </footer>
     </div>
   );
 }

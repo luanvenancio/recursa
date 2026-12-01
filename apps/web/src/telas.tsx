@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/empty";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 // Duotone só nos ícones da navegação; o resto do app segue no lucide.
@@ -46,7 +46,7 @@ import { useAtalhos } from "./atalhos";
 import { useDados } from "./dados";
 import { PaginaPagamentos } from "./extrato-pagamentos";
 import { PrimeiroUsoVariantes, comVariante } from "./lab/primeiro-uso/Variantes";
-import { PaginaRevisao } from "./lab/versoes/PaginaRevisao";
+import { EsqueletoPaginaRevisao, PaginaRevisao } from "./lab/versoes/PaginaRevisao";
 import { ID_TOPO_REVISAO } from "./lab/versoes/cabecalho-revisao";
 import { reais } from "./lab/versoes/comuns";
 import { CORTE_PADRAO, agrupar } from "./lab/versoes/regras";
@@ -135,20 +135,46 @@ function Rolagem({ children }: { children: ReactNode }) {
   );
 }
 
-function Carregando({ children = "Carregando as glosas…" }: { children?: ReactNode }) {
+const LINHAS_ESQUELETO = [
+  "l1",
+  "l2",
+  "l3",
+  "l4",
+  "l5",
+  "l6",
+  "l7",
+  "l8",
+  "l9",
+  "l10",
+  "l11",
+  "l12",
+];
+
+/** Fila carregando: a forma do topo e da tabela, para a tela não pular quando os dados chegam. */
+function EsqueletoFila() {
   const { erro } = useDados();
   if (erro) return null;
   return (
-    <Empty>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <Spinner />
-        </EmptyMedia>
-        <EmptyDescription>
-          <output>{children}</output>
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    <output aria-label="Carregando as glosas" className="block space-y-6">
+      <Skeleton className="h-7 w-32" />
+      <Skeleton className="h-12 w-full rounded-lg" />
+      <div className="flex gap-2">
+        <Skeleton className="h-9 flex-1" />
+        <Skeleton className="h-9 w-32" />
+      </div>
+      <div className="space-y-0 overflow-hidden rounded-lg border">
+        {LINHAS_ESQUELETO.map((n) => (
+          <div key={n} className="flex items-center gap-6 border-b px-3 py-2.5 last:border-b-0">
+            <Skeleton className="h-3.5 w-10" />
+            <Skeleton className="h-3.5 flex-1" />
+            <Skeleton className="h-3.5 w-24" />
+            <Skeleton className="h-3.5 w-20" />
+            <Skeleton className="h-3.5 w-24" />
+            <Skeleton className="h-5 w-14 rounded-full" />
+          </div>
+        ))}
+      </div>
+    </output>
   );
 }
 
@@ -436,7 +462,7 @@ export function TelaFila() {
   if (!dinheiro) {
     return (
       <Rolagem>
-        <Carregando />
+        <EsqueletoFila />
       </Rolagem>
     );
   }
@@ -541,6 +567,9 @@ export function TelaFila() {
             itens={itens}
             corte={corte}
             onAbrir={abrir}
+            // Hover só lê o que já existe; o clique (pointerdown) já começa a gerar.
+            onIntencao={() => void cache.aquecer()}
+            onPressionar={(i) => void cache.abrir(i.itemId)}
             abertoId={null}
             cursorId={idCursor}
             link={(i, conteudo) => (
@@ -613,13 +642,8 @@ export function TelaRevisao() {
 
   const voltar = () => void navigate({ to: "/glosas" });
 
-  if (!fila) {
-    return (
-      <Rolagem>
-        <Carregando />
-      </Rolagem>
-    );
-  }
+  // Link aberto direto: a fila ainda está chegando. Mostra a forma da revisão, sem spinner.
+  if (!fila) return <EsqueletoPaginaRevisao />;
   if (!item) return <ForaDaFila />;
 
   const ir = (destino: ItemFila) =>

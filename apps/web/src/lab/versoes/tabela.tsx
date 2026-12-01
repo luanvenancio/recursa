@@ -53,6 +53,8 @@ export type PropsTabela = {
   link?: ((i: ItemFila, conteudo: ReactNode) => ReactNode) | undefined;
   /** Mouse ou foco chegou numa linha: hora de deixar a revisão pronta. */
   onIntencao?: ((i: ItemFila) => void) | undefined;
+  /** Botão do mouse desceu na linha: o clique vem em ~100ms, então já começa a abrir. */
+  onPressionar?: ((i: ItemFila) => void) | undefined;
   /** Glosas que acabaram de chegar num lote importado, para marcar a linha. */
   novos?: ReadonlySet<string> | undefined;
   /** Ordem visível mudou (ordenação por coluna): para J/K seguir o que está na tela. */
@@ -314,6 +316,7 @@ export function Tabela({
   cursorId,
   link,
   onIntencao,
+  onPressionar,
   novos,
   vazio,
   onOrdem,
@@ -375,6 +378,18 @@ export function Tabela({
   return (
     <div
       className={ESCOPO}
+      onPointerDown={
+        onPressionar
+          ? (e) => {
+              if (e.button !== 0) return;
+              const id = (e.target as HTMLElement)
+                .closest("tr[data-row-id]")
+                ?.getAttribute("data-row-id");
+              const i = id ? porId.get(id) : undefined;
+              if (i && i.separador === undefined) onPressionar(i);
+            }
+          : undefined
+      }
       onPointerOver={
         onIntencao
           ? (e) => {
